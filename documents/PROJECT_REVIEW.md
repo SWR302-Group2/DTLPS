@@ -40,7 +40,7 @@ Lịch sử git có 3 commit: `Initial commit`, thêm đặc tả và `.gitkeep`
 | Tham chiếu | API → Service → Repository; Test → API. Đúng mô hình ba tầng trong spec mục 7.1 |
 | `Program.cs` | `AddControllers`, `AddHealthChecks`, `MapControllers`, `MapHealthChecks("/health")`. Có `public partial class Program` để dùng với `WebApplicationFactory` |
 | Controller | Chưa có (chỉ `.gitkeep`) |
-| Service / Repository | Chưa có mã nguồn, chưa có Entity, chưa có DbContext hay chọn hệ quản trị CSDL (spec cũng ghi là "để nhóm chốt") |
+| Service / Repository | Chưa có mã nguồn, chưa có Entity, chưa có DbContext hay kết nối CSDL (nhóm đã chốt dùng PostgreSQL, chưa cài đặt) |
 | Test | Một test xUnit: `GET /health` kỳ vọng HTTP 200. Gói: `Microsoft.AspNetCore.Mvc.Testing 10.0.11`, `xunit 2.9.3`, `Microsoft.NET.Test.Sdk 18.11.0`, `xunit.runner.visualstudio 3.1.5` |
 
 ### Kết quả chạy thực tế
@@ -100,7 +100,7 @@ Xếp theo mức ưu tiên giảm dần.
 ## 7. Về chính đặc tả (`PROJECT_SPEC.md`)
 
 - Tài liệu rõ ràng, nhất quán về phạm vi MVP, chức năng, tiêu chí nghiệm thu và thứ tự triển khai; mục 12 liệt kê các điểm nhóm còn phải chốt.
-- Các quyết định còn mở theo chính spec: cấu hình lên dây và người duyệt nội dung, 5 bài và nguồn âm mẫu, hệ quản trị CSDL, giá và cổng thanh toán, quyền dùng dữ liệu nghiên cứu.
+- Các quyết định còn mở theo chính spec: cấu hình lên dây và người duyệt nội dung, 5 bài và nguồn âm mẫu, giá và cổng thanh toán, quyền dùng dữ liệu nghiên cứu.
 - Rủi ro pháp lý đã được spec nêu: bộ dữ liệu Guzheng_Tech99 ghi giấy phép **CC BY-NC-ND 4.0**, cần xác nhận trước khi dùng cho sản phẩm thu phí. (Nội dung này lấy từ spec, tôi không truy cập nguồn bên ngoài để xác minh.)
 
 ## 8. Đề xuất bước tiếp theo
@@ -108,7 +108,7 @@ Xếp theo mức ưu tiên giảm dần.
 1. Push nhánh và xem kết quả CI lần đầu.
 2. Các thành viên khác cài .NET 10 SDK (README đã hướng dẫn).
 3. Chốt framework test frontend (ví dụ để test thuật toán chấm), rồi bắt đầu bước 1 "Thử lõi" trong spec mục 11.
-4. Chốt CSDL và bật CORS khi bắt đầu làm API đầu tiên.
+4. Bật CORS và thêm kết nối PostgreSQL (chọn thư viện truy cập dữ liệu, ví dụ EF Core + Npgsql) khi bắt đầu làm API đầu tiên.
 
 ## 9. Giới hạn của báo cáo
 

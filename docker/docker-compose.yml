@@ -1,0 +1,15 @@
+# PostgreSQL cho môi trường phát triển. Thông tin đăng nhập chỉ dùng cục bộ.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: dtlps
+      POSTGRES_USER: dtlps
+      POSTGRES_PASSWORD: dtlps_dev
+    ports:
+      - "5433:5432"
+    volumes:
+      - dtlps-pgdata:/var/lib/postgresql/data
+
+volumes:
+  dtlps-pgdata:
