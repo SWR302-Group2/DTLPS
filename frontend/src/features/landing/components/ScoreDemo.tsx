@@ -1,0 +1,64 @@
+import { useState, type CSSProperties } from "react";
+import { AudioLines } from "lucide-react";
+import { feedbackLabels, type Feedback } from "@/features/practice/scoring";
+import { bridgeX, referenceStrings, stringCount, stringEnd } from "../instrument/strings";
+
+const exampleFeedback = [
+  { note: referenceStrings[0].name, feedback: { rhythm: "on", pitch: "right", timingMs: 15, cents: 6 } },
+  { note: referenceStrings[1].name, feedback: { rhythm: "late", pitch: "right", timingMs: 120, cents: 12 } },
+  { note: referenceStrings[2].name, feedback: { rhythm: "on", pitch: "flat", timingMs: 20, cents: -58 } },
+] satisfies { note: string; feedback: Feedback }[];
+
+export function ScoreDemo() {
+  const [selected, select] = useState<number | null>(null);
+  const active = referenceStrings.find(({ index }) => index === selected);
+
+  return (
+    <div className="landing-project-demo">
+      <div className="landing-score-board">
+        <h3><AudioLines size={18} aria-hidden="true" /> Ví dụ phản hồi</h3>
+        <ol className="landing-score-notes" role="list" aria-label="Năm ký hiệu đàn tranh">
+          {referenceStrings.map(({ name, pitch, index }, order) => (
+            <li key={index} style={{ "--note-order": order } as CSSProperties}>
+              <button type="button" aria-pressed={selected === index} aria-controls="landing-string-guide"
+                onClick={() => select(selected === index ? null : index)}>
+                <strong>{name}</strong>
+                <span>{pitch}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <figure id="landing-string-guide" className="landing-string-guide">
+          <div className="landing-string-body" role="img" aria-label="Sơ đồ đàn tranh 16 dây, quãng giữa theo dây mốc Hò C4">
+            {Array.from({ length: stringCount }, (_, index) => {
+              const order = referenceStrings.findIndex((string) => string.index === index);
+              const note = referenceStrings[order];
+              return (
+                <span key={index} className="landing-guide-string"
+                  style={{ "--bridge-at": `${50 + 50 * bridgeX(index) / stringEnd}%` } as CSSProperties}>
+                  {note && <span className="landing-guide-pluck" data-note={note.name} data-active={selected === index}
+                    data-muted={selected !== null && selected !== index} style={{ "--note-order": order } as CSSProperties} />}
+                </span>
+              );
+            })}
+          </div>
+          <figcaption aria-live="polite">
+            {active ? `${active.name} · ${active.pitch} · Gảy ở chấm vàng` : "Chọn nốt để tìm dây gảy"}
+          </figcaption>
+        </figure>
+        <ol className="landing-feedback" role="list" aria-label="Nhịp và cao độ của ba nốt đầu">
+          {exampleFeedback.map(({ note, feedback }) => {
+            const labels = feedbackLabels(feedback);
+            return (
+              <li key={note} data-correct={feedback.rhythm === "on" && feedback.pitch === "right"}>
+                <strong>{note}</strong>
+                <span>{labels.rhythm}</span>
+                <span>{labels.pitch}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </div>
+  );
+}

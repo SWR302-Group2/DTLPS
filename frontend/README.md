@@ -26,7 +26,13 @@ Thư viện hiện có năm bài gảy đơn soạn để thử luồng. Bản k
 
 Hai ảnh tư liệu đờn ca tài tử thuộc phạm vi công cộng, chuyển sang WebP. [Marseille 1906](https://commons.wikimedia.org/wiki/File:Ban_nh%E1%BA%A1c_%C4%91%E1%BB%9Dn_ca_t%C3%A0i_t%E1%BB%AD.jpeg) · [Sài Gòn 1911](https://commons.wikimedia.org/wiki/File:Ban_nh%E1%BA%A1c_%C4%91%E1%BB%9Dn_ca_t%C3%A0i_t%E1%BB%AD_S%C3%A0i_G%C3%B2n_(1911).jpeg)
 
-Ảnh cấu tạo và ảnh thư viện của Duongdangninh, chuyển sang WebP. [Ảnh cấu tạo](https://commons.wikimedia.org/wiki/File:Ps_1404537182_195.jpg) · [Ảnh thư viện](https://commons.wikimedia.org/wiki/File:Cach-choi-dan-tranh-150714.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+Ảnh cấu tạo, ảnh thư viện và hai ảnh cắt cận tay của Duongdangninh, chuyển sang WebP. [Ảnh cấu tạo](https://commons.wikimedia.org/wiki/File:Ps_1404537182_195.jpg) · [Ảnh cách chơi](https://commons.wikimedia.org/wiki/File:Cach-choi-dan-tranh-150714.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+
+Ảnh đàn và micro của Eustaquio Santimano, kèm bản cắt chi tiết dây và hoa văn, chuyển sang WebP. [Ảnh gốc](https://commons.wikimedia.org/wiki/File:%C3%90%C3%A0n_Tranh.jpg) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
+
+Ảnh mặt đàn của Gregory M. Genovese thuộc phạm vi công cộng, cắt khung và chuyển sang WebP. [Ảnh gốc](https://commons.wikimedia.org/wiki/File:Dantranh_top02.jpg)
+
+Ảnh giao diện trên landing page chụp từ DTLPS khi nghe mẫu, hiệu chỉnh và chấm với tín hiệu gảy mô phỏng.
 
 Phông Inter và Playfair Display dùng SIL Open Font License, kèm giấy phép trong `public/licenses/`.
 

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { bridgeX, referenceStrings, stringCount, stringEnd } from "./strings";
 
 const halfLength = 4.15;
 const slices = 48;
@@ -138,10 +139,10 @@ function makeInstrument(texture: THREE.CanvasTexture) {
     return string;
   }
 
-  for (let index = 0; index < 16; index += 1) {
-    const t = index / 15;
+  for (let index = 0; index < stringCount; index += 1) {
+    const t = index / (stringCount - 1);
     const across = (t * 2 - 1) * 0.82;
-    const x = -1.52 + 3.03 * t + 0.18 * Math.sin(t * Math.PI);
+    const x = bridgeX(index);
     const z = across * halfWidth(x);
     const top = surfaceHeight(x, z);
     const support = new THREE.Mesh(bridgeShape, bridge);
@@ -149,14 +150,14 @@ function makeInstrument(texture: THREE.CanvasTexture) {
     instrument.add(support);
 
     const saddle = new THREE.Vector3(x, top + 0.29, z);
-    for (const end of [-3.87, 3.87]) {
+    for (const end of [-stringEnd, stringEnd]) {
       const depth = across * halfWidth(end);
       const height = surfaceHeight(end, depth);
       const peg = new THREE.Mesh(pinShape, brass);
       peg.position.set(end, height + 0.045, depth);
       instrument.add(peg);
       const anchor = new THREE.Vector3(end, height + 0.08, depth);
-      if (end < 0 || index % 3 !== 2) {
+      if (end < 0 || !referenceStrings.some((string) => string.index === index)) {
         wireBetween(anchor, saddle);
         continue;
       }
@@ -174,11 +175,6 @@ function makeInstrument(texture: THREE.CanvasTexture) {
   return { instrument, plucked };
 }
 
-export function instrumentYaw(progress: number) {
-  const time = Math.max(0, Math.min(progress, 1));
-  return -0.11 + 2 * Math.PI * (time - 1);
-}
-
 export function createInstrumentScene(canvas: HTMLCanvasElement, notes: readonly HTMLElement[]) {
   const context = canvas.getContext("webgl2", { alpha: true, antialias: true });
   if (!context) return null;
@@ -188,9 +184,9 @@ export function createInstrumentScene(canvas: HTMLCanvasElement, notes: readonly
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
   const scene = new THREE.Scene();
-  const camera = new THREE.OrthographicCamera(-5, 5, 3, -3, 0.1, 55);
-  camera.position.set(3.6, 6.8, 12.5);
-  camera.lookAt(0, 0.18, 0);
+  const fieldOfView = 35;
+  const camera = new THREE.PerspectiveCamera(fieldOfView, 1, 0.1, 55);
+  const { clamp, lerp, smoothstep, degToRad, radToDeg } = THREE.MathUtils;
   const wood = woodTexture();
   wood.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   const { instrument, plucked } = makeInstrument(wood);
@@ -208,8 +204,11 @@ export function createInstrumentScene(canvas: HTMLCanvasElement, notes: readonly
   let height = 1;
 
   function draw(progress: number, elapsed = -1) {
-    instrument.rotation.y = instrumentYaw(progress);
-    instrument.updateMatrixWorld();
+    const approach = smoothstep(progress, 0, 1);
+    camera.position.set(lerp(8.8, 5.35, approach), lerp(2.5, 4.95, approach), lerp(2.8, 4.18, approach));
+    // Leave room in the close-up for the rising note labels.
+    camera.lookAt(lerp(0.45, 1.38, approach), lerp(0.6, 0.68, approach), 0);
+    camera.updateMatrixWorld();
     plucked.forEach(({ origin, bend }, index) => {
       const age = elapsed - leadIn - index * noteGap;
       const energy = age < 0 ? 0 : Math.max(0, 1 - age / 0.48) ** 2;
@@ -224,7 +223,8 @@ export function createInstrumentScene(canvas: HTMLCanvasElement, notes: readonly
         const drift = Math.min(width * 0.11, 42) * Math.min(1, flight * 10);
         const x = Math.max(32, Math.min(width - 32, (projected.x + 1) * width / 2 + (index % 2 ? drift : -drift)));
         const sourceY = (1 - projected.y) * height / 2;
-        const y = sourceY - 14 - flight * Math.min(height * 0.39, Math.max(0, sourceY - 32));
+        const lift = flight * Math.min(height * 0.39, Math.max(0, sourceY - 32));
+        const y = clamp(sourceY - 14 - lift, 18, height - 18);
         note.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
       }
     });
@@ -237,12 +237,9 @@ export function createInstrumentScene(canvas: HTMLCanvasElement, notes: readonly
     resize(progress: number, elapsed = -1) {
       width = Math.max(1, canvas.clientWidth);
       height = Math.max(1, canvas.clientHeight);
-      const aspect = width / height;
-      const viewHeight = Math.max(4.8, 9.85 / aspect);
-      camera.left = -viewHeight * aspect / 2;
-      camera.right = -camera.left;
-      camera.top = viewHeight / 2;
-      camera.bottom = -camera.top;
+      camera.aspect = width / height;
+      const halfFov = Math.tan(degToRad(fieldOfView / 2)) * Math.max(1, 1.53 / camera.aspect);
+      camera.fov = radToDeg(2 * Math.atan(halfFov));
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
       renderer.setSize(width, height, false);

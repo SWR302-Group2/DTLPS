@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { preview } from "vite";
-import { globeCamera } from "../src/features/landing/atlas/globe.ts";
-import { instrumentYaw } from "../src/features/landing/instrument/scene.ts";
+import { continentDestinations, followCrane, globeCamera, projectPoint } from "../src/features/landing/atlas/globe.ts";
 import { songs } from "../src/features/songs/catalog.ts";
 import { makeExercise } from "../src/features/practice/scoring.ts";
 
@@ -36,8 +35,19 @@ async function newPage(context, path = "/") {
 }
 
 async function checkWidth(page) {
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
 }
+
+const scrollAt = (page, top) => page.evaluate((position) => {
+  window.scrollTo({ top: position, behavior: "instant" });
+  return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+}, top);
+
+const pinnedRange = (stage) => stage.evaluate((element) => {
+  const track = element.parentElement;
+  const start = scrollY + track.getBoundingClientRect().top + track.clientTop - parseFloat(getComputedStyle(element).top);
+  return [start, track.clientHeight - element.offsetHeight];
+});
 
 function installSyntheticMic() {
   const tracks = [];
@@ -138,6 +148,48 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   await example.getByText("Trễ 120 ms", { exact: true }).waitFor();
   await example.getByText("Thấp 58 cent", { exact: true }).waitFor();
   assert.equal(await page.getByRole("link", { name: "Thử một đoạn" }).getAttribute("href"), "/luyen/goi-day-ho?doan=cau-1");
+  const score = page.locator(".landing-score-board");
+  const notes = score.getByRole("list", { name: "Năm ký hiệu đàn tranh" }).getByRole("listitem");
+  const guide = score.locator(".landing-string-guide");
+  const strings = guide.locator(".landing-guide-string");
+  const highlights = guide.locator(".landing-guide-pluck");
+  const activeString = guide.locator('.landing-guide-pluck[data-active="true"]');
+  const noteDepths = () => notes.evaluateAll((items) => items.map((note) => new DOMMatrixReadOnly(getComputedStyle(note).transform).m43));
+  const facingFront = () => score.evaluate((board) => new DOMMatrixReadOnly(getComputedStyle(board).transform).isIdentity);
+  const [scoreStart, scoreTravel] = await pinnedRange(page.locator(".landing-project"));
+  assert.ok(scoreTravel > 0);
+  const names = ["Hò", "Xự", "Xang", "Xê", "Cống"];
+  assert.deepEqual(await notes.locator("strong").allTextContents(), names);
+  assert.deepEqual(await notes.locator("span").allTextContents(), ["C4", "D4", "F4", "G4", "A4"]);
+  assert.equal(await strings.count(), 16);
+  assert.deepEqual(await strings.evaluateAll((items) => items.flatMap((wire, index) => wire.firstElementChild ? [index] : [])), [5, 6, 7, 8, 9]);
+  assert.equal(await facingFront(), false);
+  await scrollAt(page, scoreStart + scoreTravel * 0.42);
+  const lift = await noteDepths();
+  assert.ok(lift[0] > lift[1] && lift[1] > lift[2] && lift[2] > 0 && lift[3] === 0 && lift[4] === 0);
+  assert.deepEqual(await highlights.evaluateAll((items) => items.map((wire) => Number(getComputedStyle(wire).opacity) > 0)), [true, true, true, false, false]);
+  await scrollAt(page, Math.ceil(scoreStart + scoreTravel));
+  assert.equal(await facingFront(), true);
+  assert.ok((await noteDepths()).every((depth) => depth > 0));
+  for (const [index, name] of names.entries()) {
+    const button = notes.nth(index).getByRole("button");
+    await button.click();
+    assert.equal(await button.getAttribute("aria-pressed"), "true");
+    assert.equal(await activeString.getAttribute("data-note"), name);
+  }
+  await notes.last().getByRole("button").press("Enter");
+  assert.equal(await activeString.count(), 0);
+  await scrollAt(page, Math.floor(scoreStart));
+  assert.deepEqual(await noteDepths(), [0, 0, 0, 0, 0]);
+
+  const walkthrough = page.getByRole("region", { name: "Cách luyện từng đoạn", exact: true });
+  const preview = walkthrough.getByRole("region", { name: "Minh họa bước luyện" });
+  await preview.getByRole("heading", { name: "Gọi dây Hò" }).waitFor();
+  await walkthrough.getByText("Hiệu chỉnh micro", { exact: true }).click();
+  await preview.getByText("Nhịp 1 / 8", { exact: true }).waitFor();
+  await walkthrough.getByRole("radio", { name: "Hiệu chỉnh micro" }).press("ArrowDown");
+  assert.equal(await walkthrough.getByRole("radio", { name: "Gảy và xem điểm" }).isChecked(), true);
+  await preview.getByText("Tập lại ô 2 · Nốt Xang", { exact: true }).waitFor();
 
   await navigation.getByRole("link", { name: "Đàn tranh", exact: true }).click();
   await page.locator('.landing-nav a[href="#dan-tranh"][aria-current="location"]').waitFor();
@@ -145,10 +197,26 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   assert.equal(await page.locator(".landing-history li").count(), 2);
   assert.equal(new URL(page.url()).hash, "#dan-tranh");
 
-  await page.setViewportSize({ width: 360, height: 780 });
+  await page.setViewportSize({ width: 781, height: 690 });
+  await checkWidth(page);
+  await page.setViewportSize({ width: 320, height: 720 });
+  const demoTop = await page.locator(".landing-project-demo").evaluate((demo) => scrollY + demo.getBoundingClientRect().top);
+  await scrollAt(page, demoTop - 470);
+  assert.deepEqual(await noteDepths(), [0, 0, 0, 0, 0]);
+  await checkWidth(page);
+  await scrollAt(page, demoTop - 210);
+  assert.ok((await noteDepths()).every((depth) => depth > 0));
+  await checkWidth(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), "auto");
   assert.equal(await page.locator(".landing-hero h1").evaluate((title) => getComputedStyle(title).animationName), "none");
+  await scrollAt(page, 0);
+  assert.equal(await facingFront(), true);
+  assert.ok((await noteDepths()).every((depth) => depth > 0));
+  await walkthrough.getByText("Nghe mẫu", { exact: true }).click();
+  await preview.getByRole("heading", { name: "Gọi dây Hò" }).waitFor();
+  assert.equal(await preview.locator(".landing-walkthrough-paper").evaluate((paper) => getComputedStyle(paper).animationName), "none");
+  await checkWidth(page);
   await navigation.getByRole("link", { name: "Câu hỏi" }).click();
   assert.equal(new URL(page.url()).hash, "#cau-hoi");
   await page.getByText("Cổ tranh dùng được không?", { exact: true }).click();
@@ -168,35 +236,52 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   assert.deepEqual([...errors, ...deepLinkErrors], []);
 });
 
-test("the instrument follows scroll, plucks a phrase, and introduces history before technique", { timeout: 23000 }, async (t) => {
-  assert.equal(instrumentYaw(1) - instrumentYaw(0), 2 * Math.PI);
-  async function canvasAt(page, top) {
-    await page.evaluate((position) => {
-      window.scrollTo({ top: position, behavior: "instant" });
-      return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    }, top);
-    return page.locator(".landing-instrument-stage canvas").screenshot({ scale: "css" });
+test("scroll moves the camera from the foot to the strings with room for the notes", { timeout: 23000 }, async (t) => {
+  function keepDrawingBuffer() {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, options) {
+      return getContext.call(this, type, type === "webgl2" ? { ...options, preserveDrawingBuffer: true } : options);
+    };
   }
+  const canvasFrame = (page) => page.locator(".landing-instrument-stage canvas").evaluate((canvas) => canvas.toDataURL());
 
   const normal = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
   t.after(() => normal.close());
+  await normal.addInitScript(keepDrawingBuffer);
   const { page, errors } = await newPage(normal, "/#dan-tranh");
   const grid = page.locator(".landing-instrument-grid");
   await page.locator('[data-instrument="ready"]').waitFor();
   await grid.getByRole("img", { name: /Mô hình 3D đàn tranh 16 dây/ }).waitFor();
+  assert.equal(await grid.locator(".landing-instrument-stage").evaluate((stage) => getComputedStyle(stage).backgroundImage), "none");
   assert.deepEqual(await page.locator("#dan-tranh h2, #dan-tranh h3").allTextContents(), [
     "Đàn tranh Việt Nam", "Bối cảnh lịch sử", "Cách chơi đàn tranh",
   ]);
   assert.equal(await grid.locator("figcaption").count(), 0);
   assert.ok(await grid.evaluate((el) => el.parentElement.offsetHeight - el.offsetHeight >= 200));
+  const [anchor, travel] = await grid.evaluate((element) => {
+    const track = element.parentElement;
+    const chapter = element.closest("#dan-tranh");
+    return [scrollY, track.getBoundingClientRect().top - chapter.getBoundingClientRect().top + track.offsetHeight - element.offsetHeight];
+  });
+  await scrollAt(page, anchor);
+  const initial = await canvasFrame(page);
+  assert.ok(await grid.locator(".landing-pluck-note").evaluateAll((notes) => notes.every((note) => !note.style.transform)));
+  await scrollAt(page, anchor + travel - 10);
+  await page.waitForFunction(() => [...document.querySelectorAll(".landing-pluck-note")].some((note) => Number(note.style.opacity) > 0.7));
+  assert.notEqual(await canvasFrame(page), initial, "Scrolling down moves the camera into the strings");
+  assert.ok(await grid.locator(".landing-instrument-stage").evaluate((stage) => {
+    const bounds = stage.getBoundingClientRect();
+    return [...stage.querySelectorAll(".landing-pluck-note")].filter((note) => Number(note.style.opacity) > 0).every((note) => {
+      const box = note.getBoundingClientRect();
+      return box.top >= bounds.top && box.bottom <= bounds.bottom && box.left >= bounds.left && box.right <= bounds.right;
+    });
+  }));
   await page.waitForFunction(() => {
     const notes = [...document.querySelectorAll(".landing-pluck-note")];
     return notes.length === 5 && notes.every((note) => note.style.transform && note.style.opacity === "0");
   });
-  const anchor = await page.evaluate(() => window.scrollY);
-  const initial = await canvasAt(page, anchor - 120);
-  assert.equal(initial.equals(await canvasAt(page, anchor + 35)), false, "Scrolling down changes the rendered angle");
-  assert.equal(initial.equals(await canvasAt(page, anchor - 120)), true, "Scrolling back restores the rendered angle");
+  await scrollAt(page, anchor);
+  await page.waitForFunction((frame) => document.querySelector(".landing-instrument-stage canvas").toDataURL() === frame, initial);
   const history = page.locator(".landing-history");
   await history.scrollIntoViewIfNeeded();
   assert.deepEqual(await history.locator("figcaption strong").allTextContents(), ["Sài Gòn, 1911", "Marseille, 1906"]);
@@ -207,12 +292,14 @@ test("the instrument follows scroll, plucks a phrase, and introduces history bef
 
   const compact = await browser.newContext({ viewport: { width: 320, height: 720 }, reducedMotion: "reduce", isMobile: true });
   t.after(() => compact.close());
+  await compact.addInitScript(keepDrawingBuffer);
   const { page: still, errors: stillErrors } = await newPage(compact, "/#dan-tranh");
   await still.locator('[data-instrument="ready"]').waitFor();
   assert.equal(await still.locator(".landing-instrument-copy").evaluate((el) => getComputedStyle(el).opacity), "1");
   const stillAnchor = await still.evaluate(() => window.scrollY);
-  const staticFrame = await canvasAt(still, stillAnchor);
-  assert.equal(staticFrame.equals(await canvasAt(still, stillAnchor + 48)), true, "Reduced motion keeps the rendered angle fixed");
+  const staticFrame = await canvasFrame(still);
+  await scrollAt(still, stillAnchor + 48);
+  assert.equal(await canvasFrame(still), staticFrame, "Reduced motion keeps the camera fixed");
   assert.ok(await still.locator(".landing-pluck-note").evaluateAll((notes) => notes.every((note) => !note.style.transform)));
   await checkWidth(still);
 
@@ -231,9 +318,11 @@ test("the instrument follows scroll, plucks a phrase, and introduces history bef
   assert.deepEqual([...errors, ...stillErrors, ...fallbackErrors], []);
 });
 
-test("the globe flies into Vietnam, shows all island views and supports reduced motion", { timeout: 23000 }, async (t) => {
+test("the sphere follows a selected crane and releases after the five flights", { timeout: 25000 }, async (t) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
   t.after(() => context.close());
+  await context.addInitScript(() => { Math.random = () => 0.74; });
+  const following = 3;
   const { page, errors } = await newPage(context, "/#viet-nam");
   const chapter = page.locator("#viet-nam");
   const canvas = chapter.locator("canvas");
@@ -244,33 +333,45 @@ test("the globe flies into Vietnam, shows all island views and supports reduced 
     const canvas = document.querySelector(".atlas-viewport canvas");
     return canvas.getContext("2d").getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3] > 0;
   });
-  assert.equal(await chapter.getAttribute("data-scene"), "globe");
-  const world = await canvas.evaluate((el) => el.toDataURL().slice(-512));
-  await page.evaluate(() => {
-    const section = document.querySelector("#viet-nam");
-    const sticky = section.querySelector(".atlas-sticky");
-    const offset = window.scrollY + section.getBoundingClientRect().top - parseFloat(getComputedStyle(sticky).top);
-    window.scrollTo({ top: offset + (section.offsetHeight - sticky.offsetHeight) * 0.58, behavior: "instant" });
-  });
-  await page.locator('#viet-nam[data-scene="flight"]').waitFor();
-  await chapter.getByRole("button", { name: "Xem Việt Nam" }).click();
-  await page.locator('#viet-nam[data-scene="map"]').waitFor();
+  assert.equal(await chapter.getAttribute("data-scene"), "map");
   await chapter.getByRole("img", { name: /Bản đồ Việt Nam.*Hoàng Sa.*Trường Sa.*Phú Quốc/ }).waitFor();
-  const country = await canvas.evaluate((el) => el.toDataURL().slice(-512));
-  assert.notEqual(country, world);
+  const [start, travel] = await pinnedRange(chapter.locator(".atlas-sticky"));
+  const faqTop = (page) => page.locator("#cau-hoi").evaluate((section) => section.getBoundingClientRect().top);
   const picker = chapter.getByRole("group", { name: "Chọn vị trí trên bản đồ" });
   await canvas.evaluate((element) => {
     const context = element.getContext("2d");
     const clear = context.clearRect.bind(context);
     const arc = context.arc.bind(context);
+    const translate = context.translate.bind(context);
+    const move = context.moveTo.bind(context);
+    const begin = context.beginPath.bind(context);
+    const stroke = context.stroke.bind(context);
+    let pathStart;
     element.mapRadii = [];
     context.clearRect = (...args) => {
       element.mapRadii.push(0);
+      element.cranes = [];
+      element.radii = [];
+      element.departures = [];
       clear(...args);
     };
     context.arc = (x, y, radius, ...angles) => {
       if (radius > 12) element.mapRadii[element.mapRadii.length - 1] = radius;
+      element.radii.push(radius);
       arc(x, y, radius, ...angles);
+    };
+    context.translate = (x, y) => {
+      element.cranes.push([x, y]);
+      translate(x, y);
+    };
+    context.beginPath = () => { pathStart = undefined; begin(); };
+    context.moveTo = (x, y) => {
+      pathStart ??= [x, y];
+      move(x, y);
+    };
+    context.stroke = (...args) => {
+      if (context.getLineDash().length && pathStart) element.departures.push(pathStart);
+      stroke(...args);
     };
   });
   const waitForZoomFrames = () => page.waitForFunction(() => {
@@ -298,17 +399,64 @@ test("the globe flies into Vietnam, shows all island views and supports reduced 
       return Math.abs(document.querySelector(".atlas-viewport canvas").mapRadii.at(-1) - radius) < 1e-4;
     }, globeCamera(1, location, width, height).radius);
   }
+  await chapter.getByRole("button", { name: "Xem năm châu" }).click();
+  await chapter.getByRole("button", { name: "Về Việt Nam" }).waitFor();
+  const finish = await page.evaluate(() => scrollY);
+  assert.ok(start > 0 && finish > start && start + travel - finish > 100);
+  const camera = followCrane(following, 1, width, height);
+  const frame = () => canvas.evaluate((element) => ({ cranes: element.cranes, radii: element.radii, departures: element.departures }));
+  const distance = ([x, y], point) => Math.hypot(x - point.x, y - point.y);
+  const scrollFlight = (progress) => scrollAt(page, start + (finish - start) * progress);
+  await scrollFlight(0.455);
+  await page.locator('#viet-nam[data-scene="flight"]').waitFor();
+  assert.ok(await faqTop(page) >= 900);
+  await chapter.getByText("Châu Mỹ", { exact: true }).waitFor();
+  const takeoff = await frame();
+  assert.equal(takeoff.cranes.length, 5);
+  assert.equal(takeoff.departures.length, 5);
+  assert.ok(takeoff.departures.every(([x, y]) => x === takeoff.departures[0][0] && y === takeoff.departures[0][1]));
+  assert.ok(takeoff.radii.includes(camera.radius));
+  await scrollFlight(0.73);
+  const midflight = await frame();
+  assert.ok(midflight.radii.includes(camera.radius));
+  assert.ok(distance(midflight.cranes.at(-1), camera) < camera.radius * 0.22);
+  assert.notDeepEqual(midflight.departures, takeoff.departures);
+  await scrollFlight(0.99);
+  assert.equal(await chapter.getAttribute("data-scene"), "flight");
+  await scrollAt(page, finish + 40);
+  await chapter.getByRole("img", { name: /Châu Á.*Châu Âu.*Châu Phi.*Châu Mỹ.*Châu Đại Dương/ }).waitFor();
+  assert.equal(await chapter.getAttribute("data-scene"), "world");
+  const arrival = await frame();
+  assert.ok(arrival.radii.includes(camera.radius));
+  assert.ok(distance(arrival.cranes.at(-1), projectPoint(camera, continentDestinations[following].at)) < 1);
+  assert.ok(await faqTop(page) >= 900);
+  await scrollAt(page, start + travel + 100);
+  assert.ok(await faqTop(page) < 900);
   await page.getByRole("navigation", { name: "Mục trên trang giới thiệu" }).getByRole("link", { name: "Câu hỏi" }).click();
   assert.equal(new URL(page.url()).hash, "#cau-hoi");
   await page.getByRole("heading", { name: "Trước khi luyện" }).waitFor();
 
-  const { page: compact, errors: compactErrors } = await newPage(context);
-  await compact.setViewportSize({ width: 320, height: 720 });
+  const mobile = await browser.newContext({ viewport: { width: 320, height: 720 }, isMobile: true, hasTouch: true });
+  t.after(() => mobile.close());
+  await mobile.addInitScript(() => { Math.random = () => 0.1; });
+  const { page: compact, errors: compactErrors } = await newPage(mobile, "/#viet-nam");
+  const [mobileStart, mobileTravel] = await pinnedRange(compact.locator(".atlas-sticky"));
+  await scrollAt(compact, mobileStart + mobileTravel * 0.55);
+  await compact.locator('#viet-nam[data-scene="flight"]').waitFor();
+  assert.ok(await faqTop(compact) >= 720);
+  await scrollAt(compact, mobileStart + mobileTravel * 0.93);
+  await compact.locator('#viet-nam[data-scene="world"] .atlas-frame[data-status="ready"]').waitFor();
+  await compact.getByText("Châu Á", { exact: true }).waitFor();
+  assert.ok(await faqTop(compact) >= 720);
+  await scrollAt(compact, mobileStart + mobileTravel + 80);
+  assert.ok(await faqTop(compact) < 720);
   await compact.emulateMedia({ reducedMotion: "reduce" });
   await compact.goto(base + "/#viet-nam");
   await compact.locator('#viet-nam[data-scene="map"] .atlas-frame[data-status="ready"]').waitFor();
   assert.equal(await compact.locator(".atlas-sticky").evaluate((el) => getComputedStyle(el).position), "relative");
-  assert.equal(await compact.getByRole("button", { name: "Xem Việt Nam" }).isVisible(), false);
+  await compact.getByRole("button", { name: "Xem năm châu" }).click();
+  await compact.locator('#viet-nam[data-scene="world"]').waitFor();
+  await compact.getByRole("button", { name: "Về Việt Nam" }).click();
   await compact.getByRole("group", { name: "Chọn vị trí trên bản đồ" }).getByRole("button", { name: "Phú Quốc" }).click();
   await compact.getByRole("img", { name: /^Bản đồ Phú Quốc/ }).waitFor();
   await checkWidth(compact);

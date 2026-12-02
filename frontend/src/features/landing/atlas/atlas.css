@@ -1,6 +1,6 @@
 .atlas-chapter {
   --atlas-top: 75px;
-  min-height: 224svh;
+  min-height: calc(100dvh + 150svh);
   color: var(--landing-ink);
   background:
     radial-gradient(ellipse at 72% 45%, #263b2a 0%, #17261e 42%, transparent 68%),
@@ -12,7 +12,7 @@
   top: var(--atlas-top);
   display: grid;
   align-items: center;
-  min-height: calc(100svh - var(--atlas-top));
+  min-height: calc(100dvh - var(--atlas-top));
   padding: 25px 0;
 }
 .atlas-layout {
@@ -24,11 +24,12 @@
 .atlas-copy h2 {
   font: 650 clamp(2.35rem, 4.3vw, 4.75rem)/1.06 var(--serif);
   letter-spacing: -.042em;
+  text-wrap: balance;
 }
 .atlas-copy h2 span { display: block; color: var(--landing-accent); }
-.atlas-copy p { max-width: 290px; margin-top: 17px; font-size: 14px; color: #d6d8c9; }
+.atlas-copy p { min-height: 2lh; max-width: 290px; margin-top: 17px; font-size: 14px; color: #d6d8c9; }
 .atlas-jump { margin-top: 21px; }
-.atlas-jump[hidden], .atlas-locations[hidden] { display: none; }
+.atlas-locations[hidden] { visibility: hidden; }
 .atlas-frame { margin: 0; }
 .atlas-viewport {
   position: relative;
@@ -57,11 +58,10 @@
 .atlas-locations button:hover { border-color: #ead3a1; background: #364d3b; }
 .atlas-locations button[aria-pressed="true"] { color: #222218; border-color: var(--landing-accent); background: var(--landing-accent); }
 @media (max-width: 780px) {
-  .atlas-chapter { --atlas-top: 100px; min-height: 197svh; }
+  .atlas-chapter { --atlas-top: 100px; min-height: calc(100dvh + 120svh); }
   .atlas-sticky { padding-block: 14px; }
   .atlas-layout { grid-template-columns: minmax(0, 1fr); gap: 11px; }
   .atlas-copy h2 { font-size: clamp(1.6rem, 6.9vw, 2.8rem); }
-  .atlas-copy h2 span { display: inline; }
   .atlas-copy p { max-width: 430px; margin-top: 6px; font-size: 12px; }
   .atlas-jump { min-height: 37px; margin-top: 8px; }
   .atlas-viewport { height: clamp(255px, 48svh, 450px); }
@@ -71,4 +71,5 @@
 @media (prefers-reduced-motion: reduce), (max-height: 620px) {
   .atlas-chapter { min-height: 0; }
   .atlas-sticky { position: relative; top: auto; min-height: 0; padding-block: 28px; }
+  .atlas-motion-hint, .atlas-locations[hidden] { display: none; }
 }

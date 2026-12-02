@@ -1,22 +1,33 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import atlasUrl from "./atlas-data.json?url";
-import { atlasViews, createAtlasPainter, globeCamera, moveAtlasFrame, type AtlasData, type AtlasFrame, type AtlasLocation } from "./globe";
+import { atlasViews, continentDestinations, createAtlasPainter, globeCamera, moveAtlasFrame, type AtlasData, type AtlasFrame, type AtlasLocation } from "./globe";
 import "./atlas.css";
 
 const locations = Object.keys(atlasViews) as AtlasLocation[];
+const continentNames = continentDestinations.map(({ name }) => name).join(", ");
 const zoomDuration = 950;
-type Scene = "globe" | "flight" | "map";
+const staticMedia = "(prefers-reduced-motion: reduce), (max-height: 620px)";
+const departure = 0.13;
+type Scene = "map" | "flight" | "world";
+
+function flightDistance(chapter: HTMLElement, sticky: HTMLElement) {
+  // Keep the last 18% of the pinned scroll for the finished map.
+  return Math.max(1, (chapter.clientHeight - sticky.offsetHeight) * 0.82);
+}
 
 export function GlobeSection() {
   const section = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLCanvasElement>(null);
   const selected = useRef<AtlasLocation>("vietnam");
+  const staticWorld = useRef(false);
   const requestPaint = useRef<() => void>(() => {});
   const [location, setLocation] = useState<AtlasLocation>("vietnam");
-  const [scene, setScene] = useState<Scene>("globe");
+  const [scene, setScene] = useState<Scene>("map");
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [following] = useState(() => Math.floor(Math.random() * continentDestinations.length));
+  const followedContinent = continentDestinations[following].name;
 
   useEffect(() => {
     const chapter = section.current;
@@ -29,10 +40,10 @@ export function GlobeSection() {
     }
     const controller = new AbortController();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const staticView = window.matchMedia("(prefers-reduced-motion: reduce), (max-height: 620px)");
+    const staticView = window.matchMedia(staticMedia);
     let painter: ReturnType<typeof createAtlasPainter> | undefined;
     let animation = 0;
-    let previousScene: Scene = "globe";
+    let previousScene: Scene = "map";
     let lastFrame = "";
     let lastSize = "";
     let mapFrame: AtlasFrame | undefined;
@@ -43,14 +54,9 @@ export function GlobeSection() {
       const bounds = chapter.getBoundingClientRect();
       if (bounds.bottom < 0 || bounds.top > window.innerHeight) return;
       const stickyTop = Number.parseFloat(getComputedStyle(sticky).top) || 0;
-      const travel = Math.max(1, chapter.offsetHeight - sticky.offsetHeight);
-      const progress = staticView.matches ? 1 : Math.max(0, Math.min(1, (stickyTop - bounds.top) / travel));
-      const nextScene: Scene = progress >= 0.985 ? "map" : progress > 0.33 ? "flight" : "globe";
+      const progress = staticView.matches ? Number(staticWorld.current) : Math.max(0, Math.min(1, (stickyTop - bounds.top - chapter.clientTop) / flightDistance(chapter, sticky)));
+      const nextScene: Scene = progress >= 1 ? "world" : progress >= departure ? "flight" : "map";
       if (previousScene !== nextScene) {
-        if (nextScene !== "map" && previousScene === "map") {
-          selected.current = "vietnam";
-          setLocation("vietnam");
-        }
         previousScene = nextScene;
         setScene(nextScene);
       }
@@ -59,15 +65,15 @@ export function GlobeSection() {
       const height = canvas.clientHeight;
       if (!width || !height) return;
       const dpr = Math.min(window.devicePixelRatio, 1.75);
-      const scale = nextScene === "map" ? 1 : progress;
-      const place = nextScene === "map" ? selected.current : "vietnam";
+      const journey = Math.max(0, (progress - departure) / (1 - departure));
+      const place = selected.current;
       const size = `${width}/${height}/${dpr}`;
-      if (nextScene !== "map" || size !== lastSize) mapFrame = undefined;
-      if (!mapFrame || reducedMotion.matches) zoom = undefined;
+      if (size !== lastSize) mapFrame = undefined;
+      if (nextScene !== "map" || !mapFrame || reducedMotion.matches) zoom = undefined;
       else if (place !== (zoom?.to ?? mapFrame.location)) zoom = { from: mapFrame, to: place, start: now };
       const part = zoom ? (now - zoom.start) / zoomDuration : 1;
       if (part >= 1) zoom = undefined;
-      const key = `${size}/${scale}/${place}`;
+      const key = `${size}/${journey}/${place}`;
       if (!zoom && key === lastFrame) return;
       const pixelsWide = Math.round(width * dpr);
       const pixelsHigh = Math.round(height * dpr);
@@ -76,9 +82,10 @@ export function GlobeSection() {
         canvas.height = pixelsHigh;
       }
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const destination: AtlasFrame = { camera: globeCamera(scale, place, width, height), location: place, labels: 1 };
-      const frame = zoom ? moveAtlasFrame(zoom.from, destination, part, Math.min(width, height)) : destination;
-      painter(context, width, height, scale, frame);
+      const destination: AtlasFrame = { camera: globeCamera(1, place, width, height), location: place, labels: 1 };
+      const frame = zoom ? moveAtlasFrame(zoom.from, destination, part, Math.min(width, height))
+        : nextScene === "map" ? destination : mapFrame ?? destination;
+      painter(context, width, height, journey, frame, following);
       if (nextScene === "map") mapFrame = frame;
       lastSize = size;
       lastFrame = zoom ? "" : key;
@@ -129,7 +136,7 @@ export function GlobeSection() {
       window.cancelAnimationFrame(animation);
       requestPaint.current = () => {};
     };
-  }, []);
+  }, [following]);
 
   function choose(place: AtlasLocation) {
     selected.current = place;
@@ -137,14 +144,20 @@ export function GlobeSection() {
     requestPaint.current();
   }
 
-  function jumpToVietnam() {
+  function jump() {
     const chapter = section.current;
     const sticky = stage.current;
     if (!chapter || !sticky) return;
+    const outward = scene !== "world";
+    if (!outward) choose("vietnam");
+    if (window.matchMedia(staticMedia).matches) {
+      staticWorld.current = outward;
+      requestPaint.current();
+      return;
+    }
     const offset = Number.parseFloat(getComputedStyle(sticky).top) || 0;
-    const end = window.scrollY + chapter.getBoundingClientRect().top + chapter.offsetHeight - sticky.offsetHeight - offset;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: end, behavior: reduced ? "instant" : "smooth" });
+    const start = window.scrollY + chapter.getBoundingClientRect().top + chapter.clientTop - offset;
+    window.scrollTo({ top: Math.ceil(start + (outward ? flightDistance(chapter, sticky) : 0)), behavior: "smooth" });
   }
 
   const shown = atlasViews[location];
@@ -153,17 +166,19 @@ export function GlobeSection() {
       <div className="atlas-sticky" ref={stage}>
         <div className="landing-wrap atlas-layout">
           <div className="atlas-copy">
-            <h2 id="atlas-title">Từ địa cầu <span>về Việt Nam</span></h2>
-            <p>{scene === "map" ? "Chọn địa danh để xem cận cảnh đường bờ, đảo và rạn san hô." : "Cuộn để xoay quả địa cầu và phóng vào Việt Nam."}</p>
-            <button className="button primary atlas-jump" onClick={jumpToVietnam} hidden={scene === "map"}>
-              Xem Việt Nam <ArrowDown size={18} />
+            <h2 id="atlas-title">Từ Việt Nam <span>vươn ra năm châu</span></h2>
+            <p>{scene === "map"
+              ? <>Chọn địa danh để xem cận cảnh.<span className="atlas-motion-hint"> Cuộn để theo cánh hạc.</span></>
+              : <>{scene === "world" ? "Cánh hạc đã đến " : "Đang theo cánh hạc đến "}<strong>{followedContinent}</strong>.</>}</p>
+            <button className="button primary atlas-jump" type="button" onClick={jump}>
+              {scene === "world" ? <>Về Việt Nam <ArrowUp size={18} /></> : <>Xem năm châu <ArrowDown size={18} /></>}
             </button>
           </div>
           <figure className="atlas-frame" data-location={location} data-status={status}>
             <div className="atlas-viewport">
               <canvas ref={surface} role="img" aria-label={scene === "map"
                 ? `Bản đồ ${shown.name}. ${shown.places.map((place) => place.name).join(", ")}.`
-                : "Quả địa cầu xoay và phóng vào Việt Nam"} />
+                : `Quả địa cầu theo cánh hạc đến ${followedContinent}. Năm cánh hạc từ Việt Nam bay đến ${continentNames}.`} />
               {status !== "ready" && <p className="atlas-loading" role="status">{status === "error" ? "Chưa mở được bản đồ." : "Đang mở bản đồ…"}</p>}
             </div>
             <div className="atlas-locations" role="group" aria-label="Chọn vị trí trên bản đồ" hidden={scene !== "map" || status !== "ready"}>

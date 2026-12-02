@@ -5,19 +5,29 @@ import { songs } from "../src/features/songs/catalog.ts";
 import { notePitch } from "../src/features/songs/notation.ts";
 import { estimatePitch, PluckDetector, type DetectorReading } from "../src/features/practice/audio/dsp.ts";
 import { calculateOffset, centsFrom, makeExercise, Score } from "../src/features/practice/scoring.ts";
-import { atlasViews, globeCamera, projectPoint, type AtlasData, type AtlasLocation } from "../src/features/landing/atlas/globe.ts";
+import { atlasViews, continentDestinations, followCrane, globeCamera, projectPoint, vietnamOrigin, type AtlasData, type AtlasLocation } from "../src/features/landing/atlas/globe.ts";
 
-test("globe rotates toward Vietnam and fits the full regional extents on desktop and mobile", () => {
+test("globe pulls back from Vietnam and fits the full regional extents on desktop and mobile", () => {
   const atlas = JSON.parse(readFileSync(new URL("../src/features/landing/atlas/atlas-data.json", import.meta.url), "utf8")) as AtlasData;
   assert.ok(atlas.world.length > 2_000);
   assert.ok(atlas.features["hoang-sa"].length >= 50);
   assert.ok(atlas.features["truong-sa"].length >= 150);
   for (const [width, height] of [[923, 576], [352, 405], [282, 345]]) {
-    const world = globeCamera(0, "vietnam", width, height);
-    const approach = globeCamera(0.58, "vietnam", width, height);
     const country = globeCamera(1, "vietnam", width, height);
-    assert.ok(world.longitude < approach.longitude && approach.longitude < country.longitude);
-    assert.ok(approach.radius > world.radius && country.radius > world.radius * 5);
+    const pullback = globeCamera(0.58, "vietnam", width, height);
+    const world = globeCamera(0, "vietnam", width, height);
+    assert.ok(country.longitude > pullback.longitude && pullback.longitude > world.longitude);
+    assert.ok(country.radius > pullback.radius && pullback.radius > world.radius && country.radius > world.radius * 5);
+    assert.ok(projectPoint(world, vietnamOrigin.at).depth > 0);
+    for (const [index, { at }] of continentDestinations.entries()) {
+      const origin = followCrane(index, 0, width, height);
+      const target = followCrane(index, 1, width, height);
+      const point = projectPoint(target, at);
+      assert.ok(Math.abs(origin.longitude - vietnamOrigin.at[0]) < 1e-6);
+      assert.ok(Math.abs(origin.latitude - vietnamOrigin.at[1]) < 1e-6);
+      assert.ok(point.depth > 0.99 && Math.hypot(point.x - width / 2, point.y - height / 2) < 1);
+      assert.equal(origin.radius, target.radius);
+    }
     for (const key of Object.keys(atlasViews) as AtlasLocation[]) {
       const [west, south, east, north] = atlasViews[key].bounds;
       const camera = globeCamera(1, key, width, height);

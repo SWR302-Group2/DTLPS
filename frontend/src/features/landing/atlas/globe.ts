@@ -57,6 +57,15 @@ export type AtlasData = {
   features: Record<"hoang-sa" | "truong-sa", Coordinate[]>;
 };
 
+export const vietnamOrigin: Place = { name: "Việt Nam", at: [108.2097, 16.0694], left: true, accent: true };
+export const continentDestinations: readonly Place[] = [
+  { name: "Châu Á", at: [139.69, 35.69], left: true },
+  { name: "Châu Âu", at: [5.37, 43.3] },
+  { name: "Châu Phi", at: [36.82, -1.29], left: true, below: true },
+  { name: "Châu Mỹ", at: [-122.42, 37.77], left: true },
+  { name: "Châu Đại Dương", at: [151.21, -33.87], left: true, below: true },
+];
+
 const radians = Math.PI / 180;
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const mix = (start: number, end: number, t: number) => start + (end - start) * t;
@@ -69,6 +78,40 @@ function vector([longitude, latitude]: Coordinate): Vector {
   const lon = longitude * radians;
   const lat = latitude * radians;
   return [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
+}
+
+const takeoff = vector(vietnamOrigin.at);
+const craneRoutes = continentDestinations.map(({ at }) => {
+  const arrival = vector(at);
+  const angle = Math.acos(Math.max(-1, Math.min(1, takeoff[0] * arrival[0] + takeoff[1] * arrival[1] + takeoff[2] * arrival[2])));
+  return { arrival, angle, span: Math.sin(angle) };
+});
+
+function flightPoint(index: number, travel: number, lift = 0): Vector {
+  const { arrival, angle, span } = craneRoutes[index];
+  const start = Math.sin((1 - travel) * angle) / span;
+  const end = Math.sin(travel * angle) / span;
+  const altitude = 1 + lift * Math.sin(Math.PI * travel);
+  return [
+    (takeoff[0] * start + arrival[0] * end) * altitude,
+    (takeoff[1] * start + arrival[1] * end) * altitude,
+    (takeoff[2] * start + arrival[2] * end) * altitude,
+  ];
+}
+
+function craneTravel(flight: number, index: number, following: number) {
+  const delay = index === following ? 0 : (index + 1) * 0.026;
+  return ease((flight - delay) / (0.87 - index * 0.012));
+}
+
+function globeAt([longitude, latitude]: Coordinate, width: number, height: number): Camera {
+  return { longitude, latitude, radius: Math.min(width, height) * 0.39, x: width / 2, y: height / 2 };
+}
+
+export function followCrane(index: number, flight: number, width: number, height: number) {
+  const travel = craneTravel(flight, index, index);
+  const [x, y, z] = flightPoint(index, clamp(travel + 0.08 * Math.sin(Math.PI * travel)));
+  return globeAt([Math.atan2(y, x) / radians, Math.atan2(z, Math.hypot(x, y)) / radians], width, height);
 }
 
 function projector(camera: Camera) {
@@ -117,8 +160,8 @@ export function globeCamera(progress: number, location: AtlasLocation, width: nu
   const zoom = ease((progress - 0.28) / 0.72);
   const radius = Math.min(width, height) * 0.39;
   return {
-    longitude: mix(12, close.longitude, rotation),
-    latitude: mix(24, close.latitude, rotation),
+    longitude: mix(vietnamOrigin.at[0], close.longitude, rotation),
+    latitude: mix(vietnamOrigin.at[1], close.latitude, rotation),
     radius: radius * (close.radius / radius) ** zoom,
     x: mix(width * 0.5, close.x, zoom),
     y: mix(height * 0.5, close.y, zoom),
@@ -249,7 +292,59 @@ function drawPlaces(context: CanvasRenderingContext2D, project: Project, places:
   }
 }
 
+function createCranePainter() {
+  const wing = new Path2D("M 7 3 C 5 -12 -5 -28 -22 -37 Q -34 -44 -47 -43 Q -42 -36 -31 -30 Q -42 -34 -47 -30 Q -40 -23 -29 -22 Q -41 -24 -43 -19 Q -34 -13 -25 -13 Q -34 -14 -35 -10 C -25 -2 -9 6 7 3 Z");
+  const tips = new Path2D("M -47 -43 Q -35 -44 -23 -38 Q -24 -33 -16 -26 Q -28 -31 -31 -30 Q -42 -36 -47 -43 M -47 -30 Q -42 -34 -31 -30 L -19 -22 Q -25 -26 -29 -22 Q -40 -23 -47 -30 M -43 -19 Q -41 -24 -29 -22 L -19 -15 Q -23 -17 -25 -13 Q -34 -13 -43 -19 M -35 -10 Q -34 -14 -25 -13 L -15 -7 Q -26 -6 -35 -10");
+  const feathers = new Path2D("M -6 -9 Q -14 -20 -26 -27 M -9 -5 Q -18 -14 -29 -17 M -13 -3 Q -21 -8 -30 -10");
+  const body = new Path2D("M -27 2 Q -18 -8 1 -7 Q 12 -6 29 -10 L 37 -13 Q 43 -14 46 -9 Q 47 -5 40 -3 Q 23 -1 13 5 Q -5 13 -27 2 Z");
+  const legs = new Path2D("M -17 3 Q -36 8 -57 8 L -63 6 M -18 2 Q -39 4 -58 3 L -64 1");
+  const beak = new Path2D("M 43 -10 L 61 -10 L 45 -5 Z");
+
+  function drawWing(context: CanvasRenderingContext2D, span: number, angle: number, near: boolean) {
+    context.save();
+    context.rotate(angle);
+    context.scale(1, span);
+    context.fillStyle = near ? "#fff2d5" : "#d7c5a0";
+    context.fill(wing);
+    context.fillStyle = near ? "#545849" : "#444c40";
+    context.fill(tips);
+    context.strokeStyle = "#9b84655e";
+    context.lineWidth = 1;
+    context.stroke(feathers);
+    context.restore();
+  }
+
+  return (context: CanvasRenderingContext2D, x: number, y: number, dx: number, dy: number, scale: number, wingbeat: number) => {
+    const direction = dx < 0 ? -1 : 1;
+    const heading = Math.max(-0.6, Math.min(0.6, Math.atan2(dy, Math.abs(dx))));
+    context.save();
+    context.translate(x, y);
+    context.rotate(direction * heading);
+    context.scale(direction * scale, scale);
+    drawWing(context, -0.57 + wingbeat * 0.36, -0.16, false);
+    context.strokeStyle = "#d1b17a";
+    context.lineWidth = 1.65;
+    context.lineCap = "round";
+    context.stroke(legs);
+    context.fillStyle = "#f6ead0";
+    context.fill(body);
+    drawWing(context, 0.68 + wingbeat * 0.31, -0.06, true);
+    context.fillStyle = "#d8ac68";
+    context.fill(beak);
+    context.fillStyle = "#a94d3f";
+    context.beginPath();
+    context.ellipse(39.6, -12.1, 3.8, 1.5, 0.1, 0, 2 * Math.PI);
+    context.fill();
+    context.fillStyle = "#323a30";
+    context.beginPath();
+    context.arc(42, -8.9, 1.1, 0, 2 * Math.PI);
+    context.fill();
+    context.restore();
+  };
+}
+
 export function createAtlasPainter(data: AtlasData) {
+  const drawCrane = createCranePainter();
   const world = data.world.map(vector);
   const coast = data.land.flatMap((polygon) => polygon.map(boundLine));
   const country = data.vietnam.flatMap((polygon) => polygon.map(boundLine));
@@ -263,11 +358,55 @@ export function createAtlasPainter(data: AtlasData) {
     return [key, grid([west - spacing * 3, south - spacing, east + spacing * 3, north + spacing], spacing, spacing / 8)];
   }));
 
-  return (context: CanvasRenderingContext2D, width: number, height: number, progress: number, { camera: view, location, labels }: AtlasFrame) => {
+  function drawFlights(context: CanvasRenderingContext2D, view: Camera, width: number, height: number, flight: number, following: number) {
+    const project = projector(view);
+    const flights = continentDestinations.map((place, index) => ({
+      place, index, travel: craneTravel(flight, index, following),
+    }));
+    context.save();
+    context.lineCap = "round";
+    context.setLineDash([1.5, 4]);
+
+    for (const { index, travel } of flights) {
+      if (travel <= 0) continue;
+      const segments = Math.max(1, Math.ceil(travel * 36));
+      const trail = Array.from({ length: segments + 1 }, (_, step) => flightPoint(index, travel * step / segments, 0.12));
+      trace(context, project, [trail]);
+      context.strokeStyle = index === following ? "#f3cc85" : "#d8bb7a86";
+      context.lineWidth = index === following ? 1.65 : 1.1;
+      context.stroke();
+    }
+    context.setLineDash([]);
+
+    for (const { index, travel } of [...flights.filter(({ index }) => index !== following), flights[following]]) {
+      if (travel <= 0) continue;
+      const point = project(flightPoint(index, travel, 0.12));
+      if (point.depth <= 0) continue;
+      const before = project(flightPoint(index, Math.max(0, travel - 0.015), 0.12));
+      const after = project(flightPoint(index, Math.min(1, travel + 0.015), 0.12));
+      const scale = Math.min(0.65, width / 1310) * (index === following ? 1 : 0.73) * (0.72 + 0.28 * clamp(point.depth));
+      context.globalAlpha = ease(travel * 14);
+      if (index === following) {
+        context.strokeStyle = "#f1c77d8c";
+        context.lineWidth = 1;
+        context.beginPath();
+        context.arc(point.x, point.y, Math.max(8, 26 * scale), 0, Math.PI * 2);
+        context.stroke();
+      }
+      drawCrane(context, point.x, point.y, after.x - before.x, after.y - before.y, scale, Math.sin(14 * Math.PI * travel + index));
+    }
+    context.globalAlpha = 1;
+    drawPlaces(context, project, [
+      vietnamOrigin,
+      ...flights.map(({ place, index, travel }) => ({ ...place, accent: index === following || travel >= 1 })),
+    ], width, height);
+    context.restore();
+  }
+
+  function drawRegional(context: CanvasRenderingContext2D, width: number, height: number, progress: number, { camera: view, location, labels }: AtlasFrame) {
     const project = projector(view);
     const detail = ease((progress - 0.52) / 0.38);
     const radius = view.radius;
-    context.clearRect(0, 0, width, height);
     context.globalAlpha = 1;
 
     if (radius < Math.max(width, height) * 0.9) {
@@ -349,14 +488,22 @@ export function createAtlasPainter(data: AtlasData) {
       }
     }
 
-    const labelProgress = ease((progress - 0.13) / 0.29);
-    context.globalAlpha = labelProgress;
-    if (progress < 0.89) {
-      drawPlaces(context, project, [{ name: "Việt Nam", at: [108.2, 15.3], accent: true }], width, height);
-    } else if (labels) {
-      context.globalAlpha = ease((progress - 0.89) / 0.1) * labels;
+    if (labels && detail > 0) {
+      context.globalAlpha = detail * labels;
       drawPlaces(context, project, atlasViews[location].places, width, height);
     }
     context.globalAlpha = 1;
+  }
+
+  return (context: CanvasRenderingContext2D, width: number, height: number, journey: number, start: AtlasFrame, following: number) => {
+    const zoom = clamp(journey / 0.29);
+    const flight = clamp((journey - 0.2) / 0.8);
+    const frame = zoom ? moveAtlasFrame(start, {
+      camera: followCrane(following, flight, width, height), location: "vietnam", labels: 0,
+    }, zoom, Math.min(width, height)) : start;
+    context.clearRect(0, 0, width, height);
+    drawRegional(context, width, height, 1 - zoom, frame);
+    if (flight > 0) drawFlights(context, frame.camera, width, height, flight, following);
+    else if (zoom > 0.5) drawPlaces(context, projector(frame.camera), [vietnamOrigin], width, height);
   };
 }

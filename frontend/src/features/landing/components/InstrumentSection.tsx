@@ -3,6 +3,8 @@ import { noteNames } from "@/features/songs/notation";
 import instrumentPhoto from "../assets/dan-tranh-cau-tao.webp";
 import saigonPhoto from "../assets/tai-tu-sai-gon-1911.webp";
 import marseillePhoto from "../assets/tai-tu-marseille-1906.webp";
+import pluckingPhoto from "../assets/tay-phai.webp";
+import pressingPhoto from "../assets/tay-trai.webp";
 
 type InstrumentView = "waiting" | "ready" | "fallback";
 
@@ -16,7 +18,8 @@ export function InstrumentSection() {
     const stage = stageRef.current;
     const grid = stage?.parentElement;
     const track = grid?.parentElement;
-    if (!canvas || !stage || !grid || !track) return;
+    const chapter = track?.closest<HTMLElement>(".landing-instrument");
+    if (!canvas || !stage || !grid || !track || !chapter) return;
     if (!window.IntersectionObserver || !window.ResizeObserver) {
       setView("fallback");
       return;
@@ -34,17 +37,13 @@ export function InstrumentSection() {
     let drawnProgress = -1;
 
     const scrollProgress = () => {
-      if (motion.matches) return 1;
-      const { top, height } = stage.getBoundingClientRect();
-      const trackBounds = track.getBoundingClientRect();
-      const gridBounds = grid.getBoundingClientRect();
-      const naturalTop = trackBounds.top + top - gridBounds.top;
-      const extraTravel = trackBounds.height - gridBounds.height;
-      const headerInset = Number.parseFloat(getComputedStyle(stage).getPropertyValue("--anchor-offset")) || 0;
-      const croppedEdge = height * (extraTravel > 0 ? 0.25 : 0.4);
-      const start = window.innerHeight - height + croppedEdge;
-      const end = headerInset - croppedEdge - extraTravel;
-      return Math.max(0, Math.min(1, (start - naturalTop) / Math.max(1, start - end)));
+      if (motion.matches) return 0.26;
+      const chapterTop = chapter.getBoundingClientRect().top;
+      const start = Number.parseFloat(getComputedStyle(chapter).scrollMarginTop) || 0;
+      const beforePin = track.getBoundingClientRect().top - chapterTop;
+      const pinned = track.offsetHeight - grid.offsetHeight;
+      const travel = beforePin + (pinned || stage.offsetHeight * 0.42);
+      return Math.max(0, Math.min(1, (start - chapterTop) / Math.max(1, travel)));
     };
     const elapsed = (now: number) => motion.matches || phraseStart === null ? -1 : Math.max(0, (now - phraseStart) / 1000);
 
@@ -64,11 +63,11 @@ export function InstrumentSection() {
     function draw(now: number) {
       frame = 0;
       if (!scene || !visible) return;
-      if (!played && inFocus && !motion.matches) {
+      const progress = scrollProgress();
+      if (!played && inFocus && !motion.matches && progress >= 0.56) {
         played = true;
         phraseStart = now;
       }
-      const progress = scrollProgress();
       if (progress === drawnProgress && phraseStart === null) return;
       drawnProgress = progress;
       if (scene.draw(progress, elapsed(now))) schedule();
@@ -180,10 +179,16 @@ export function InstrumentSection() {
         <div className="landing-playing" data-reveal>
           <h3>Cách chơi đàn tranh</h3>
           <p>Đặt đàn nằm ngang trước mặt. Hai tay thao tác ở hai phía của hàng ngựa đàn.</p>
-          <dl>
-            <div><dt>Tay phải</dt><dd>Gảy dây phía bên phải ngựa đàn để phát nốt, thường dùng móng gảy.</dd></div>
-            <div><dt>Tay trái</dt><dd>Nhấn dây phía bên trái ngựa đàn để uốn cao độ, rung nhẹ để làm tiếng ngân.</dd></div>
-          </dl>
+          <div className="landing-techniques">
+            <figure>
+              <img src={pluckingPhoto} alt="Bàn tay gảy dây ở phía đầu đàn" width={480} height={270} loading="lazy" decoding="async" />
+              <figcaption><strong>Tay phải</strong><p>Gảy dây phía bên phải ngựa đàn để phát nốt, thường dùng móng gảy.</p></figcaption>
+            </figure>
+            <figure>
+              <img src={pressingPhoto} alt="Các đầu ngón tay nhấn dây cạnh hàng ngựa đàn" width={480} height={270} loading="lazy" decoding="async" />
+              <figcaption><strong>Tay trái</strong><p>Nhấn dây phía bên trái ngựa đàn để uốn cao độ, rung nhẹ để làm tiếng ngân.</p></figcaption>
+            </figure>
+          </div>
         </div>
       </div>
     </section>

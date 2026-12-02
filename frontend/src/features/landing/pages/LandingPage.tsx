@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowRight, ArrowUpRight, AudioLines, ChevronDown, Headphones, Mic } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, AudioLines, ChevronDown } from "lucide-react";
 import { songs } from "@/features/songs/catalog";
 import { noteNames } from "@/features/songs/notation";
-import { feedbackLabels, type Feedback } from "@/features/practice/scoring";
 import instrumentPhoto from "../assets/dien-tau-dan-tranh.webp";
+import boardPhoto from "../assets/mat-dan-tranh.webp";
+import bridgePhoto from "../assets/dan-tranh-cau-tao.webp";
+import setupPhoto from "../assets/dan-va-micro.webp";
+import inlayPhoto from "../assets/hoa-van-mat-dan.webp";
 import { GlobeSection } from "../atlas/GlobeSection";
 import { InstrumentSection } from "../components/InstrumentSection";
+import { PracticeWalkthrough } from "../components/PracticeWalkthrough";
+import { ScoreDemo } from "../components/ScoreDemo";
 import "../landing.css";
 
 const sections = [
@@ -17,17 +22,7 @@ const sections = [
   { id: "cau-hoi", label: "Câu hỏi" },
 ];
 
-const steps = [
-  { icon: Headphones, title: "Nghe mẫu", text: "Chọn một đoạn và tốc độ. Nốt đang phát sẽ sáng theo nhịp." },
-  { icon: Mic, title: "Hiệu chỉnh micro", text: "Kiểm tra dây mốc rồi gảy theo 8 nhịp nhìn để căn độ trễ." },
-  { icon: AudioLines, title: "Gảy và xem điểm", text: "Xem nốt sớm, trễ, cao hoặc thấp ngay lúc chơi. Tập lại đoạn còn vướng." },
-];
-
-const exampleFeedback = [
-  { note: noteNames[0], feedback: { rhythm: "on", pitch: "right", timingMs: 15, cents: 6 } },
-  { note: noteNames[1], feedback: { rhythm: "late", pitch: "right", timingMs: 120, cents: 12 } },
-  { note: noteNames[2], feedback: { rhythm: "on", pitch: "flat", timingMs: 20, cents: -58 } },
-] satisfies { note: string; feedback: Feedback }[];
+const lessonPhotos = [boardPhoto, bridgePhoto, inlayPhoto];
 
 const questions = [
   { title: "Cần chuẩn bị gì để luyện?", text: "Chuẩn bị đàn tranh và micro tích hợp trên điện thoại hoặc laptop. Mở trang qua HTTPS hoặc localhost để bật micro." },
@@ -48,6 +43,9 @@ export function LandingPage() {
     else window.scrollTo({ top: 0, behavior: "instant" });
 
     const chapters = Array.from(landing.querySelectorAll<HTMLElement>("main > section[id]")).reverse();
+    const projectTrack = landing.querySelector<HTMLElement>(".landing-project-track");
+    const project = projectTrack?.querySelector<HTMLElement>(".landing-project");
+    const score = project?.querySelector<HTMLElement>(".landing-project-demo");
     let frame = 0;
     const update = () => {
       frame = 0;
@@ -56,6 +54,13 @@ export function LandingPage() {
       landing.style.setProperty("--landing-progress", String(distance > 0 ? Math.min(1, Math.max(0, position / distance)) : 0));
       landing.style.setProperty("--landing-photo-shift", `${Math.min(54, Math.max(0, position * 0.1))}px`);
       landing.toggleAttribute("data-scrolled", position > 16);
+      if (projectTrack && project && score) {
+        const travel = projectTrack.offsetHeight - project.offsetHeight;
+        const progress = travel > 0
+          ? (Number.parseFloat(getComputedStyle(project).top) - projectTrack.getBoundingClientRect().top) / travel
+          : (window.innerHeight * 0.62 - score.getBoundingClientRect().top) / (window.innerHeight * 0.32);
+        score.style.setProperty("--score-scrub", String(Math.max(0, Math.min(1, progress))));
+      }
       const line = (header.current?.offsetHeight ?? 0) + 72;
       const chapter = distance > 0 && position >= distance - 2
         ? chapters[0] : chapters.find((item) => item.getBoundingClientRect().top <= line);
@@ -126,39 +131,18 @@ export function LandingPage() {
 
         <section className="landing-methods" id="cach-luyen" aria-labelledby="project-title">
           <div className="landing-wrap landing-section" data-reveal>
-            <div className="landing-project">
-              <div className="landing-project-copy">
-                <h2 id="project-title">DTLPS giúp gì khi tự luyện?</h2>
-                <p>DTLPS giúp người mới tự tập gảy đơn trên đàn thật. Phản hồi riêng về nhịp và cao độ cho bạn biết nên tập lại với nhịp nhìn hay kiểm tra dây đàn.</p>
-                <p>Sau mỗi lượt, xem lại ô nhịp cần sửa rồi luyện lại cùng đoạn và tốc độ để theo dõi tiến bộ.</p>
-                <Link className="inline-link" to={`/luyen/${songs[0].id}?doan=cau-1`}>Thử một đoạn <ArrowRight size={16} /></Link>
-              </div>
-              <div className="landing-feedback">
-                <h3><AudioLines size={18} aria-hidden="true" /> Ví dụ phản hồi</h3>
-                <ol>
-                  {exampleFeedback.map(({ note, feedback }) => {
-                    const labels = feedbackLabels(feedback);
-                    return (
-                      <li key={note} data-correct={feedback.rhythm === "on" && feedback.pitch === "right"}>
-                        <strong>{note}</strong>
-                        <span>{labels.rhythm}</span>
-                        <span>{labels.pitch}</span>
-                      </li>
-                    );
-                  })}
-                </ol>
+            <div className="landing-project-track">
+              <div className="landing-project">
+                <div className="landing-project-copy">
+                  <h2 id="project-title">DTLPS giúp gì khi tự luyện?</h2>
+                  <p>DTLPS giúp người mới tự tập gảy đơn trên đàn thật. Phản hồi riêng về nhịp và cao độ cho bạn biết nên tập lại với nhịp nhìn hay kiểm tra dây đàn.</p>
+                  <p>Sau mỗi lượt, xem lại ô nhịp cần sửa rồi luyện lại cùng đoạn và tốc độ để theo dõi tiến bộ.</p>
+                  <Link className="inline-link" to={`/luyen/${songs[0].id}?doan=cau-1`}>Thử một đoạn <ArrowRight size={16} /></Link>
+                </div>
+                <ScoreDemo />
               </div>
             </div>
-            <h3 className="landing-method-title">Cách luyện từng đoạn</h3>
-            <div className="landing-step-grid">
-              {steps.map(({ icon: Icon, title, text }) => (
-                <article className="landing-step" key={title}>
-                  <span className="feature-icon"><Icon size={22} aria-hidden="true" /></span>
-                  <h4>{title}</h4>
-                  <p>{text}</p>
-                </article>
-              ))}
-            </div>
+            <PracticeWalkthrough />
           </div>
         </section>
 
@@ -168,12 +152,15 @@ export function LandingPage() {
             <Link className="inline-link" to="/thu-vien">Xem tất cả bài tập <ArrowRight size={16} /></Link>
           </div>
           <div className="landing-lesson-grid">
-            {songs.slice(0, 3).map((song) => (
+            {songs.slice(0, 3).map((song, index) => (
               <Link className="landing-lesson" to={`/luyen/${song.id}?doan=cau-1`} key={song.id}>
-                <span>{song.focus}</span>
-                <h3>{song.title}</h3>
-                <p>{song.bpm} BPM · Nhịp {song.beatsPerBar}/4</p>
-                <ArrowUpRight className="landing-lesson-arrow" size={20} aria-hidden="true" />
+                <img src={lessonPhotos[index]} alt="" loading="lazy" decoding="async" />
+                <div className="landing-card-copy">
+                  <span>{song.focus}</span>
+                  <h3>{song.title}</h3>
+                  <p>{song.bpm} BPM · Nhịp {song.beatsPerBar}/4</p>
+                  <ArrowUpRight className="landing-lesson-arrow" size={20} aria-hidden="true" />
+                </div>
               </Link>
             ))}
           </div>
@@ -185,6 +172,7 @@ export function LandingPage() {
           <div>
             <h2 id="faq-title">Trước khi luyện</h2>
             <Link className="inline-link" to="/hieu-chinh">Thiết lập micro <ArrowRight size={16} /></Link>
+            <img className="landing-faq-photo" src={setupPhoto} alt="Nghệ sĩ ngồi sau đàn tranh với micro đặt phía trước" width={1040} height={546} loading="lazy" decoding="async" />
           </div>
           <div className="landing-questions">
             {questions.map(({ title, text }) => (
@@ -206,9 +194,12 @@ export function LandingPage() {
               {" "}<a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer">CC BY 2.0</a>
             </p>
             <p>
-              Ảnh cấu tạo của Duongdangninh · <a href="https://commons.wikimedia.org/wiki/File:Ps_1404537182_195.jpg" target="_blank" rel="noreferrer">Ảnh gốc</a> ·
+              Ảnh của Duongdangninh · <a href="https://commons.wikimedia.org/wiki/File:Ps_1404537182_195.jpg" target="_blank" rel="noreferrer">Cấu tạo</a> ·
+              {" "}<a href="https://commons.wikimedia.org/wiki/File:Cach-choi-dan-tranh-150714.jpg" target="_blank" rel="noreferrer">Cách chơi</a> ·
               {" "}<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>
             </p>
+            <p>Ảnh đàn và micro của Eustaquio Santimano · <a href="https://commons.wikimedia.org/wiki/File:%C3%90%C3%A0n_Tranh.jpg" target="_blank" rel="noreferrer">Ảnh gốc</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer">CC BY 2.0</a></p>
+            <p>Ảnh mặt đàn của Gregory M. Genovese · <a href="https://commons.wikimedia.org/wiki/File:Dantranh_top02.jpg" target="_blank" rel="noreferrer">Phạm vi công cộng</a></p>
           </div>
           <Link to="/thu-vien" className="button primary">Chọn bài tập <ArrowRight size={18} /></Link>
         </div>
