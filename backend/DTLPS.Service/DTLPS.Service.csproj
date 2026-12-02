@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../DTLPS.Repository/DTLPS.Repository.csproj" />
+  </ItemGroup>
+</Project>

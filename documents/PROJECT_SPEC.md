@@ -2,7 +2,7 @@
 
 Web tự luyện đàn tranh và cổ tranh cho người Việt.
 
-**Bản đề xuất v0.1 để nhóm review · 02/12/2026**
+**Bản đề xuất v0.2 để nhóm review · 02/12/2026**
 
 ## 1. Mục tiêu sản phẩm
 
@@ -96,14 +96,65 @@ Các ngưỡng trên là giá trị khởi đầu để nhóm thử trên đàn 
 
 ## 7. Thiết kế kỹ thuật
 
+Bản web dùng **React, TypeScript và Vite**. Backend dùng **ASP.NET Core Web API (C#)**, đề xuất **.NET 10 LTS**. Kiểm thử backend dùng **xUnit**.
+
+### 7.1. Backend ba tầng
+
+```text
+backend/
+├── DTLPS.slnx
+├── DTLPS.API/
+├── DTLPS.Service/
+├── DTLPS.Repository/
+└── DTLPS.Test/
+```
+
+| Project | Trách nhiệm |
+| --- | --- |
+| `DTLPS.API` | Controller, xác thực HTTP, DTO request/response và đăng ký dependency. Gọi Service để mở lượt tập, lưu kết quả và xem tiến độ. Bản thu phí thêm endpoint đăng ký và webhook. |
+| `DTLPS.Service` | Quy tắc nghiệp vụ về quyền tập, kiểm kết quả theo phiên bản bài, đoạn và tempo, lưu theo mã lượt và tính tiến độ. Bản thu phí thêm quy tắc dùng thử, hết hạn và cập nhật quyền. |
+| `DTLPS.Repository` | Đọc và ghi dữ liệu, truy vấn lịch sử theo tài khoản, thực thi giao dịch và ràng buộc mã lượt duy nhất. Hệ quản trị cơ sở dữ liệu để nhóm chốt. |
+| `DTLPS.Test` | Project xUnit riêng trong solution. Kiểm thử quy tắc Service và tích hợp API, Repository cho các luồng cần kiểm tra quyền hoặc tính toàn vẹn dữ liệu. |
+
+Controller gọi Service. Service dùng Repository để truy cập dữ liệu. `DTLPS.Test` tham chiếu các project cần kiểm thử.
+
+### 7.2. Frontend theo cấu trúc Pegaxus FE
+
+Áp dụng cách tổ chức `src/app`, `src/features`, `src/shared` và `src/lib` cùng React Router, pnpm và alias `@/` trỏ vào `src/`.
+
+```text
+frontend/
+└── src/
+    ├── main.tsx
+    ├── app/
+    │   ├── App.tsx
+    │   ├── router.tsx
+    │   └── providers/
+    ├── features/
+    │   ├── auth/
+    │   ├── songs/
+    │   ├── practice/
+    │   │   └── audio/
+    │   ├── progress/
+    │   └── billing/
+    ├── shared/
+    └── lib/
+```
+
+- `app/` lắp router và provider dùng chung. Mỗi feature đặt trang, component, hook, kiểu dữ liệu và lời gọi API của mình trong `pages/`, `components/`, `hooks/`, `types.ts` và `services.ts` theo nhu cầu. Route của feature có thể khai báo trong `routes.tsx`.
+- `songs/` quản lý thư viện, ký hiệu và nghe mẫu. `practice/audio/` xử lý mic, hiệu chỉnh, phát hiện cú gảy và cao độ. `progress/` hiển thị lịch sử. `billing/` triển khai ở bản thu phí.
+- `shared/` chứa layout, UI và hook dùng lại giữa các feature. `lib/` chứa HTTP client và cấu hình, với `VITE_API_URL` trỏ đến ASP.NET Core API.
+
+### 7.3. Luồng chấm và đồng bộ
+
 - **Trình duyệt** lấy mic qua `getUserMedia` trên HTTPS và xử lý mẫu âm thanh bằng Web Audio với `AudioWorklet`. Lấy mốc cú gảy theo vị trí mẫu âm thanh và quy đổi đồng hồ audio sang thời gian hiển thị. Thử tắt lọc tiếng ồn, triệt vọng và tự tăng âm khi trình duyệt hỗ trợ, rồi kiểm tra cấu hình thực tế của track. Phản hồi nhịp và cao độ tính tại thiết bị. [MDN getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) · [MDN AudioWorklet](https://developer.mozilla.org/en-US/docs/Web/API/AudioWorklet) · [W3C Web Audio](https://www.w3.org/TR/webaudio/)
 - **Bộ chấm ban đầu** dò thời điểm gảy từ mức tín hiệu và biến thiên phổ. Ước lượng tần số cơ bản bằng YIN, sau đó áp dụng quy tắc ghép và ngưỡng theo cấu hình đàn. Thử với hai đoạn ngắn và mic thật để phát hiện lỗi nhầm quãng, dư âm và trễ phản hồi trước khi soạn đủ thư viện.
-- **Máy chủ** xác thực tài khoản, cấp mã lượt tập, nhận kết quả tóm tắt và truy vấn lịch sử theo người dùng. Bản thương mại bổ sung kiểm tra quyền luyện tập, tạo phiên thanh toán và nhận webhook. Bài, cấu hình đàn và mẫu âm thanh có thể phát hành dưới dạng nội dung tĩnh có phiên bản.
+- **Thư viện** phát hành bài, cấu hình đàn và âm mẫu dưới dạng nội dung tĩnh có phiên bản. Service dùng thông tin bài và đoạn từ cùng phiên bản để kiểm kết quả do React gửi.
 - **Khi mất mạng**, lưu cục bộ kết quả chờ gửi theo tài khoản và mã lượt đã cấp. Lưu trên máy chủ theo mã lượt duy nhất. Kiểm tra chủ sở hữu, phiên bản bài, đoạn, tốc độ và số nốt trước khi ghi. Gửi lại cùng lượt trả về kết quả đã lưu.
 - **Mic** chỉ bật lúc kiểm tra, hiệu chỉnh hoặc luyện. Dừng track khi rời các chế độ này. Âm thanh của lượt tập được xử lý trong bộ nhớ thiết bị. Máy chủ chỉ nhận số liệu tổng kết. Bản thu nghiên cứu dùng quy trình xin đồng ý riêng.
 - **Giao diện** ưu tiên điện thoại dọc. Nút nghe, luyện, dừng và tập lại dễ bấm. Phản hồi có chữ và màu, đọc được khi âm thanh tắt. Nếu trình duyệt thiếu quyền hoặc API, cung cấp hướng dẫn và giữ chế độ nghe mẫu.
 
-### Dữ liệu cần lưu
+### 7.4. Dữ liệu cần lưu
 
 | Dữ liệu | Trường cốt lõi | Nơi lưu |
 | --- | --- | --- |
@@ -146,6 +197,7 @@ Ma trận đề xuất gồm **Android Chrome**, **iPhone Safari** và **laptop 
 
 ### Luồng người dùng và phát hành
 
+- Chạy xUnit bằng `dotnet test backend/DTLPS.slnx` khi triển khai. Kiểm tra quyền đọc và ghi lượt tập, kết quả sai phiên bản hoặc vượt số nốt, gửi lại cùng mã lượt và truy vấn lịch sử. Bản thu phí thêm ca kích hoạt thử qua hai thiết bị, hết hạn và webhook trùng.
 - Kiểm trường hợp đúng/sớm/trễ, cao/thấp, sai quãng, bỏ một nốt rồi bắt đúng nốt sau, gảy thừa, hai nốt giống nhau liền nhau, đổi tempo và chơi theo từng đoạn.
 - Kiểm từ chối mic, hiệu chỉnh không đủ mẫu, đổi thiết bị, ẩn tab, mất mạng khi kết thúc, đồng bộ lại và xem kết quả ở máy thứ hai. Mỗi lượt hoàn thành có đúng một bản ghi.
 - Thử với tối thiểu 5 người mới. Đề xuất ít nhất 4 người tự mở bài, hoàn thành đoạn đầu và giải thích được một lỗi nhịp hoặc cao độ mà không cần người hướng dẫn.
