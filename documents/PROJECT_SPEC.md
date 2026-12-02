@@ -1,0 +1,169 @@
+# Đặc tả dự án DTLPS
+
+Web tự luyện đàn tranh và cổ tranh cho người Việt.
+
+**Bản đề xuất v0.1 để nhóm review · 02/12/2026**
+
+## 1. Mục tiêu sản phẩm
+
+Người mới có đàn thật có thể mở web trên điện thoại hoặc laptop, nghe mẫu, đọc ký hiệu Hò – Xự – Xang – Xê – Cống và tự chơi lại một đoạn. Sau mỗi lần gảy, app báo người học vào sớm, đúng nhịp hay trễ, đồng thời cho biết cao độ đo được so với nốt cần chơi. Cuối lượt, người học xem lại vị trí hay sai và tập lại ngay.
+
+- **Người dùng chính** là người mới học đàn tranh, đã biết cách gảy một dây và cần biết mình đang sai nhịp hay sai nốt khi tự tập.
+- **Người dùng tiếp theo** là người có cổ tranh muốn tập cùng thư viện dân ca Việt, với cấu hình dây riêng đã được thử trên đàn thật.
+- Nhóm cần chứng minh người mới tự hoàn thành một đoạn ngắn và hiểu phản hồi nhịp, cao độ trên từng nốt.
+
+## 2. Phạm vi MVP
+
+| Hạng mục | Phạm vi đề xuất |
+| --- | --- |
+| Nhạc cụ | Đàn tranh là ưu tiên đầu. Dùng một cấu hình lên dây đã xác nhận cho đàn tranh. Cổ tranh dùng chung bài với một cấu hình riêng và được mở khi đạt kiểm thử trên cổ tranh thật. |
+| Bài học | Phát hành 5 bản dân ca giản lược cho người mới. Mở rộng tối đa 10 bài sau khi 5 bài đầu đạt nghiệm thu. |
+| Cách chơi | Một nốt gảy đơn tay phải tại một thời điểm. Chấm thời điểm bắt đầu nốt và cao độ. Cho phép dây ngân tự nhiên. |
+| Cách tập | Nghe mẫu theo ký hiệu, luyện cả bài hoặc một đoạn soạn sẵn, chọn tốc độ 75% hoặc 100%, xem phản hồi từng nốt và tập lại. |
+| Thiết bị | Web tiếng Việt, giao diện điện thoại và laptop. Chấm bằng mic tích hợp trên các trình duyệt đã nghiệm thu. |
+| Tiến độ | Tài khoản email để xem lịch sử tập trên các thiết bị. Lưu hiệu chỉnh mic tại từng trình duyệt. |
+| Thương mại | Bản thử nghiệm nhóm tập trung nghiệm thu luồng học. Bản phát hành thu phí bổ sung 7 ngày dùng thử và một gói tháng. |
+| Nghiên cứu | So sánh xử lý tín hiệu với mô hình học từ cổ tranh rồi tinh chỉnh bằng bản thu đàn tranh. Kết quả nghiên cứu có mốc đánh giá riêng. |
+
+### Ngoài phạm vi MVP
+
+- Chấm nhấn, rung, vuốt, vê, gảy nhiều dây, hợp âm, trường độ ngân, lực tay, ngón tay và tư thế.
+- Đổi giọng tùy ý, tự nhập bài hoặc phân tích bản thu, thư viện cổ tranh Trung Quốc, bộ lên dây toàn thang âm.
+- Chấm khi bài mẫu phát qua loa, chơi cùng nhạc đệm, mic Bluetooth và chấm đa nhạc cụ. Có thể gảy theo ở chế độ nghe mẫu.
+- Video call, bảng điều khiển giáo viên, lớp học, bảng xếp hạng, cộng đồng và ứng dụng iOS/Android riêng.
+- Chấm khi khóa màn hình hoặc chạy nền. Chế độ học hoàn toàn ngoại tuyến.
+- Nhiều gói giá, mã giảm giá, gói gia đình và công cụ biên soạn bài trên web.
+
+## 3. Chức năng và nghiệm thu
+
+| Mã | Chức năng | Điều kiện nghiệm thu |
+| --- | --- | --- |
+| F01 | Thư viện bài dân ca | Có ít nhất 5 bài đã duyệt, mỗi bài hiện tên, ô nhịp, tempo gốc và đoạn có thể tập. Mở bài và nghe mẫu được trước khi đăng nhập. |
+| F02 | Bản ký hiệu và nghe mẫu | Hiện Hò, Xự, Xang, Xê, Cống, quãng và phách nghỉ. Nốt sáng theo tiếng mẫu. Tốc độ 75% giữ nguyên cao độ. Mẫu phát đúng cấu hình đàn đang chọn. |
+| F03 | Chuẩn bị đàn và mic | Có hướng dẫn lên dây theo cấu hình, nghe nốt mốc và kiểm tra tín hiệu gảy. Trình duyệt xin quyền mic khi người học chủ động bắt đầu kiểm tra. App hướng dẫn bật lại quyền hoặc chỉnh khoảng cách nếu tín hiệu quá yếu, quá nhiễu hoặc bị vỡ. |
+| F04 | Hiệu chỉnh độ trễ | Người học gảy theo nhịp nhìn trên màn hình. App lưu độ lệch, báo khi mẫu thiếu ổn định và cho làm lại. Mỗi thiết bị có hiệu chỉnh riêng. |
+| F05 | Luyện có chấm | Chọn tốc độ, cả bài hoặc đoạn đã soạn. App đếm vào một ô nhịp, chạy con trỏ phách và trả phản hồi nhịp lẫn cao độ theo từng nốt. Có thể dừng và tập lại đoạn. |
+| F06 | Kết quả lượt tập | Hiện tỉ lệ đúng nhịp, tỉ lệ đúng cao độ, nốt bỏ lỡ, nốt thừa và nốt chưa rõ cao độ. Tô vị trí lỗi kèm nhãn chữ để người học biết chỗ cần tập lại. |
+| F07 | Tài khoản và tiến độ | Đăng nhập qua liên kết email. Lịch sử hiển thị bài, đoạn, nhạc cụ, tốc độ, thời điểm và hai tỉ lệ. Mở lại trên thiết bị khác thấy kết quả đã đồng bộ. |
+| F08 | Dùng thử và đăng ký | Áp dụng khi phát hành thu phí. Người học thấy thời gian dùng thử còn lại, có thể đăng ký một gói tháng và xem trạng thái gia hạn hoặc hủy. |
+
+## 4. Luồng người học
+
+1. Mở bài, chọn cấu hình đàn, xem cách đọc ký hiệu và nghe mẫu. Khi nghe, app làm sáng nốt đang phát.
+2. Chọn **Luyện có chấm**, đăng nhập qua email và chọn đoạn cùng tốc độ. Kiểm mic và hiệu chỉnh ở lần đầu, khi thiết bị thay đổi hoặc khi người học bấm hiệu chỉnh lại.
+3. App dừng mọi âm mẫu trước khi chấm. Người học theo nhịp đếm trực quan, sau đó gảy theo con trỏ trên bản ký hiệu. Phản hồi ngắn hiện ngay trên nốt.
+4. App kết thúc sau khi hết đoạn và đã xử lý nốt cuối. Màn hình kết quả chỉ rõ ô nhịp bị sai và có nút tập lại cùng đoạn, cùng tốc độ. Lượt hoàn thành được lưu.
+5. Nếu mic bị ngắt, tab ẩn hoặc màn hình khóa, app dừng lượt chấm, giải phóng mic và báo lý do. Người học bắt đầu lại đoạn với nhịp đếm mới. Lượt dở dang có thể xem kết quả tạm trên màn hình và được loại khỏi lịch sử điểm.
+6. Nếu mất mạng sau khi bắt đầu, chấm tiếp tại thiết bị. Khi kết thúc, báo **Đang chờ đồng bộ** và gửi lại kết quả khi có mạng với cùng tài khoản. Mỗi lượt chỉ xuất hiện một lần trong lịch sử.
+
+## 5. Bài học và cấu hình đàn
+
+- Bài dự kiến để duyệt gồm **Bắc Kim Thang**, **Lý Cây Bông**, **Lý Con Sáo**, **Lý Kéo Chài** và **Trống Cơm**. Chọn phiên bản cụ thể, giản lược luyến láy và soạn đoạn có thể chơi bằng các dây mở trong cấu hình được hỗ trợ.
+- Mỗi bản tập đề xuất dài 8–16 ô nhịp, nhịp 2/4 hoặc 4/4, tempo gốc 60–90 BPM, nhanh nhất hai lần gảy mỗi phách. Có ít nhất một đoạn ngắn 2–4 ô nhịp để tập riêng.
+- Mỗi bài có mã và phiên bản, tiêu đề, nguồn, quyền sử dụng, tempo, nhịp, các đoạn và danh sách nốt. Mỗi nốt có mã, ô nhịp, phách bắt đầu, độ dài tính theo phách, ký hiệu và quãng. Độ dài phục vụ hiển thị và phát mẫu.
+- Hò, Xự, Xang, Xê, Cống là bậc tương đối. Bảng cấu hình đàn ánh xạ từng cặp **ký hiệu + quãng** sang dây và tần số đích (Hz). Người duyệt âm nhạc xác nhận bảng này, nốt mốc, cách ký hiệu quãng và phiên bản bài.
+- Cùng dữ liệu nốt dùng để hiển thị, tạo mẫu và chấm. Có thể phát mẫu bằng tiếng gảy rời thu sẵn được lập lịch theo phách, để đổi tốc độ và cấu hình mà vẫn giữ đúng cao độ theo bảng.
+- Mỗi bài được duyệt bằng cách nghe mẫu, đối chiếu từng ký hiệu và chơi thử cả bài trên cấu hình công bố. Lưu nguồn và quyền của bản phối, bản thu và âm mẫu trước khi đưa vào thư viện.
+
+## 6. Hiệu chỉnh và nguyên tắc chấm
+
+### 6.1. Hiệu chỉnh trên thiết bị
+
+1. Dùng cùng mic, đồng hồ audio và cách hiển thị nhịp như khi luyện. Người học gảy một dây đã lên đúng theo 8 nhịp nhìn ở 60 BPM.
+2. Bỏ 2 nhịp đầu. Thu ít nhất 5 trên 6 lần gảy rõ trong cửa sổ ±300 ms quanh nhịp. Lấy trung vị của `tGảyQuanSát − tNhịpMụcTiêu` làm độ lệch có dấu `D`.
+3. Thông số ban đầu để thử trên máy thật là trung vị độ lệch tuyệt đối quanh `D` tối đa 40 ms và `|D| ≤ 250 ms`. Nếu mẫu hụt hoặc dao động lớn, hướng dẫn làm lại. `D` là độ lệch quan sát của quy trình tập theo nhịp nhìn, có thể chứa sai lệch của người gảy.
+4. Lưu `D` theo trình duyệt và mic nếu trình duyệt nhận dạng được. Mời hiệu chỉnh lại khi đổi thiết bị đầu vào, khi quyền mic thay đổi hoặc khi app liên tục ghi nhận sai lệch lớn. Khi chưa có hiệu chỉnh hợp lệ, người học vẫn nghe mẫu được.
+
+### 6.2. Ghép nốt và phản hồi
+
+| Quy tắc | Hành vi đề xuất |
+| --- | --- |
+| Mốc thời gian | Chuyển phách sang thời điểm bằng tempo của lượt tập. Đóng dấu nốt ở thời điểm bắt đầu tiếng gảy trong luồng audio. Tính `saiLệchMs = tGảyQuanSát − D − tNốtMụcTiêu`. |
+| Cửa sổ ghép | Với mỗi nốt, lấy giá trị nhỏ hơn giữa 180 ms và 45% khoảng cách đến nốt kề gần nhất. Với đoạn chỉ có một nốt, dùng 180 ms. Tính khoảng cách theo tốc độ đang chơi. Các cửa sổ của nốt liền kề tách nhau. |
+| Một nốt mỗi lần gảy | Sự kiện gảy rõ đầu tiên trong cửa sổ chiếm vị trí nốt. Lần gảy rõ trong đoạn rơi ngoài các cửa sổ hoặc vào cửa sổ đã chiếm thì ghi là **Nốt thừa**. Bắt đầu thu từ nhịp đếm để nhận nốt đầu gảy sớm trong cửa sổ. Hết cửa sổ và bộ phát hiện đã xử lý hết vùng đó mà chưa có nốt thì báo **Bỏ lỡ**. Các nốt sau tiếp tục theo lưới nhịp. |
+| Nhịp | Sai lệch tuyệt đối tối đa 100 ms là **Đúng nhịp**. Ngoài ngưỡng nhưng còn trong cửa sổ ghép thì báo **Sớm** hoặc **Trễ** và số ms. |
+| Cao độ | Lấy tần số cơ bản ở phần ổn định ngay sau cú gảy. `cent = 1200 × log₂(Hz đo / Hz đích)`. Sai lệch tuyệt đối tối đa 45 cent là **Đúng nốt**. Vượt ngưỡng thì báo **Cao** hoặc **Thấp**. Kiểm tra đúng quãng. Nếu nhận ra thời điểm gảy nhưng cao độ thiếu ổn định, vẫn trả kết quả nhịp và báo **Chưa rõ cao độ**. |
+| Nhiễu và dư âm | Kiểm tra mức nhiễu, vỡ tiếng và độ tin cậy. Tìm xung đầu của cú gảy mới, vì một dây có thể ngân sang nốt sau. Tín hiệu hỏng kéo dài thì dừng lượt với hướng dẫn kiểm tra mic. |
+
+Các ngưỡng trên là giá trị khởi đầu để nhóm thử trên đàn thật. Hai trục chấm độc lập. Ví dụ gảy trễ 80 ms và thấp 30 cent vẫn được tính đúng nhịp, đúng nốt. Gảy sớm 130 ms và cao 90 cent sẽ báo **Sớm** và **Cao** nếu nằm trong cửa sổ ghép.
+
+### 6.3. Tổng kết lượt tập
+
+- **Tỉ lệ đúng nhịp** = số nốt mục tiêu đúng nhịp / tổng số nốt mục tiêu trong đoạn.
+- **Tỉ lệ đúng cao độ** = số nốt mục tiêu đúng cao độ / tổng số nốt mục tiêu trong đoạn.
+- Nốt bỏ lỡ tính vào mẫu số của cả hai tỉ lệ. Nốt chưa rõ cao độ vẫn xuất hiện riêng trong kết quả. Hiện số nốt thừa cạnh hai tỉ lệ. Phách nghỉ có thể phát sinh nốt thừa và được loại khỏi mẫu số.
+- Cùng một bài có thể có kết quả khác nhau theo đoạn, cấu hình đàn và tốc độ. Lịch sử giữ rõ các thông tin này để người học so được hai lượt tương đương.
+
+## 7. Thiết kế kỹ thuật
+
+- **Trình duyệt** lấy mic qua `getUserMedia` trên HTTPS và xử lý mẫu âm thanh bằng Web Audio với `AudioWorklet`. Lấy mốc cú gảy theo vị trí mẫu âm thanh và quy đổi đồng hồ audio sang thời gian hiển thị. Thử tắt lọc tiếng ồn, triệt vọng và tự tăng âm khi trình duyệt hỗ trợ, rồi kiểm tra cấu hình thực tế của track. Phản hồi nhịp và cao độ tính tại thiết bị. [MDN getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) · [MDN AudioWorklet](https://developer.mozilla.org/en-US/docs/Web/API/AudioWorklet) · [W3C Web Audio](https://www.w3.org/TR/webaudio/)
+- **Bộ chấm ban đầu** dò thời điểm gảy từ mức tín hiệu và biến thiên phổ. Ước lượng tần số cơ bản bằng YIN, sau đó áp dụng quy tắc ghép và ngưỡng theo cấu hình đàn. Thử với hai đoạn ngắn và mic thật để phát hiện lỗi nhầm quãng, dư âm và trễ phản hồi trước khi soạn đủ thư viện.
+- **Máy chủ** xác thực tài khoản, cấp mã lượt tập, nhận kết quả tóm tắt và truy vấn lịch sử theo người dùng. Bản thương mại bổ sung kiểm tra quyền luyện tập, tạo phiên thanh toán và nhận webhook. Bài, cấu hình đàn và mẫu âm thanh có thể phát hành dưới dạng nội dung tĩnh có phiên bản.
+- **Khi mất mạng**, lưu cục bộ kết quả chờ gửi theo tài khoản và mã lượt đã cấp. Lưu trên máy chủ theo mã lượt duy nhất. Kiểm tra chủ sở hữu, phiên bản bài, đoạn, tốc độ và số nốt trước khi ghi. Gửi lại cùng lượt trả về kết quả đã lưu.
+- **Mic** chỉ bật lúc kiểm tra, hiệu chỉnh hoặc luyện. Dừng track khi rời các chế độ này. Âm thanh của lượt tập được xử lý trong bộ nhớ thiết bị. Máy chủ chỉ nhận số liệu tổng kết. Bản thu nghiên cứu dùng quy trình xin đồng ý riêng.
+- **Giao diện** ưu tiên điện thoại dọc. Nút nghe, luyện, dừng và tập lại dễ bấm. Phản hồi có chữ và màu, đọc được khi âm thanh tắt. Nếu trình duyệt thiếu quyền hoặc API, cung cấp hướng dẫn và giữ chế độ nghe mẫu.
+
+### Dữ liệu cần lưu
+
+| Dữ liệu | Trường cốt lõi | Nơi lưu |
+| --- | --- | --- |
+| Bài tập | Phiên bản, tên, nguồn, tempo, nhịp, đoạn, nốt, quyền nội dung | Thư viện tĩnh |
+| Cấu hình đàn | Phiên bản, loại đàn, dây, ký hiệu và quãng, tần số đích, nốt mốc | Thư viện tĩnh |
+| Hiệu chỉnh | Độ lệch có dấu, thời điểm đo và mic nếu nhận diện được | Trình duyệt |
+| Tài khoản | Mã tài khoản và email đăng nhập | Dịch vụ xác thực |
+| Lượt tập | Mã lượt và tài khoản, phiên bản bài và cấu hình đàn, đoạn, tempo, số nốt mục tiêu, nốt đúng nhịp, nốt đúng cao độ, nốt bỏ lỡ, nốt chưa rõ, nốt thừa, thời điểm | Máy chủ. Hàng đợi gửi ở trình duyệt khi cần. |
+| Quyền truy cập | Thời điểm bắt đầu và hết hạn dùng thử, thời điểm hết hạn trả phí, mã đăng ký và trạng thái từ cổng thanh toán | Máy chủ khi phát hành thu phí |
+
+## 8. Dùng thử và thu phí
+
+- Bản thương mại mở 7 × 24 giờ thử miễn phí từ lúc bắt đầu lượt chấm đầu tiên đủ điều kiện. App báo trước khi kích hoạt. Nghe mẫu, tạo tài khoản và chuẩn bị mic chưa kích hoạt thử. Đồng hồ máy chủ và tài khoản quyết định hạn dùng thử.
+- Trong thời gian thử, người dùng có đủ tính năng luyện. Hết hạn, người dùng vẫn nghe mẫu và xem lịch sử. Bắt đầu lượt chấm mới yêu cầu gói đang có hiệu lực. Lượt đã được cấp quyền bắt đầu có thể hoàn thành và lưu.
+- Đề xuất một gói tháng bằng VND, giá để nhóm chốt. Dùng trang thanh toán của một cổng hỗ trợ gói định kỳ và hủy gia hạn. Người dùng chủ động đăng ký, không cần nhập thẻ để bắt đầu dùng thử.
+- Máy chủ cập nhật quyền theo webhook đã xác thực hoặc trạng thái xác nhận từ cổng. Sự kiện gửi lại xử lý một lần. Sau khi hủy, giữ quyền tới hết kỳ đã trả. Hết kỳ và chưa gia hạn thì quay về quyền nghe mẫu và xem tiến độ.
+
+## 9. Nhánh nghiên cứu
+
+Huấn luyện trước bằng dữ liệu cổ tranh rồi tinh chỉnh bằng dữ liệu đàn tranh có cải thiện phát hiện nốt gảy và cao độ khi thu bằng mic điện thoại không?
+
+1. **Nguồn.** Guzheng_Tech99 gồm 99 bản solo cổ tranh thu trong studio, có nhãn onset, offset, cao độ và kỹ thuật từng nốt, trong đó có nhóm `Plucks`. Dùng nhãn gảy, onset và cao độ cho thí nghiệm MVP. [Dataset card](https://huggingface.co/datasets/ccmusic-database/Guzheng_Tech99) · [Bài báo ICASSP 2023](https://arxiv.org/abs/2303.13272)
+2. **Dữ liệu đích.** Đề xuất thu 300–500 lần gảy đơn và ít nhất 20 lượt chơi đoạn từ 3–5 người, trên ít nhất hai đàn tranh và ba thiết bị đại diện. Có nốt lặp, gảy nhẹ/mạnh, đổi dây và âm nền. Ghi nhãn điểm bắt đầu tiếng gảy, cao độ tham chiếu, cấu hình đàn và thiết bị. Chia tập theo người trước khi tách clip để tránh trùng dữ liệu khi đánh giá.
+3. **So sánh.** Chạy cùng tập kiểm thử đàn tranh giữ riêng trên ba phương án gồm bộ chấm xử lý tín hiệu, mô hình chỉ học từ đàn tranh và cùng mô hình được huấn luyện trước bằng cổ tranh rồi tinh chỉnh. Đo F1 phát hiện nốt, độ chính xác cao độ, lỗi nhầm quãng và độ trễ trên thiết bị thật. Ghi kết quả theo thiết bị và điều kiện thu.
+4. **Điều kiện đưa vào web.** Chỉ cân nhắc thay bộ chấm khi mô hình cải thiện lỗi người học gặp, đạt ngưỡng phản hồi trên điện thoại và có quyền sử dụng phù hợp. Dataset card ghi **CC BY-NC-ND 4.0**. Xác nhận với bên cấp phép trước khi dùng dữ liệu hoặc trọng số huấn luyện từ nguồn này cho sản phẩm thu phí. Lộ trình phát hành dùng bộ chấm xử lý tín hiệu hoặc dữ liệu có quyền thương mại. [Dataset card](https://huggingface.co/datasets/ccmusic-database/Guzheng_Tech99) · [Creative Commons BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/)
+
+## 10. Nghiệm thu MVP
+
+### Chấm trên thiết bị thật
+
+Ma trận đề xuất gồm **Android Chrome**, **iPhone Safari** và **laptop Windows Chrome** với mic tích hợp. Ghi mẫu máy, trình duyệt, cấu hình đàn và điều kiện phòng. Kiểm thử mỗi cấu hình đàn sẽ công bố. Với mỗi tổ hợp công bố, dùng tối thiểu 50 sự kiện đã đối chiếu thủ công trên âm thanh thu từ thiết bị đó.
+
+| Chỉ tiêu | Ngưỡng đề xuất và cách đo |
+| --- | --- |
+| Phát hiện thời điểm gảy | F1 ≥ 90% khi ghép mỗi sự kiện nhận diện với tối đa một onset được gán nhãn trong ±75 ms, gồm nốt lặp, đổi dây và phách nghỉ. Báo riêng bỏ sót và phát hiện thừa. |
+| Sai số chấm nhịp | Sau hiệu chỉnh, sai số tuyệt đối P90 ≤ 60 ms giữa độ lệch app báo và độ lệch đo độc lập từ video ghi nhịp trên màn hình cùng tiếng đàn. Thử cả cú gảy sớm và trễ trong cửa sổ ghép. |
+| Nhận cao độ | ≥ 90% onset ghép được có cao độ trong ±45 cent so với tần số tham chiếu của nốt đã gảy. Tính trường hợp chưa rõ và sai quãng là lỗi. |
+| Phản hồi tức thời | Với các nốt ghép được, P95 ≤ 200 ms từ cú gảy thật đến khi cả hai trạng thái của nốt được hiển thị. Đo xuyên suốt từ mic đến màn hình, ví dụ bằng video thu đồng thời tiếng đàn và màn hình. |
+| Hành vi khi có nhiễu | Có bài thử với phòng yên, tiếng động ngắn, dây ngân và mic bị vỡ tiếng. Mic tắt trong chế độ nghe mẫu. Dừng đúng khi mất quyền hoặc tín hiệu hỏng kéo dài. |
+
+### Luồng người dùng và phát hành
+
+- Kiểm trường hợp đúng/sớm/trễ, cao/thấp, sai quãng, bỏ một nốt rồi bắt đúng nốt sau, gảy thừa, hai nốt giống nhau liền nhau, đổi tempo và chơi theo từng đoạn.
+- Kiểm từ chối mic, hiệu chỉnh không đủ mẫu, đổi thiết bị, ẩn tab, mất mạng khi kết thúc, đồng bộ lại và xem kết quả ở máy thứ hai. Mỗi lượt hoàn thành có đúng một bản ghi.
+- Thử với tối thiểu 5 người mới. Đề xuất ít nhất 4 người tự mở bài, hoàn thành đoạn đầu và giải thích được một lỗi nhịp hoặc cao độ mà không cần người hướng dẫn.
+- Trước khi thu phí, kiểm một tài khoản dùng thử qua hai thiết bị, gửi lại yêu cầu bắt đầu dùng thử, hết thử giữa lượt, thanh toán, webhook gửi trùng, hủy và hết kỳ.
+- Đủ 5 bài đã duyệt và các chức năng F01–F07 mới chốt bản học tập. Phát hành thu phí sau khi F08 và các ca thanh toán đạt. Chỉ công bố hỗ trợ cổ tranh sau khi cấu hình cổ tranh đạt ma trận riêng.
+
+## 11. Thứ tự triển khai
+
+1. **Thử lõi:** Chốt một cấu hình đàn tranh và hai đoạn ngắn. Làm nghe mẫu, thu mic, đo độ trễ, phát hiện nốt, cao độ và chấm trực tiếp trên Android, iPhone và laptop. Dùng số đo để chốt ngưỡng chấm.
+2. **Hoàn thiện bản học tập:** Mở tới 5 bài, hoàn thiện hướng dẫn và khả năng tập lại, thêm đăng nhập, lưu tiến độ và chạy thử với người mới.
+3. **Kiểm thử cổ tranh:** Lập bảng dây và tần số riêng, kiểm thử cùng bài và ngưỡng công bố. Mở tùy chọn trên web khi đạt.
+4. **Phát hành thu phí:** Tích hợp dùng thử và gói tháng, chạy các tình huống thanh toán và quyền truy cập.
+5. **Nghiên cứu song song:** Thu bộ dữ liệu đàn tranh sau khi chốt cách gán nhãn. So sánh ba phương án trên tập giữ riêng và đối chiếu với ngưỡng thiết bị.
+
+## 12. Điểm cần nhóm chốt khi review
+
+- Cấu hình lên dây, giọng, quãng, ký hiệu và người duyệt nội dung. Xác nhận đàn và thiết bị thật có thể mượn để kiểm thử, nhất là cổ tranh và iPhone.
+- Chọn 5 phiên bản bài đầu và nguồn âm mẫu. Chốt ai soạn đoạn, ai chơi đối chiếu và quyền sử dụng từng bản.
+- Chốt mốc mở cổ tranh dựa trên thiết bị và kết quả kiểm thử. Chốt ngưỡng chấm sau khi thử hai đoạn đầu với người mới.
+- Chốt giá tháng, cổng thanh toán và thời điểm chuyển từ thử nghiệm nhóm sang thu phí.
+- Chốt quyền và phương thức thu dữ liệu nghiên cứu, tập giữ riêng và cách đánh giá khi nhóm cân nhắc đưa mô hình vào web.
