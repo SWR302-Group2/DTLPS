@@ -6,17 +6,23 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test tests/core.test.ts",
+    "test:e2e": "pnpm build && node --experimental-strip-types --test tests/browser.test.mjs"
   },
   "dependencies": {
+    "lucide-react": "1.47.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "react-router-dom": "7.18.4"
+    "react-router-dom": "7.18.4",
+    "three": "0.186.1"
   },
   "devDependencies": {
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
+    "@types/three": "0.186.0",
     "@vitejs/plugin-react": "6.1.1",
+    "playwright": "1.64.1",
     "typescript": "6.0.2",
     "vite": "8.3.0"
   }

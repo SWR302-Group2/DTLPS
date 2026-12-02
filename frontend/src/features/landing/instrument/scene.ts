@@ -1,0 +1,263 @@
+import * as THREE from "three";
+
+const halfLength = 4.15;
+const slices = 48;
+const crossSections = 20;
+const deckEdge = 0.37;
+
+function halfWidth(x: number) {
+  const corner = 0.17;
+  const end = Math.max(0, Math.abs(x) - halfLength + corner);
+  return 0.79 - x * 0.037 - corner + Math.sqrt(Math.max(0, corner * corner - end * end));
+}
+
+function surfaceHeight(x: number, z: number) {
+  return deckEdge + 0.17 * (1 - (z / halfWidth(x)) ** 2);
+}
+
+function woodTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 768;
+  canvas.height = 192;
+  const paint = canvas.getContext("2d")!;
+  const gradient = paint.createLinearGradient(0, 0, 0, canvas.height);
+  gradient.addColorStop(0, "#bc803b");
+  gradient.addColorStop(0.3, "#e0ac60");
+  gradient.addColorStop(0.61, "#f3ca86");
+  gradient.addColorStop(1, "#c48a41");
+  paint.fillStyle = gradient;
+  paint.fillRect(0, 0, canvas.width, canvas.height);
+
+  let seed = 91;
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let line = 0; line < 460; line += 1) {
+    const height = random() * canvas.height;
+    const wave = 1 + random() * 6;
+    const phase = random() * Math.PI;
+    paint.beginPath();
+    for (let x = 0; x <= canvas.width; x += 8) {
+      paint.lineTo(x, height + wave * Math.sin(phase + x / 105) + Math.sin(x / 18 + phase) * 0.8);
+    }
+    paint.lineWidth = 0.28 + random() * 0.65;
+    paint.strokeStyle = line % 4 === 0 ? "#fff3d124" : `rgba(102, 48, 17, ${0.05 + random() * 0.14})`;
+    paint.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function soundboard() {
+  const positions: number[] = [];
+  const uv: number[] = [];
+  const faces: number[] = [];
+  for (let slice = 0; slice <= slices; slice += 1) {
+    const x = halfLength * (2 * slice / slices - 1);
+    for (let part = 0; part <= crossSections; part += 1) {
+      const z = halfWidth(x) * (2 * part / crossSections - 1);
+      positions.push(x, surfaceHeight(x, z), z);
+      uv.push(slice / slices, part / crossSections);
+      if (slice < slices && part < crossSections) {
+        const a = slice * (crossSections + 1) + part;
+        const c = a + crossSections + 1;
+        faces.push(a, a + 1, c, a + 1, c + 1, c);
+      }
+    }
+  }
+  const surface = new THREE.BufferGeometry();
+  surface.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  surface.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  surface.setIndex(faces);
+  surface.computeVertexNormals();
+  const endCap = 4 * crossSections * 6;
+  surface.addGroup(0, endCap, 1);
+  surface.addGroup(endCap, faces.length - 2 * endCap, 0);
+  surface.addGroup(faces.length - endCap, endCap, 1);
+  return surface;
+}
+
+function bodyShell() {
+  const outline = new THREE.Shape();
+  for (let slice = 0; slice <= slices; slice += 1) {
+    const x = halfLength * (2 * slice / slices - 1);
+    if (slice === 0) outline.moveTo(x, halfWidth(x));
+    else outline.lineTo(x, halfWidth(x));
+  }
+  for (let slice = slices; slice >= 0; slice -= 1) {
+    const x = halfLength * (2 * slice / slices - 1);
+    outline.lineTo(x, -halfWidth(x));
+  }
+  outline.closePath();
+  return new THREE.ExtrudeGeometry(outline, {
+    depth: deckEdge - 0.061, bevelEnabled: true, bevelSize: 0.027, bevelThickness: 0.027, bevelSegments: 2,
+  }).rotateX(-Math.PI / 2).translate(0, 0.035, 0);
+}
+
+function bridgeGeometry() {
+  const arch = new THREE.Shape();
+  arch.moveTo(-0.132, 0);
+  arch.lineTo(-0.044, 0.28);
+  arch.lineTo(0.044, 0.28);
+  arch.lineTo(0.132, 0);
+  arch.lineTo(0.076, 0);
+  arch.quadraticCurveTo(0, 0.205, -0.076, 0);
+  arch.closePath();
+  return new THREE.ExtrudeGeometry(arch, { depth: 0.065, bevelEnabled: false }).translate(0, 0, -0.0325);
+}
+
+function makeInstrument(texture: THREE.CanvasTexture) {
+  // ponytail: display geometry. Use a measured model for instrument dimensions.
+  const instrument = new THREE.Group();
+  const rosewood = new THREE.MeshStandardMaterial({ color: "#692d20", roughness: 0.49, map: texture });
+  const wood = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.54 });
+  const bridge = new THREE.MeshStandardMaterial({ color: "#623321", roughness: 0.61 });
+  const brass = new THREE.MeshStandardMaterial({ color: "#d7b87b", metalness: 0.43, roughness: 0.35 });
+  const wire = new THREE.MeshStandardMaterial({ color: "#f1dfb0", metalness: 0.26, roughness: 0.38 });
+  instrument.add(new THREE.Mesh(bodyShell(), rosewood), new THREE.Mesh(soundboard(), [wood, rosewood]));
+  const bridgeShape = bridgeGeometry();
+  const pinShape = new THREE.CylinderGeometry(0.027, 0.036, 0.083, 10);
+  const stringShape = new THREE.CylinderGeometry(0.0075, 0.0075, 1, 5);
+  const vertical = new THREE.Vector3(0, 1, 0);
+  const delta = new THREE.Vector3();
+  const plucked: { origin: THREE.Vector3; bend: (offset: number, thickness: number) => void }[] = [];
+
+  function stretch(string: THREE.Mesh, first: THREE.Vector3, last: THREE.Vector3, thickness = 1) {
+    delta.subVectors(last, first);
+    string.position.copy(first).lerp(last, 0.5);
+    string.scale.set(thickness, delta.length(), thickness);
+    string.quaternion.setFromUnitVectors(vertical, delta.normalize());
+  }
+
+  function wireBetween(first: THREE.Vector3, last: THREE.Vector3) {
+    const string = new THREE.Mesh(stringShape, wire);
+    stretch(string, first, last);
+    instrument.add(string);
+    return string;
+  }
+
+  for (let index = 0; index < 16; index += 1) {
+    const t = index / 15;
+    const across = (t * 2 - 1) * 0.82;
+    const x = -1.52 + 3.03 * t + 0.18 * Math.sin(t * Math.PI);
+    const z = across * halfWidth(x);
+    const top = surfaceHeight(x, z);
+    const support = new THREE.Mesh(bridgeShape, bridge);
+    support.position.set(x, top, z);
+    instrument.add(support);
+
+    const saddle = new THREE.Vector3(x, top + 0.29, z);
+    for (const end of [-3.87, 3.87]) {
+      const depth = across * halfWidth(end);
+      const height = surfaceHeight(end, depth);
+      const peg = new THREE.Mesh(pinShape, brass);
+      peg.position.set(end, height + 0.045, depth);
+      instrument.add(peg);
+      const anchor = new THREE.Vector3(end, height + 0.08, depth);
+      if (end < 0 || index % 3 !== 2) {
+        wireBetween(anchor, saddle);
+        continue;
+      }
+      const origin = anchor.clone().lerp(saddle, 0.56);
+      const bent = origin.clone();
+      const first = wireBetween(anchor, origin);
+      const second = wireBetween(origin, saddle);
+      plucked.push({ origin, bend(offset, thickness) {
+        bent.set(origin.x, origin.y, origin.z + offset);
+        stretch(first, anchor, bent, thickness);
+        stretch(second, bent, saddle, thickness);
+      } });
+    }
+  }
+  return { instrument, plucked };
+}
+
+export function instrumentYaw(progress: number) {
+  const time = Math.max(0, Math.min(progress, 1));
+  return -0.11 + 2 * Math.PI * (time - 1);
+}
+
+export function createInstrumentScene(canvas: HTMLCanvasElement, notes: readonly HTMLElement[]) {
+  const context = canvas.getContext("webgl2", { alpha: true, antialias: true });
+  if (!context) return null;
+
+  const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
+  renderer.setClearColor(0, 0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.04;
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-5, 5, 3, -3, 0.1, 55);
+  camera.position.set(3.6, 6.8, 12.5);
+  camera.lookAt(0, 0.18, 0);
+  const wood = woodTexture();
+  wood.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  const { instrument, plucked } = makeInstrument(wood);
+  const warm = new THREE.DirectionalLight("#ffe0b8", 2.9);
+  warm.position.set(2, 7, 4);
+  const rim = new THREE.DirectionalLight("#f7e8d5", 1.35);
+  rim.position.set(-3, 2.3, -4);
+  scene.add(instrument, warm, rim, new THREE.HemisphereLight("#fff0d5", "#b4b8a2", 1.5));
+
+  const leadIn = 0.22;
+  const noteGap = 0.32;
+  const flightTime = 1.03;
+  const projected = new THREE.Vector3();
+  let width = 1;
+  let height = 1;
+
+  function draw(progress: number, elapsed = -1) {
+    instrument.rotation.y = instrumentYaw(progress);
+    instrument.updateMatrixWorld();
+    plucked.forEach(({ origin, bend }, index) => {
+      const age = elapsed - leadIn - index * noteGap;
+      const energy = age < 0 ? 0 : Math.max(0, 1 - age / 0.48) ** 2;
+      bend(0.16 * energy * Math.cos(age * 70), 1 + energy * 1.6);
+      const note = notes[index];
+      if (!note) return;
+      const flight = age / flightTime;
+      const flying = flight > 0 && flight < 1;
+      note.style.opacity = flying ? String(Math.min(1, flight * 12, (1 - flight) * 3.6)) : "0";
+      if (flying) {
+        projected.copy(origin).applyMatrix4(instrument.matrixWorld).project(camera);
+        const drift = Math.min(width * 0.11, 42) * Math.min(1, flight * 10);
+        const x = Math.max(32, Math.min(width - 32, (projected.x + 1) * width / 2 + (index % 2 ? drift : -drift)));
+        const sourceY = (1 - projected.y) * height / 2;
+        const y = sourceY - 14 - flight * Math.min(height * 0.39, Math.max(0, sourceY - 32));
+        note.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+      }
+    });
+    renderer.render(scene, camera);
+    return elapsed >= 0 && elapsed < leadIn + (plucked.length - 1) * noteGap + flightTime;
+  }
+
+  return {
+    draw,
+    resize(progress: number, elapsed = -1) {
+      width = Math.max(1, canvas.clientWidth);
+      height = Math.max(1, canvas.clientHeight);
+      const aspect = width / height;
+      const viewHeight = Math.max(4.8, 9.85 / aspect);
+      camera.left = -viewHeight * aspect / 2;
+      camera.right = -camera.left;
+      camera.top = viewHeight / 2;
+      camera.bottom = -camera.top;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+      renderer.setSize(width, height, false);
+      draw(progress, elapsed);
+    },
+    dispose() {
+      const resources = new Set<{ dispose: () => void }>([wood]);
+      scene.traverse((item) => {
+        if (!(item instanceof THREE.Mesh)) return;
+        resources.add(item.geometry);
+        for (const material of [item.material].flat()) resources.add(material);
+      });
+      resources.forEach((resource) => resource.dispose());
+      renderer.dispose();
+      renderer.forceContextLoss();
+    },
+  };
+}
