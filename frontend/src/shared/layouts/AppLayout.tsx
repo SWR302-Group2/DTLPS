@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { AudioLines, BookOpen, ChartNoAxesCombined, LaptopMinimal, Mic } from "lucide-react";
+import { BookOpen, ChartNoAxesCombined, LaptopMinimal, Mic } from "lucide-react";
 
+const logoUrl = `${import.meta.env.BASE_URL}bridges-logo.png`;
 const navigation = [
   { to: "/thu-vien", label: "Thư viện", icon: BookOpen },
   { to: "/tien-do", label: "Tiến độ", icon: ChartNoAxesCombined },
@@ -20,9 +21,8 @@ export function AppLayout() {
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Đến nội dung</a>
       <aside className="sidebar">
-        <Link to="/" className="wordmark" aria-label="DTLPS, trang giới thiệu">
-          <span className="brand-icon"><AudioLines size={23} strokeWidth={1.9} /></span>
-          <span><strong>DTLPS</strong><small>PHÒNG LUYỆN ĐÀN TRANH</small></span>
+        <Link to="/" className="wordmark" aria-label="Về trang giới thiệu">
+          <img className="brand-icon" src={logoUrl} alt="" width={192} height={140} />
         </Link>
         <nav className="main-nav" aria-label="Điều hướng chính">
           {navigation.map(({ to, label, icon: Icon }) => (
@@ -37,7 +37,9 @@ export function AppLayout() {
       <div className="app-content">
         <div className="topbar">
           <span className="desktop-title">{current}</span>
-          <Link to="/" className="mobile-wordmark"><span className="brand-icon"><AudioLines size={19} /></span> DTLPS</Link>
+          <Link to="/" className="mobile-wordmark" aria-label="Về trang giới thiệu">
+            <img className="brand-icon" src={logoUrl} alt="" width={192} height={140} />
+          </Link>
           <Link to="/hieu-chinh" className="top-mic" aria-label="Mở thiết lập micro"><Mic size={16} /> Thiết lập micro</Link>
         </div>
         <main id="main-content" className="content" tabIndex={-1}><Outlet /></main>

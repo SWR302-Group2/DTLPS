@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import { AudioLines } from "lucide-react";
 import { feedbackLabels, type Feedback } from "@/features/practice/scoring";
-import { bridgeX, referenceStrings, stringCount, stringEnd } from "../instrument/strings";
+import { bridgeX, noteRevealAt, pluckRatio, referenceStrings, stringCount, stringEnd } from "../instrument/strings";
 
 const exampleFeedback = [
   { note: referenceStrings[0].name, feedback: { rhythm: "on", pitch: "right", timingMs: 15, cents: 6 } },
@@ -19,7 +19,7 @@ export function ScoreDemo() {
         <h3><AudioLines size={18} aria-hidden="true" /> Ví dụ phản hồi</h3>
         <ol className="landing-score-notes" role="list" aria-label="Năm ký hiệu đàn tranh">
           {referenceStrings.map(({ name, pitch, index }, order) => (
-            <li key={index} style={{ "--note-order": order } as CSSProperties}>
+            <li key={index} style={{ "--note-start": noteRevealAt(order) } as CSSProperties}>
               <button type="button" aria-pressed={selected === index} aria-controls="landing-string-guide"
                 onClick={() => select(selected === index ? null : index)}>
                 <strong>{name}</strong>
@@ -30,14 +30,21 @@ export function ScoreDemo() {
         </ol>
         <figure id="landing-string-guide" className="landing-string-guide">
           <div className="landing-string-body" role="img" aria-label="Sơ đồ đàn tranh 16 dây, quãng giữa theo dây mốc Hò C4">
+            <canvas className="landing-guide-wave" aria-hidden="true" />
             {Array.from({ length: stringCount }, (_, index) => {
               const order = referenceStrings.findIndex((string) => string.index === index);
               const note = referenceStrings[order];
+              const bridge = 0.5 + 0.5 * bridgeX(index) / stringEnd;
+              const pluck = bridge + (1 - bridge) * pluckRatio;
               return (
-                <span key={index} className="landing-guide-string"
-                  style={{ "--bridge-at": `${50 + 50 * bridgeX(index) / stringEnd}%` } as CSSProperties}>
-                  {note && <span className="landing-guide-pluck" data-note={note.name} data-active={selected === index}
-                    data-muted={selected !== null && selected !== index} style={{ "--note-order": order } as CSSProperties} />}
+                <span key={index} className="landing-guide-string" data-pluck-at={note ? pluck : undefined}
+                  style={{ "--bridge-at": `${bridge * 100}%`, "--pluck-at": `${pluck * 100}%`, "--pluck-offset": `${pluckRatio * 100}%` } as CSSProperties}>
+                  {note && <>
+                    <span className="landing-guide-pluck" data-note={note.name} data-active={selected === index}
+                      data-muted={selected !== null && selected !== index} style={{ "--note-start": noteRevealAt(order) } as CSSProperties} />
+                    <span className="landing-guide-flying-note" aria-hidden="true"
+                      style={{ "--note-spread": order - 2.75, "--note-rise": order % 2 } as CSSProperties}>♪ {note.name}</span>
+                  </>}
                 </span>
               );
             })}

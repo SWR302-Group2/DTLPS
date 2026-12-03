@@ -2,6 +2,11 @@ import { notePitch } from "@/features/songs/notation";
 
 export const stringCount = 16;
 export const stringEnd = 3.87;
+export const pluckRatio = 0.44;
+
+export function noteRevealAt(index: number) {
+  return 0.1 + index * 0.145;
+}
 
 export function bridgeX(index: number) {
   const t = index / (stringCount - 1);

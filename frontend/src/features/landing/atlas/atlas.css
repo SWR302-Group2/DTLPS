@@ -22,7 +22,7 @@
   gap: clamp(18px, 3vw, 46px);
 }
 .atlas-copy h2 {
-  font: 650 clamp(2.35rem, 4.3vw, 4.75rem)/1.06 var(--serif);
+  font: 750 clamp(2.2rem, 4vw, 4.3rem)/1.08 var(--landing-type);
   letter-spacing: -.042em;
   text-wrap: balance;
 }

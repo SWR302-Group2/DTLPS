@@ -126,8 +126,18 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   t.after(() => context.close());
   const { page, errors } = await newPage(context);
   await page.getByRole("heading", { name: "Luyện đàn tranh có chấm từng nốt" }).waitFor();
-  const heroImage = page.getByRole("img", { name: "Đôi tay nghệ sĩ đang diễn tấu đàn tranh" });
+  const heroImage = page.getByRole("img", { name: "Mô hình đàn tranh 3D với nốt nhạc bay trên dây" });
   assert.ok(await heroImage.evaluate(async (image) => { await image.decode(); return image.naturalWidth > 0; }));
+  assert.equal(await page.locator(".landing-header .landing-logo").textContent(), "");
+  const logos = page.locator(":is(.landing-header, .landing-footer) .brand-icon");
+  assert.ok(await logos.evaluateAll(async (images) => {
+    await Promise.all(images.map((image) => image.decode()));
+    return images.length === 2 && images.every((logo) => logo.src.endsWith("/bridges-logo.png")
+      && logo.naturalWidth === 192 && getComputedStyle(logo).backgroundColor === "rgba(0, 0, 0, 0)");
+  }));
+  assert.match(await page.locator(".landing-hero h1").evaluate((title) => getComputedStyle(title).fontFamily), /^"?Inter"?[, ]/);
+  assert.ok(await page.locator(".landing-lesson > img").evaluateAll((images) =>
+    images.length === 3 && images.every((image) => image.clientWidth / image.clientHeight > 2)));
   const navigation = page.getByRole("navigation", { name: "Mục trên trang giới thiệu" });
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), "smooth");
   await page.evaluate(() => {
@@ -164,6 +174,17 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   assert.equal(await strings.count(), 16);
   assert.deepEqual(await strings.evaluateAll((items) => items.flatMap((wire, index) => wire.firstElementChild ? [index] : [])), [5, 6, 7, 8, 9]);
   assert.equal(await facingFront(), false);
+  await scrollAt(page, scoreStart + scoreTravel * 0.135);
+  const ringing = guide.locator(".landing-guide-string[data-ringing]");
+  await ringing.locator('[data-note="Hò"]').waitFor();
+  await page.waitForFunction(() => {
+    const note = document.querySelector(".landing-guide-string[data-ringing] .landing-guide-flying-note");
+    const wave = document.querySelector(".landing-guide-wave");
+    return note && Number(getComputedStyle(note).opacity) > 0.45
+      && wave.getContext("2d").getImageData(0, 0, wave.width, wave.height).data.some((value, index) => index % 4 === 3 && value > 20);
+  });
+  await ringing.first().waitFor({ state: "detached" });
+  assert.equal(await guide.locator(".landing-guide-flying-note").first().evaluate((note) => getComputedStyle(note).opacity), "0");
   await scrollAt(page, scoreStart + scoreTravel * 0.42);
   const lift = await noteDepths();
   assert.ok(lift[0] > lift[1] && lift[1] > lift[2] && lift[2] > 0 && lift[3] === 0 && lift[4] === 0);
@@ -194,7 +215,7 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   await navigation.getByRole("link", { name: "Đàn tranh", exact: true }).click();
   await page.locator('.landing-nav a[href="#dan-tranh"][aria-current="location"]').waitFor();
   await page.getByRole("heading", { name: "Đàn tranh Việt Nam" }).waitFor();
-  assert.equal(await page.locator(".landing-history li").count(), 2);
+  assert.deepEqual(await page.locator(".landing-history li strong").allTextContents(), ["Thế kỷ XIX", "Đầu thế kỷ XX", "Giữa thế kỷ XX", "2013"]);
   assert.equal(new URL(page.url()).hash, "#dan-tranh");
 
   await page.setViewportSize({ width: 781, height: 690 });
@@ -219,8 +240,14 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   await checkWidth(page);
   await navigation.getByRole("link", { name: "Câu hỏi" }).click();
   assert.equal(new URL(page.url()).hash, "#cau-hoi");
+  await page.getByRole("heading", { name: "Kiểm tra trước lượt chấm" }).waitFor();
   await page.getByText("Cổ tranh dùng được không?", { exact: true }).click();
   await page.getByText(/Cổ tranh có cấu hình dây tham chiếu/).waitFor();
+  const footer = page.getByRole("contentinfo");
+  await footer.getByRole("link", { name: "Cách chơi", exact: true }).click();
+  assert.equal(new URL(page.url()).hash, "#cach-choi");
+  await footer.getByRole("link", { name: "Về đầu trang" }).press("Enter");
+  await page.waitForFunction(() => location.hash === "#dau-trang" && scrollY <= 1);
   await checkWidth(page);
 
   const { page: deepLink, errors: deepLinkErrors } = await newPage(context, "/#bai-tap");
@@ -230,7 +257,7 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
     return section && header && section.getBoundingClientRect().top >= header.getBoundingClientRect().bottom - 1
       && section.getBoundingClientRect().top < window.innerHeight / 2;
   });
-  await page.getByRole("link", { name: "Vào luyện", exact: true }).click();
+  await footer.getByRole("link", { name: "Chọn bài tập" }).click();
   await page.locator(".song-card").first().waitFor();
   assert.equal(new URL(page.url()).pathname, "/thu-vien");
   assert.deepEqual([...errors, ...deepLinkErrors], []);
@@ -277,7 +304,7 @@ test("scroll moves the camera from the foot to the strings with room for the not
     });
   }));
   await page.waitForFunction(() => {
-    const notes = [...document.querySelectorAll(".landing-pluck-note")];
+    const notes = [...document.querySelectorAll(".landing-instrument-stage .landing-pluck-note")];
     return notes.length === 5 && notes.every((note) => note.style.transform && note.style.opacity === "0");
   });
   await scrollAt(page, anchor);
@@ -289,6 +316,22 @@ test("scroll moves the camera from the foot to the strings with room for the not
     await Promise.all(images.map((image) => image.decode()));
     return images.map((image) => image.naturalWidth);
   }), [1200, 500]);
+  const techniques = page.locator("#cach-choi");
+  await techniques.scrollIntoViewIfNeeded();
+  const right = techniques.locator("figure").first();
+  const rightCanvas = right.getByRole("img", { name: /3D tay phải/ });
+  const replay = right.getByRole("button", { name: "Gảy mẫu" });
+  await replay.waitFor();
+  const resting = await rightCanvas.evaluate((canvas) => canvas.toDataURL());
+  await replay.click();
+  await page.waitForFunction(() => [...document.querySelectorAll(".landing-technique-stage .landing-pluck-note")]
+    .some((note) => Number(note.style.opacity) > 0.65));
+  assert.notEqual(await rightCanvas.evaluate((canvas) => canvas.toDataURL()), resting);
+  const left = techniques.locator("figure").last();
+  const leftCanvas = left.getByRole("img", { name: /3D tay trái/ });
+  const leftResting = await leftCanvas.evaluate((canvas) => canvas.toDataURL());
+  await left.getByRole("button", { name: "Xem nhấn dây" }).click();
+  await page.waitForFunction((restingFrame) => document.querySelector("#cach-choi figure:last-child canvas").toDataURL() !== restingFrame, leftResting);
 
   const compact = await browser.newContext({ viewport: { width: 320, height: 720 }, reducedMotion: "reduce", isMobile: true });
   t.after(() => compact.close());
@@ -314,6 +357,10 @@ test("scroll moves the camera from the foot to the strings with room for the not
   const photo = fallback.locator(".landing-instrument-stage img");
   await photo.waitFor();
   assert.ok(await photo.evaluate(async (el) => { await el.decode(); return el.naturalWidth > 0; }));
+  const fallbackTechnique = fallback.locator(".landing-technique-stage").first();
+  await fallbackTechnique.scrollIntoViewIfNeeded();
+  await fallback.locator('.landing-technique-stage[data-technique="fallback"]').first().waitFor();
+  assert.ok(await fallbackTechnique.locator("img").evaluate(async (img) => { await img.decode(); return img.naturalWidth === 960; }));
   await checkWidth(fallback);
   assert.deepEqual([...errors, ...stillErrors, ...fallbackErrors], []);
 });

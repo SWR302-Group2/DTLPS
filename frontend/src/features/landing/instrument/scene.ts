@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { bridgeX, referenceStrings, stringCount, stringEnd } from "./strings";
+import { bridgeX, pluckRatio, referenceStrings, stringCount, stringEnd } from "./strings";
 
 const halfLength = 4.15;
 const slices = 48;
@@ -123,7 +123,8 @@ function makeInstrument(texture: THREE.CanvasTexture) {
   const stringShape = new THREE.CylinderGeometry(0.0075, 0.0075, 1, 5);
   const vertical = new THREE.Vector3(0, 1, 0);
   const delta = new THREE.Vector3();
-  const plucked: { origin: THREE.Vector3; bend: (offset: number, thickness: number) => void }[] = [];
+  const plucked: { origin: THREE.Vector3; bend: (offset: number, thickness: number, drop?: number) => void }[] = [];
+  const pressed: typeof plucked = [];
 
   function stretch(string: THREE.Mesh, first: THREE.Vector3, last: THREE.Vector3, thickness = 1) {
     delta.subVectors(last, first);
@@ -157,25 +158,26 @@ function makeInstrument(texture: THREE.CanvasTexture) {
       peg.position.set(end, height + 0.045, depth);
       instrument.add(peg);
       const anchor = new THREE.Vector3(end, height + 0.08, depth);
-      if (end < 0 || !referenceStrings.some((string) => string.index === index)) {
+      if (!referenceStrings.some((string) => string.index === index)) {
         wireBetween(anchor, saddle);
         continue;
       }
-      const origin = anchor.clone().lerp(saddle, 0.56);
+      const origin = anchor.clone().lerp(saddle, 1 - pluckRatio);
       const bent = origin.clone();
       const first = wireBetween(anchor, origin);
       const second = wireBetween(origin, saddle);
-      plucked.push({ origin, bend(offset, thickness) {
-        bent.set(origin.x, origin.y, origin.z + offset);
+      const wires = end < 0 ? pressed : plucked;
+      wires.push({ origin, bend(offset, thickness, drop = 0) {
+        bent.set(origin.x, origin.y - drop, origin.z + offset);
         stretch(first, anchor, bent, thickness);
         stretch(second, bent, saddle, thickness);
       } });
     }
   }
-  return { instrument, plucked };
+  return { instrument, plucked, pressed };
 }
 
-export function createInstrumentScene(canvas: HTMLCanvasElement, notes: readonly HTMLElement[]) {
+export function createInstrumentStage(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("webgl2", { alpha: true, antialias: true });
   if (!context) return null;
 
@@ -184,17 +186,52 @@ export function createInstrumentScene(canvas: HTMLCanvasElement, notes: readonly
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
   const scene = new THREE.Scene();
-  const fieldOfView = 35;
-  const camera = new THREE.PerspectiveCamera(fieldOfView, 1, 0.1, 55);
-  const { clamp, lerp, smoothstep, degToRad, radToDeg } = THREE.MathUtils;
   const wood = woodTexture();
   wood.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-  const { instrument, plucked } = makeInstrument(wood);
+  const model = makeInstrument(wood);
   const warm = new THREE.DirectionalLight("#ffe0b8", 2.9);
   warm.position.set(2, 7, 4);
   const rim = new THREE.DirectionalLight("#f7e8d5", 1.35);
   rim.position.set(-3, 2.3, -4);
-  scene.add(instrument, warm, rim, new THREE.HemisphereLight("#fff0d5", "#b4b8a2", 1.5));
+  scene.add(model.instrument, warm, rim, new THREE.HemisphereLight("#fff0d5", "#b4b8a2", 1.5));
+
+  return {
+    scene, renderer, ...model,
+    dispose() {
+      const resources = new Set<{ dispose: () => void }>([wood]);
+      scene.traverse((item) => {
+        if (item instanceof THREE.SkinnedMesh) resources.add(item.skeleton);
+        if (!(item instanceof THREE.Mesh)) return;
+        resources.add(item.geometry);
+        for (const material of [item.material].flat()) resources.add(material);
+      });
+      resources.forEach((resource) => resource.dispose());
+      renderer.dispose();
+      renderer.forceContextLoss();
+    },
+  };
+}
+
+export function floatInstrumentNote(note: HTMLElement, point: THREE.Vector3, camera: THREE.Camera, flight: number, width: number, height: number, index: number) {
+  const flying = flight > 0 && flight < 1;
+  note.style.opacity = flying ? String(Math.min(1, flight * 12, (1 - flight) * 3.6)) : "0";
+  if (!flying) return;
+  const projected = point.clone().project(camera);
+  const drift = Math.min(width * 0.11, 42) * Math.min(1, flight * 10);
+  const x = THREE.MathUtils.clamp((projected.x + 1) * width / 2 + (index % 2 ? drift : -drift), 32, width - 32);
+  const sourceY = (1 - projected.y) * height / 2;
+  const lift = flight * Math.min(height * 0.39, Math.max(0, sourceY - 32));
+  const y = THREE.MathUtils.clamp(sourceY - 14 - lift, 18, height - 18);
+  note.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+}
+
+export function createInstrumentScene(canvas: HTMLCanvasElement, notes: readonly HTMLElement[]) {
+  const stage = createInstrumentStage(canvas);
+  if (!stage) return null;
+  const { renderer, scene, instrument, plucked, dispose } = stage;
+  const fieldOfView = 35;
+  const camera = new THREE.PerspectiveCamera(fieldOfView, 1, 0.1, 55);
+  const { lerp, smoothstep, degToRad, radToDeg } = THREE.MathUtils;
 
   const leadIn = 0.22;
   const noteGap = 0.32;
@@ -215,18 +252,8 @@ export function createInstrumentScene(canvas: HTMLCanvasElement, notes: readonly
       bend(0.16 * energy * Math.cos(age * 70), 1 + energy * 1.6);
       const note = notes[index];
       if (!note) return;
-      const flight = age / flightTime;
-      const flying = flight > 0 && flight < 1;
-      note.style.opacity = flying ? String(Math.min(1, flight * 12, (1 - flight) * 3.6)) : "0";
-      if (flying) {
-        projected.copy(origin).applyMatrix4(instrument.matrixWorld).project(camera);
-        const drift = Math.min(width * 0.11, 42) * Math.min(1, flight * 10);
-        const x = Math.max(32, Math.min(width - 32, (projected.x + 1) * width / 2 + (index % 2 ? drift : -drift)));
-        const sourceY = (1 - projected.y) * height / 2;
-        const lift = flight * Math.min(height * 0.39, Math.max(0, sourceY - 32));
-        const y = clamp(sourceY - 14 - lift, 18, height - 18);
-        note.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
-      }
+      projected.copy(origin).applyMatrix4(instrument.matrixWorld);
+      floatInstrumentNote(note, projected, camera, age / flightTime, width, height, index);
     });
     renderer.render(scene, camera);
     return elapsed >= 0 && elapsed < leadIn + (plucked.length - 1) * noteGap + flightTime;
@@ -245,16 +272,6 @@ export function createInstrumentScene(canvas: HTMLCanvasElement, notes: readonly
       renderer.setSize(width, height, false);
       draw(progress, elapsed);
     },
-    dispose() {
-      const resources = new Set<{ dispose: () => void }>([wood]);
-      scene.traverse((item) => {
-        if (!(item instanceof THREE.Mesh)) return;
-        resources.add(item.geometry);
-        for (const material of [item.material].flat()) resources.add(material);
-      });
-      resources.forEach((resource) => resource.dispose());
-      renderer.dispose();
-      renderer.forceContextLoss();
-    },
+    dispose,
   };
 }

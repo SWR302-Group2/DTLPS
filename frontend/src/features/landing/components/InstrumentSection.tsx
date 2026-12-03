@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { noteNames } from "@/features/songs/notation";
-import instrumentPhoto from "../assets/dan-tranh-cau-tao.webp";
+import instrumentRender from "../assets/3d/instrument-hero.webp";
 import saigonPhoto from "../assets/tai-tu-sai-gon-1911.webp";
 import marseillePhoto from "../assets/tai-tu-marseille-1906.webp";
-import pluckingPhoto from "../assets/tay-phai.webp";
-import pressingPhoto from "../assets/tay-trai.webp";
+import { TechniqueCard } from "./TechniqueCard";
 
 type InstrumentView = "waiting" | "ready" | "fallback";
 
@@ -141,55 +140,59 @@ export function InstrumentSection() {
               <div className="landing-pluck-notes" aria-hidden="true">
                 {noteNames.map((note) => <span className="landing-pluck-note" key={note}>♪ {note}</span>)}
               </div>
-              {view === "fallback" && <img src={instrumentPhoto} width={473} height={650} decoding="async" alt="Các dây đàn tranh chạy qua một hàng ngựa đàn nhỏ trên thân gỗ" />}
+              {view === "fallback" && <img src={instrumentRender} width={1200} height={900} decoding="async" alt="Bản dựng 3D đàn tranh 16 dây" />}
             </figure>
           </div>
         </div>
-        <div className="landing-history" data-reveal>
-          <h3>Bối cảnh lịch sử</h3>
+        <section className="landing-history" aria-labelledby="history-title" data-reveal>
+          <h3 id="history-title">Bối cảnh lịch sử</h3>
+          <p>Đàn tranh thuộc cùng họ đàn dây gảy Á Đông với cổ tranh Trung Quốc, koto Nhật Bản và gayageum Triều Tiên. Ở Việt Nam, tiếng đàn gắn bó với nghệ thuật đờn ca tài tử Nam Bộ.</p>
           <div className="landing-history-layout">
-            <figure className="landing-history-photo landing-history-featured">
-              <img src={saigonPhoto} alt="Ban nhạc tài tử Sài Gòn cùng các nhạc cụ trong ảnh tư liệu năm 1911" width={1200} height={835} loading="lazy" decoding="async" />
+            <figure className="landing-history-visual">
+              <img src={saigonPhoto} alt="Ban đờn ca tài tử Sài Gòn cùng các nhạc cụ trong ảnh tư liệu" width={1200} height={835} loading="lazy" decoding="async" />
               <figcaption>
                 <strong>Sài Gòn, <time dateTime="1911">1911</time></strong>
-                <span>Ban nhạc tài tử Sài Gòn. <a href="https://commons.wikimedia.org/wiki/File:Ban_nh%E1%BA%A1c_%C4%91%E1%BB%9Dn_ca_t%C3%A0i_t%E1%BB%AD_S%C3%A0i_G%C3%B2n_(1911).jpeg" target="_blank" rel="noreferrer">Ảnh tư liệu</a></span>
+                <span>Ban đờn ca tài tử Sài Gòn. <a href="https://commons.wikimedia.org/wiki/File:Ban_nh%E1%BA%A1c_%C4%91%E1%BB%9Dn_ca_t%C3%A0i_t%E1%BB%AD_S%C3%A0i_G%C3%B2n_(1911).jpeg" target="_blank" rel="noreferrer" aria-label="Xem ảnh gốc ban tài tử Sài Gòn">Ảnh gốc</a></span>
               </figcaption>
             </figure>
-            <ol>
+            <figure className="landing-history-visual">
+              <img src={marseillePhoto} alt="Ban tài tử Nguyễn Tống Triều tại hội chợ Marseille" width={500} height={317} loading="lazy" decoding="async" />
+              <figcaption>
+                <strong>Marseille, <time dateTime="1906">1906</time></strong>
+                <span>Ban tài tử Nguyễn Tống Triều dự hội chợ ở Pháp. <a href="https://commons.wikimedia.org/wiki/File:Ban_nh%E1%BA%A1c_%C4%91%E1%BB%9Dn_ca_t%C3%A0i_t%E1%BB%AD.jpeg" target="_blank" rel="noreferrer" aria-label="Xem ảnh gốc ban tài tử Nguyễn Tống Triều">Ảnh gốc</a></span>
+              </figcaption>
+            </figure>
+            <ol role="list">
               <li>
                 <strong>Thế kỷ XIX</strong>
-                <p>Kiểu đàn tranh 16 dây được ghi nhận và trở thành dạng đàn phổ biến trong diễn tấu truyền thống.</p>
+                <p>Kiểu đàn 16 dây xuất hiện và trở thành dạng phổ biến trong diễn tấu truyền thống. Số dây này cũng là nguồn gốc của tên gọi đàn thập lục.</p>
                 <a href="https://openlibrary.org/works/OL1660867W" target="_blank" rel="noreferrer">Nghiên cứu của Lê Tuấn Hùng</a>
               </li>
               <li>
+                <strong>Đầu thế kỷ XX</strong>
+                <p>Trong các ban tài tử Nam Bộ, đàn tranh hòa cùng đàn kìm, đàn cò và đàn bầu. Người đờn dựa vào lòng bản, tức giai điệu cốt lõi, để thêm nhấn, rung và biến tấu theo giọng ca.</p>
+              </li>
+              <li>
+                <strong>Giữa thế kỷ XX</strong>
+                <p>Nghệ nhân Nguyễn Vĩnh Bảo phát triển các mẫu đàn 17, 19 và 21 dây, mở rộng âm vực và giúp chuyển hơi, điệu dễ hơn khi hòa đàn.</p>
+                <a href="https://nld.com.vn/van-hoa-van-nghe/cuoc-doi-thang-tram-cua-nhac-su-vinh-bao-20160203220433418.htm" target="_blank" rel="noreferrer">Tư liệu về Nguyễn Vĩnh Bảo</a>
+              </li>
+              <li>
                 <strong><time dateTime="2013">2013</time></strong>
-                <p>UNESCO ghi danh Đờn ca tài tử Nam Bộ, loại hình âm nhạc có đàn tranh trong dàn nhạc, vào danh sách Di sản văn hóa phi vật thể đại diện của nhân loại.</p>
+                <p>UNESCO ghi danh nghệ thuật Đờn ca tài tử Nam Bộ vào Danh sách Di sản văn hóa phi vật thể đại diện của nhân loại. Hồ sơ ghi nhận đàn tranh 16 dây trong dàn nhạc tài tử.</p>
                 <a href="https://ich.unesco.org/en/RL/art-of-don-ca-tai-tu-music-and-song-in-southern-viet-nam-00733" target="_blank" rel="noreferrer">Hồ sơ UNESCO</a>
               </li>
             </ol>
-            <figure className="landing-history-photo landing-history-detail">
-              <img src={marseillePhoto} alt="Ban tài tử Nguyễn Tống Triều trong ảnh đoàn dự hội chợ Marseille năm 1906" width={500} height={317} loading="lazy" decoding="async" />
-              <figcaption>
-                <strong>Marseille, <time dateTime="1906">1906</time></strong>
-                <span>Ban tài tử Nguyễn Tống Triều dự hội chợ ở Pháp. <a href="https://commons.wikimedia.org/wiki/File:Ban_nh%E1%BA%A1c_%C4%91%E1%BB%9Dn_ca_t%C3%A0i_t%E1%BB%AD.jpeg" target="_blank" rel="noreferrer">Ảnh tư liệu</a></span>
-              </figcaption>
-            </figure>
           </div>
-        </div>
-        <div className="landing-playing" data-reveal>
-          <h3>Cách chơi đàn tranh</h3>
+        </section>
+        <section className="landing-playing" id="cach-choi" aria-labelledby="cach-choi-title" data-reveal>
+          <h3 id="cach-choi-title">Cách chơi đàn tranh</h3>
           <p>Đặt đàn nằm ngang trước mặt. Hai tay thao tác ở hai phía của hàng ngựa đàn.</p>
           <div className="landing-techniques">
-            <figure>
-              <img src={pluckingPhoto} alt="Bàn tay gảy dây ở phía đầu đàn" width={480} height={270} loading="lazy" decoding="async" />
-              <figcaption><strong>Tay phải</strong><p>Gảy dây phía bên phải ngựa đàn để phát nốt, thường dùng móng gảy.</p></figcaption>
-            </figure>
-            <figure>
-              <img src={pressingPhoto} alt="Các đầu ngón tay nhấn dây cạnh hàng ngựa đàn" width={480} height={270} loading="lazy" decoding="async" />
-              <figcaption><strong>Tay trái</strong><p>Nhấn dây phía bên trái ngựa đàn để uốn cao độ, rung nhẹ để làm tiếng ngân.</p></figcaption>
-            </figure>
+            <TechniqueCard side="right" />
+            <TechniqueCard side="left" />
           </div>
-        </div>
+        </section>
       </div>
     </section>
   );
