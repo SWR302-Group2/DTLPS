@@ -4,6 +4,7 @@ type Vector = readonly [number, number, number];
 type Camera = { longitude: number; latitude: number; radius: number; x: number; y: number };
 type Place = { name: string; at: Coordinate; left?: boolean; below?: boolean; accent?: boolean };
 type AtlasView = { name: string; bounds: Bounds; grid: number; places: readonly Place[] };
+type AtlasViewport = { x: number; y: number; width: number; height: number };
 
 export const atlasViews = {
   vietnam: {
@@ -495,15 +496,16 @@ export function createAtlasPainter(data: AtlasData) {
     context.globalAlpha = 1;
   }
 
-  return (context: CanvasRenderingContext2D, width: number, height: number, journey: number, start: AtlasFrame, following: number) => {
+  return (context: CanvasRenderingContext2D, width: number, height: number, focus: AtlasViewport, journey: number, start: AtlasFrame, following: number) => {
     const zoom = clamp(journey / 0.29);
     const flight = clamp((journey - 0.2) / 0.8);
     const frame = zoom ? moveAtlasFrame(start, {
-      camera: followCrane(following, flight, width, height), location: "vietnam", labels: 0,
-    }, zoom, Math.min(width, height)) : start;
+      camera: followCrane(following, flight, focus.width, focus.height), location: "vietnam", labels: 0,
+    }, zoom, Math.min(focus.width, focus.height)) : start;
+    const camera = { ...frame.camera, x: frame.camera.x + focus.x, y: frame.camera.y + focus.y };
     context.clearRect(0, 0, width, height);
-    drawRegional(context, width, height, 1 - zoom, frame);
-    if (flight > 0) drawFlights(context, frame.camera, width, height, flight, following);
-    else if (zoom > 0.5) drawPlaces(context, projector(frame.camera), [vietnamOrigin], width, height);
+    drawRegional(context, width, height, 1 - zoom, { ...frame, camera });
+    if (flight > 0) drawFlights(context, camera, width, height, flight, following);
+    else if (zoom > 0.5) drawPlaces(context, projector(camera), [vietnamOrigin], width, height);
   };
 }
