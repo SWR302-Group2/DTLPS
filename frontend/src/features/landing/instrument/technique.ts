@@ -61,9 +61,8 @@ export async function createTechniqueScene(canvas: HTMLCanvasElement, side: Tech
 
     const fieldOfView = 33;
     const camera = new THREE.PerspectiveCamera(fieldOfView, 1, 0.05, 32);
-    const centerX = right ? 1.8 : -1.82;
-    camera.position.set(centerX + (right ? -2.15 : 2.15), 4.1, 4);
-    camera.lookAt(centerX, 0.92, 0.32);
+    camera.position.set(right ? -3.6 : 3.6, 5.65, 6.3);
+    camera.lookAt(right ? -0.45 : 0.45, 0.22, 0.32);
     camera.updateMatrixWorld();
     const position = new THREE.Vector3();
     const contact = new THREE.Vector3();
@@ -107,7 +106,7 @@ export async function createTechniqueScene(canvas: HTMLCanvasElement, side: Tech
         width = Math.max(1, canvas.clientWidth);
         height = Math.max(1, canvas.clientHeight);
         camera.aspect = width / height;
-        camera.fov = radToDeg(2 * Math.atan(Math.tan(degToRad(fieldOfView / 2)) * Math.max(1, 1.65 / camera.aspect)));
+        camera.fov = radToDeg(2 * Math.atan(Math.tan(degToRad(fieldOfView / 2)) * Math.max(1, 2 / camera.aspect)));
         camera.updateProjectionMatrix();
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
         renderer.setSize(width, height, false);

@@ -185,15 +185,17 @@ export function InstrumentSection() {
             </ol>
           </div>
         </section>
-        <section className="landing-playing" id="cach-choi" aria-labelledby="cach-choi-title" data-reveal>
+      </div>
+      <section className="landing-playing" id="cach-choi" aria-labelledby="cach-choi-title">
+        <div className="landing-wrap landing-section">
           <h3 id="cach-choi-title">Cách chơi đàn tranh</h3>
           <p>Đặt đàn nằm ngang trước mặt. Hai tay thao tác ở hai phía của hàng ngựa đàn.</p>
           <div className="landing-techniques">
             <TechniqueCard side="right" />
             <TechniqueCard side="left" />
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </section>
   );
 }

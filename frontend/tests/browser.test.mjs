@@ -126,6 +126,7 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   t.after(() => context.close());
   const { page, errors } = await newPage(context);
   await page.getByRole("heading", { name: "Luyện đàn tranh có chấm từng nốt" }).waitFor();
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth), "none");
   const heroImage = page.getByRole("img", { name: "Mô hình đàn tranh 3D với nốt nhạc bay trên dây" });
   assert.ok(await heroImage.evaluate(async (image) => { await image.decode(); return image.naturalWidth > 0; }));
   assert.equal(await page.locator(".landing-header .landing-logo").textContent(), "");
@@ -317,21 +318,22 @@ test("scroll moves the camera from the foot to the strings with room for the not
     return images.map((image) => image.naturalWidth);
   }), [1200, 500]);
   const techniques = page.locator("#cach-choi");
-  await techniques.scrollIntoViewIfNeeded();
-  const right = techniques.locator("figure").first();
-  const rightCanvas = right.getByRole("img", { name: /3D tay phải/ });
-  const replay = right.getByRole("button", { name: "Gảy mẫu" });
-  await replay.waitFor();
-  const resting = await rightCanvas.evaluate((canvas) => canvas.toDataURL());
-  await replay.click();
-  await page.waitForFunction(() => [...document.querySelectorAll(".landing-technique-stage .landing-pluck-note")]
-    .some((note) => Number(note.style.opacity) > 0.65));
-  assert.notEqual(await rightCanvas.evaluate((canvas) => canvas.toDataURL()), resting);
-  const left = techniques.locator("figure").last();
-  const leftCanvas = left.getByRole("img", { name: /3D tay trái/ });
+  const right = techniques.locator(".landing-technique-stage").first();
+  await right.scrollIntoViewIfNeeded();
+  const leftCanvas = techniques.getByRole("img", { name: /3D tay trái/ });
   const leftResting = await leftCanvas.evaluate((canvas) => canvas.toDataURL());
-  await left.getByRole("button", { name: "Xem nhấn dây" }).click();
-  await page.waitForFunction((restingFrame) => document.querySelector("#cach-choi figure:last-child canvas").toDataURL() !== restingFrame, leftResting);
+  const noteIsFlying = () => [...document.querySelectorAll("#cach-choi .landing-pluck-note")]
+    .some((note) => Number(note.style.opacity) > 0.65);
+  await Promise.all([
+    page.waitForFunction(noteIsFlying),
+    page.waitForFunction((restingFrame) => document.querySelector("#cach-choi figure:last-child canvas").toDataURL() !== restingFrame, leftResting),
+  ]);
+  assert.equal(await techniques.getByRole("button").count(), 0);
+  await scrollAt(page, anchor);
+  await page.waitForFunction(() => [...document.querySelectorAll("#cach-choi .landing-pluck-note")]
+    .every((note) => note.style.opacity === "0"));
+  await right.scrollIntoViewIfNeeded();
+  await page.waitForFunction(noteIsFlying);
 
   const compact = await browser.newContext({ viewport: { width: 320, height: 720 }, reducedMotion: "reduce", isMobile: true });
   t.after(() => compact.close());
@@ -344,6 +346,11 @@ test("scroll moves the camera from the foot to the strings with room for the not
   await scrollAt(still, stillAnchor + 48);
   assert.equal(await canvasFrame(still), staticFrame, "Reduced motion keeps the camera fixed");
   assert.ok(await still.locator(".landing-pluck-note").evaluateAll((notes) => notes.every((note) => !note.style.transform)));
+  const stillTechnique = still.locator(".landing-technique-stage").first();
+  await stillTechnique.scrollIntoViewIfNeeded();
+  await stillTechnique.locator("canvas").waitFor();
+  assert.equal(await stillTechnique.locator("canvas").evaluate((canvas) => getComputedStyle(canvas).animationName), "none");
+  assert.ok(await stillTechnique.locator(".landing-pluck-note").evaluateAll((notes) => notes.every((note) => !note.style.transform)));
   await checkWidth(still);
 
   await compact.addInitScript(() => {
