@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { noteNames } from "@/features/songs/notation";
 import techniqueRender from "../assets/3d/technique-demo.webp";
+import { gsap } from "../motion";
 
 export function TechniqueDemo() {
   const demoRef = useRef<HTMLElement>(null);
@@ -17,6 +18,7 @@ export function TechniqueDemo() {
     const { dataset } = demo;
     const notes = Array.from(stage.querySelectorAll<HTMLElement>(".landing-pluck-note"));
     const cues = Array.from(stage.querySelectorAll<HTMLElement>(".landing-technique-cue"));
+    const highlights = demo.querySelectorAll<HTMLElement>("[data-hand]");
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const playRatio = 0.56;
     let view: Awaited<ReturnType<typeof import("../instrument/technique").createTechniqueScene>>;
@@ -25,32 +27,41 @@ export function TechniqueDemo() {
     let failed = false;
     let visible = false;
     let played = false;
-    let start: number | null = null;
-    let frame = 0;
-    const elapsed = (now: number) => start === null ? -1 : Math.max(0, (now - start) / 1000);
+    let tween: gsap.core.Tween | undefined;
+    const playback = { elapsed: -1 };
 
-    function draw(now: number) {
-      const hand = view?.draw(elapsed(now));
-      if (!hand) {
-        stop();
-        return;
-      }
-      if (dataset.action !== hand) dataset.action = hand;
-      frame = requestAnimationFrame(draw);
+    function highlight(hand: "right" | "left" | null, immediate = false) {
+      if (!immediate && (dataset.action ?? null) === hand) return;
+      if (hand) dataset.action = hand;
+      else delete dataset.action;
+      gsap.to(highlights, {
+        "--technique-focus": (_: number, element: HTMLElement) => Number(element.dataset.hand === hand),
+        duration: immediate ? 0 : 0.15,
+        ease: "power2.out",
+        overwrite: "auto",
+      });
     }
 
     function play() {
       if (!view || !visible || played || motion.matches) return;
       played = true;
-      start = performance.now();
-      frame = requestAnimationFrame(draw);
+      playback.elapsed = 0;
+      tween = gsap.to(playback, {
+        elapsed: view.duration,
+        duration: view.duration,
+        ease: "none",
+        onUpdate: () => highlight(view?.draw(playback.elapsed) ?? null),
+        onComplete: () => {
+          playback.elapsed = -1;
+          highlight(null);
+        },
+      });
     }
 
     function stop() {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      start = null;
-      delete dataset.action;
+      tween?.kill();
+      playback.elapsed = -1;
+      highlight(null, true);
     }
 
     function reset() {
@@ -73,7 +84,7 @@ export function TechniqueDemo() {
       setState("fallback");
     }
 
-    const resize = new ResizeObserver(() => view?.resize(elapsed(performance.now())));
+    const resize = new ResizeObserver(() => view?.resize(playback.elapsed));
     resize.observe(stage);
     const observer = new IntersectionObserver(async ([entry]) => {
       visible = entry.intersectionRatio >= playRatio;
@@ -112,6 +123,7 @@ export function TechniqueDemo() {
     return () => {
       active = false;
       stop();
+      gsap.killTweensOf(highlights);
       observer.disconnect();
       resize.disconnect();
       canvas.removeEventListener("webglcontextlost", fallback);

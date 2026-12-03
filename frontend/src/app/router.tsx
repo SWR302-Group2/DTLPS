@@ -1,5 +1,4 @@
 import { createBrowserRouter } from "react-router-dom";
-import { LandingPage } from "@/features/landing/pages/LandingPage";
 import { AppLayout } from "@/shared/layouts/AppLayout";
 import { NotFound } from "@/shared/components/NotFound";
 import { SongsPage } from "@/features/songs/pages/SongsPage";
@@ -8,7 +7,11 @@ import { CalibrationPage } from "@/features/practice/pages/CalibrationPage";
 import { ProgressPage } from "@/features/progress/pages/ProgressPage";
 
 export const router = createBrowserRouter([
-  { path: "/", Component: LandingPage },
+  {
+    path: "/",
+    lazy: async () => ({ Component: (await import("@/features/landing/pages/LandingPage")).LandingPage }),
+    hydrateFallbackElement: <p role="status">Đang mở trang giới thiệu…</p>,
+  },
   {
     Component: AppLayout,
     children: [

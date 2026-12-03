@@ -11,17 +11,17 @@ const exampleFeedback = [
 
 export function ScoreDemo() {
   const [selected, select] = useState<number | null>(null);
-  const active = referenceStrings.find(({ index }) => index === selected);
+  const active = selected === null ? undefined : referenceStrings[selected];
 
   return (
-    <div className="landing-project-demo">
+    <div className="landing-project-demo" data-score-note={selected ?? undefined}>
       <div className="landing-score-board">
         <h3><AudioLines size={18} aria-hidden="true" /> Ví dụ phản hồi</h3>
         <ol className="landing-score-notes" role="list" aria-label="Năm ký hiệu đàn tranh">
           {referenceStrings.map(({ name, pitch, index }, order) => (
             <li key={index} style={{ "--note-start": noteRevealAt(order) } as CSSProperties}>
-              <button type="button" aria-pressed={selected === index} aria-controls="landing-string-guide"
-                onClick={() => select(selected === index ? null : index)}>
+              <button type="button" aria-pressed={selected === order} aria-controls="landing-string-guide"
+                onClick={() => select(selected === order ? null : order)}>
                 <strong>{name}</strong>
                 <span>{pitch}</span>
               </button>
@@ -29,25 +29,31 @@ export function ScoreDemo() {
           ))}
         </ol>
         <figure id="landing-string-guide" className="landing-string-guide">
-          <div className="landing-string-body" role="img" aria-label="Sơ đồ đàn tranh 16 dây, quãng giữa theo dây mốc Hò C4">
-            <canvas className="landing-guide-wave" aria-hidden="true" />
-            {Array.from({ length: stringCount }, (_, index) => {
-              const order = referenceStrings.findIndex((string) => string.index === index);
-              const note = referenceStrings[order];
-              const bridge = 0.5 + 0.5 * bridgeX(index) / stringEnd;
-              const pluck = bridge + (1 - bridge) * pluckRatio;
-              return (
-                <span key={index} className="landing-guide-string" data-pluck-at={note ? pluck : undefined}
-                  style={{ "--bridge-at": `${bridge * 100}%`, "--pluck-at": `${pluck * 100}%`, "--pluck-offset": `${pluckRatio * 100}%` } as CSSProperties}>
-                  {note && <>
-                    <span className="landing-guide-pluck" data-note={note.name} data-active={selected === index}
-                      data-muted={selected !== null && selected !== index} style={{ "--note-start": noteRevealAt(order) } as CSSProperties} />
-                    <span className="landing-guide-flying-note" aria-hidden="true"
-                      style={{ "--note-spread": order - 2.75, "--note-rise": order % 2 } as CSSProperties}>♪ {note.name}</span>
-                  </>}
-                </span>
-              );
-            })}
+          <div className="landing-string-visual" data-model="waiting" role="img"
+            aria-label="Đàn tranh 16 dây, vị trí gảy theo dây mốc Hò C4">
+            <div className="landing-string-body" aria-hidden="true">
+              <canvas className="landing-guide-wave" />
+              {Array.from({ length: stringCount }, (_, index) => {
+                const order = referenceStrings.findIndex((string) => string.index === index);
+                const note = referenceStrings[order];
+                const bridge = 0.5 + 0.5 * bridgeX(index) / stringEnd;
+                const pluck = bridge + (1 - bridge) * pluckRatio;
+                return (
+                  <span key={index} className="landing-guide-string" data-pluck-at={note ? pluck : undefined}
+                    style={{ "--bridge-at": `${bridge * 100}%`, "--pluck-at": `${pluck * 100}%`, "--pluck-offset": `${pluckRatio * 100}%` } as CSSProperties}>
+                    {note && <>
+                      <span className="landing-guide-pluck" data-note={note.name} data-active={selected === order}
+                        data-muted={selected !== null && selected !== order} style={{ "--note-start": noteRevealAt(order) } as CSSProperties} />
+                      <span className="landing-guide-flying-note">♪ {note.name}</span>
+                    </>}
+                  </span>
+                );
+              })}
+            </div>
+            <canvas className="landing-string-model" aria-hidden="true" />
+            <div className="landing-pluck-notes" aria-hidden="true">
+              {referenceStrings.map(({ name }) => <span className="landing-pluck-note" key={name}>♪ {name}</span>)}
+            </div>
           </div>
           <figcaption aria-live="polite">
             {active ? `${active.name} · ${active.pitch} · Gảy ở chấm vàng` : "Chọn nốt để tìm dây gảy"}

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import handUrl from "../assets/3d/hand-right.glb?url";
+import { gsap } from "../motion";
 import { createInstrumentStage, floatInstrumentNote } from "./scene";
 
 const leadIn = 0.46;
@@ -78,6 +79,7 @@ export async function createTechniqueScene(
     const projected = new THREE.Vector3();
     const { clamp, smoothstep, degToRad, radToDeg } = THREE.MathUtils;
     const pressStart = leadIn + (plucked.length - 1) * noteGap + 0.76;
+    const duration = pressStart + 1.8;
     let width = 1;
     let height = 1;
 
@@ -90,7 +92,7 @@ export async function createTechniqueScene(
     function markContact(point: HTMLElement | undefined) {
       if (!point) return;
       projected.copy(contact).project(camera);
-      point.style.transform = `translate3d(${(projected.x + 1) * width / 2}px,${(1 - projected.y) * height / 2}px,0)`;
+      gsap.set(point, { x: (projected.x + 1) * width / 2, y: (1 - projected.y) * height / 2 });
     }
 
     const draw = (elapsed: number) => {
@@ -122,11 +124,12 @@ export async function createTechniqueScene(
       alignHand(left);
 
       renderer.render(scene, camera);
-      if (elapsed < 0 || pressTime >= 1.8) return null;
+      if (elapsed < 0 || elapsed >= duration) return null;
       return pressTime < 0 ? "right" : "left";
     };
 
     return {
+      duration,
       draw,
       resize(elapsed: number) {
         width = Math.max(1, canvas.clientWidth);

@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import atlasUrl from "./atlas-data.json?url";
 import { atlasViews, continentDestinations, createAtlasPainter, globeCamera, moveAtlasFrame, type AtlasData, type AtlasFrame, type AtlasLocation } from "./globe";
+import { gsap, paintOnTick, ScrollTrigger, scrollLandingTo } from "../motion";
 import "./atlas.css";
 
 const locations = Object.keys(atlasViews) as AtlasLocation[];
 const continentNames = continentDestinations.map(({ name }) => name).join(", ");
-const zoomDuration = 950;
 const staticMedia = "(prefers-reduced-motion: reduce), (max-height: 620px)";
 const departure = 0.13;
 type Scene = "map" | "flight" | "world";
@@ -42,20 +42,27 @@ export function GlobeSection() {
     const controller = new AbortController();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const staticView = window.matchMedia(staticMedia);
+    const flight = { progress: 0 };
     let painter: ReturnType<typeof createAtlasPainter> | undefined;
-    let animation = 0;
     let previousScene: Scene = "map";
     let lastFrame = "";
     let lastSize = "";
     let mapFrame: AtlasFrame | undefined;
-    let zoom: { from: AtlasFrame; to: AtlasLocation; start: number } | undefined;
+    let zoom: { from: AtlasFrame; to: AtlasLocation; progress: number; tween?: gsap.core.Tween } | undefined;
+    const stopZoom = () => {
+      zoom?.tween?.kill();
+      zoom = undefined;
+    };
+    const flightStart = () => window.scrollY + chapter.getBoundingClientRect().top + chapter.clientTop
+      - (parseFloat(getComputedStyle(sticky).top) || 0);
 
-    const draw = (now: number) => {
-      animation = 0;
+    const draw = () => {
       const bounds = chapter.getBoundingClientRect();
-      if (bounds.bottom < 0 || bounds.top > window.innerHeight) return;
-      const stickyTop = Number.parseFloat(getComputedStyle(sticky).top) || 0;
-      const progress = staticView.matches ? Number(staticWorld.current) : Math.max(0, Math.min(1, (stickyTop - bounds.top - chapter.clientTop) / flightDistance(chapter, sticky)));
+      if (bounds.bottom < 0 || bounds.top > window.innerHeight) {
+        stopZoom();
+        return;
+      }
+      const progress = staticView.matches ? Number(staticWorld.current) : flight.progress;
       const nextScene: Scene = progress >= 1 ? "world" : progress >= departure ? "flight" : "map";
       if (previousScene !== nextScene) {
         previousScene = nextScene;
@@ -75,10 +82,22 @@ export function GlobeSection() {
       const place = selected.current;
       const size = `${width}/${height}/${viewWidth}/${viewHeight}/${dpr}`;
       if (size !== lastSize) mapFrame = undefined;
-      if (nextScene !== "map" || !mapFrame || reducedMotion.matches) zoom = undefined;
-      else if (place !== (zoom?.to ?? mapFrame.location)) zoom = { from: mapFrame, to: place, start: now };
-      const part = zoom ? (now - zoom.start) / zoomDuration : 1;
-      if (part >= 1) zoom = undefined;
+      if (nextScene !== "map" || !mapFrame || reducedMotion.matches) stopZoom();
+      else if (place !== (zoom?.to ?? mapFrame.location)) {
+        stopZoom();
+        zoom = { from: mapFrame, to: place, progress: 0 };
+        const current = zoom;
+        current.tween = gsap.to(current, {
+          progress: 1,
+          duration: 0.95,
+          ease: "none",
+          onUpdate: paint.request,
+          onComplete: () => {
+            zoom = undefined;
+            paint.request();
+          },
+        });
+      }
       const key = `${size}/${focus.x}/${focus.y}/${journey}/${place}`;
       if (!zoom && key === lastFrame) return;
       const pixelsWide = Math.round(width * dpr);
@@ -89,19 +108,30 @@ export function GlobeSection() {
       }
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       const destination: AtlasFrame = { camera: globeCamera(1, place, viewWidth, viewHeight), location: place, labels: 1 };
-      const frame = zoom ? moveAtlasFrame(zoom.from, destination, part, Math.min(viewWidth, viewHeight))
+      const frame = zoom ? moveAtlasFrame(zoom.from, destination, zoom.progress, Math.min(viewWidth, viewHeight))
         : nextScene === "map" ? destination : mapFrame ?? destination;
       painter(context, width, height, focus, journey, frame, following);
       if (nextScene === "map") mapFrame = frame;
       lastSize = size;
       lastFrame = zoom ? "" : key;
-      if (zoom) schedule();
     };
 
-    const schedule = () => {
-      if (!animation) animation = window.requestAnimationFrame(draw);
-    };
-    requestPaint.current = schedule;
+    const paint = paintOnTick(draw);
+    const visibility = ScrollTrigger.create({
+      trigger: chapter, start: "top bottom", end: "bottom top",
+      onEnter: paint.request, onEnterBack: paint.request,
+      onLeave: stopZoom, onLeaveBack: stopZoom,
+    });
+    const media = gsap.matchMedia();
+    media.add("(prefers-reduced-motion: no-preference) and (min-height: 621px)", () => {
+      gsap.fromTo(flight, { progress: 0 }, {
+        progress: 1,
+        ease: "none",
+        onUpdate: paint.request,
+        scrollTrigger: { start: flightStart, end: () => flightStart() + flightDistance(chapter, sticky), scrub: true, onRefresh: paint.request },
+      });
+    });
+    requestPaint.current = paint.request;
     async function load() {
       try {
         const response = await fetch(atlasUrl, { signal: controller.signal });
@@ -110,7 +140,7 @@ export function GlobeSection() {
         if (controller.signal.aborted) return;
         painter = createAtlasPainter(data);
         setStatus("ready");
-        schedule();
+        paint.request();
       } catch {
         if (!controller.signal.aborted) setStatus("error");
       }
@@ -124,23 +154,24 @@ export function GlobeSection() {
     }, { rootMargin: "650px 0px" }) : null;
     if (near) near.observe(chapter);
     else void load();
-    const resize = "ResizeObserver" in window ? new ResizeObserver(schedule) : null;
+    const resize = "ResizeObserver" in window ? new ResizeObserver(paint.request) : null;
     resize?.observe(canvas);
     resize?.observe(viewport);
-    reducedMotion.addEventListener("change", schedule);
-    staticView.addEventListener("change", schedule);
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    schedule();
+    reducedMotion.addEventListener("change", paint.request);
+    staticView.addEventListener("change", paint.request);
+    window.addEventListener("resize", paint.request);
+    paint.request();
     return () => {
       controller.abort();
       near?.disconnect();
       resize?.disconnect();
-      reducedMotion.removeEventListener("change", schedule);
-      staticView.removeEventListener("change", schedule);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      window.cancelAnimationFrame(animation);
+      reducedMotion.removeEventListener("change", paint.request);
+      staticView.removeEventListener("change", paint.request);
+      window.removeEventListener("resize", paint.request);
+      visibility.kill();
+      media.revert();
+      stopZoom();
+      paint.cancel();
       requestPaint.current = () => {};
     };
   }, [following]);
@@ -164,7 +195,7 @@ export function GlobeSection() {
     }
     const offset = Number.parseFloat(getComputedStyle(sticky).top) || 0;
     const start = window.scrollY + chapter.getBoundingClientRect().top + chapter.clientTop - offset;
-    window.scrollTo({ top: Math.ceil(start + (outward ? flightDistance(chapter, sticky) : 0)), behavior: "smooth" });
+    scrollLandingTo(Math.ceil(start + (outward ? flightDistance(chapter, sticky) : 0)));
   }
 
   const shown = atlasViews[location];

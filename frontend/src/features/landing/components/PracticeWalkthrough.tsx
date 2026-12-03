@@ -1,9 +1,10 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Repeat2 } from "lucide-react";
 import { songs } from "@/features/songs/catalog";
 import { noteNames, notePitch } from "@/features/songs/notation";
 import { percent } from "@/lib/practiceStorage";
 import practiceSetup from "../assets/3d/practice-setup.webp";
+import { gsap, ScrollTrigger } from "../motion";
 
 const song = songs[0];
 const beatDuration = 60 / song.bpm;
@@ -21,7 +22,33 @@ const exampleResults = [
 
 export function PracticeWalkthrough() {
   const [selected, select] = useState(0);
+  const panelRef = useRef<HTMLElement>(null);
   const { description, preview } = steps[selected];
+
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel || selected !== 0) return;
+    const notes = panel.querySelectorAll<HTMLElement>(".landing-demo-note");
+    const media = gsap.matchMedia();
+    media.add("(prefers-reduced-motion: no-preference)", () => {
+      const sequence = gsap.timeline({ paused: true });
+      for (const note of notes) {
+        const start = Number(note.dataset.beat) * beatDuration;
+        const idleColor = getComputedStyle(note).color;
+        sequence
+          .set(note, { color: "#f5ce83", textShadow: "0 0 20px #efc66c85" }, start)
+          .to(note, { color: idleColor, textShadow: "0 0 0 transparent", duration: beatDuration * 0.28, ease: "power1.out" },
+            start + beatDuration * 0.72);
+      }
+      ScrollTrigger.create({
+        trigger: panel,
+        start: "top bottom-=16",
+        once: true,
+        onEnter: () => sequence.play(),
+      });
+    });
+    return () => media.revert();
+  }, [selected]);
 
   return (
     <section className="landing-walkthrough" id="cach-luyen-tung-doan" aria-labelledby="walkthrough-title">
@@ -30,19 +57,18 @@ export function PracticeWalkthrough() {
         <p>Minh họa ba bước luyện một câu nhạc.</p>
       </header>
       <div className="landing-walkthrough-stage" id="walkthrough-preview" role="region" aria-label="Minh họa bước luyện">
-        <article className="landing-walkthrough-panel" aria-labelledby="walkthrough-preview-title" data-reveal>
+        <article className="landing-walkthrough-panel" ref={panelRef} aria-labelledby="walkthrough-preview-title" data-reveal>
           <h4 id="walkthrough-preview-title">{preview}</h4>
           {selected === 0 && (
             <>
               <p className="landing-walkthrough-detail">Câu 1 · Nhịp {song.beatsPerBar}/4 · {song.bpm} BPM</p>
-              <div className="landing-demo-measures" style={{ "--beat-duration": `${beatDuration}s` } as CSSProperties}>
+              <div className="landing-demo-measures">
                 {song.measures.slice(0, 2).map((measure, index) => (
                   <div className="landing-demo-measure" key={index}>
                     <span>Ô {index + 1}</span>
                     <div>
                       {measure.map((note) => (
-                        <strong className="landing-demo-note" key={note.id}
-                          style={{ "--note-delay": `${(index * song.beatsPerBar + note.beat) * beatDuration}s` } as CSSProperties}>
+                        <strong className="landing-demo-note" key={note.id} data-beat={index * song.beatsPerBar + note.beat}>
                           {note.degree ? noteNames[note.degree - 1] : "Nghỉ"}
                         </strong>
                       ))}

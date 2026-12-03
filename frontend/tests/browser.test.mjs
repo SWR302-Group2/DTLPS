@@ -49,6 +49,13 @@ const pinnedRange = (stage) => stage.evaluate((element) => {
   return [start, track.clientHeight - element.offsetHeight];
 });
 
+function keepDrawingBuffer() {
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, options) {
+    return getContext.call(this, type, type === "webgl2" ? { ...options, preserveDrawingBuffer: true } : options);
+  };
+}
+
 function installSyntheticMic() {
   const tracks = [];
   let context;
@@ -124,6 +131,7 @@ function installSyntheticMic() {
 test("landing anchors scroll smoothly, respect reduced motion and open the library", { timeout: 20000 }, async (t) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
   t.after(() => context.close());
+  await context.addInitScript(keepDrawingBuffer);
   const { page, errors } = await newPage(context);
   await page.getByRole("heading", { name: "Luyện đàn tranh có chấm từng nốt" }).waitFor();
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth), "none");
@@ -140,7 +148,6 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   assert.ok(await page.locator(".landing-lesson").evaluateAll(([featured, ...lessons]) =>
     lessons.length === 2 && lessons.every((lesson) => lesson.clientHeight < featured.clientHeight)));
   const navigation = page.getByRole("navigation", { name: "Mục trên trang giới thiệu" });
-  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), "smooth");
   await page.evaluate(() => {
     window.scrollSamples = [];
     window.addEventListener("scroll", () => window.scrollSamples.push(window.scrollY));
@@ -154,7 +161,10 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   assert.ok(await page.evaluate(() => window.scrollSamples.some((position) => position > 0 && position < window.scrollY - 2)));
   await page.locator('.landing-nav a[href="#cach-luyen"][aria-current="location"]').waitFor();
   await page.locator("#cach-luyen [data-revealed]").waitFor();
-  assert.ok(await page.evaluate(() => Number(document.querySelector(".landing").style.getPropertyValue("--landing-progress")) > 0));
+  assert.ok(await page.locator(".landing-scroll-progress").evaluate((bar) => {
+    const progress = new DOMMatrixReadOnly(getComputedStyle(bar).transform).m11;
+    return progress > 0 && progress < 1;
+  }));
   const example = page.locator(".landing-feedback");
   await example.getByText("Trễ 120 ms", { exact: true }).waitFor();
   await example.getByText("Thấp 58 cent", { exact: true }).waitFor();
@@ -162,6 +172,7 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   const score = page.locator(".landing-score-board");
   const notes = score.getByRole("list", { name: "Năm ký hiệu đàn tranh" }).getByRole("listitem");
   const guide = score.locator(".landing-string-guide");
+  const model = guide.locator('.landing-string-visual[data-model="ready"] canvas.landing-string-model');
   const strings = guide.locator(".landing-guide-string");
   const highlights = guide.locator(".landing-guide-pluck");
   const activeString = guide.locator('.landing-guide-pluck[data-active="true"]');
@@ -182,17 +193,22 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   assert.deepEqual(await strings.evaluateAll((items) => items.flatMap((wire, index) => wire.firstElementChild ? [index] : [])), [5, 6, 7, 8, 9]);
   assert.equal(await facingFront(), false);
   assert.equal(await walkthroughOpacity(), 0);
+  assert.ok(await model.evaluate((canvas) => {
+    const { width, height } = canvas;
+    const gl = canvas.getContext("webgl2");
+    const pixels = new Uint8Array(width * height * 4);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    return pixels.some((value, index) => index % 4 === 3 && value > 120);
+  }));
   await scrollAt(page, scoreStart + scoreTravel * 0.135);
   const ringing = guide.locator(".landing-guide-string[data-ringing]");
-  await ringing.locator('[data-note="Hò"]').waitFor();
+  await ringing.locator('[data-note="Hò"]').waitFor({ state: "attached" });
   await page.waitForFunction(() => {
-    const note = document.querySelector(".landing-guide-string[data-ringing] .landing-guide-flying-note");
-    const wave = document.querySelector(".landing-guide-wave");
-    return note && Number(getComputedStyle(note).opacity) > 0.45
-      && wave.getContext("2d").getImageData(0, 0, wave.width, wave.height).data.some((value, index) => index % 4 === 3 && value > 20);
+    const note = document.querySelector(".landing-string-visual[data-model='ready'] .landing-pluck-note");
+    return note && Number(getComputedStyle(note).opacity) > 0.45;
   });
   await ringing.first().waitFor({ state: "detached" });
-  assert.equal(await guide.locator(".landing-guide-flying-note").first().evaluate((note) => getComputedStyle(note).opacity), "0");
+  assert.equal(await guide.locator(".landing-pluck-note").first().evaluate((note) => getComputedStyle(note).opacity), "0");
   await scrollAt(page, scoreStart + scoreTravel * 0.42);
   await waitForScore(0.405);
   const lift = await noteDepths();
@@ -203,12 +219,15 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   assert.equal(await facingFront(), true);
   assert.equal(await walkthroughOpacity(), 0);
   assert.ok((await noteDepths()).every((depth) => depth > 0));
+  await ringing.first().waitFor({ state: "detached" });
+  const allStrings = await model.evaluate((canvas) => canvas.toDataURL());
   for (const [index, name] of names.entries()) {
     const button = notes.nth(index).getByRole("button");
     await button.click();
     assert.equal(await button.getAttribute("aria-pressed"), "true");
     assert.equal(await activeString.getAttribute("data-note"), name);
   }
+  await page.waitForFunction((frame) => document.querySelector(".landing-string-model").toDataURL() !== frame, allStrings);
   await notes.last().getByRole("button").press("Enter");
   assert.equal(await activeString.count(), 0);
   await scrollAt(page, Math.floor(scoreStart));
@@ -229,15 +248,18 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   await preview.locator(".landing-walkthrough-panel[data-revealed]").waitFor();
   const previewNotes = preview.locator(".landing-demo-note");
   assert.deepEqual(await previewNotes.allTextContents(), ["Hò", "Hò", "Xự", "Xang"]);
-  assert.deepEqual(await previewNotes.evaluateAll((notes) => notes.map((note) => {
-    const { animationName, animationDelay } = getComputedStyle(note);
-    return [animationName, Math.round(parseFloat(animationDelay) * 1000)];
-  })), [0, 1, 2, 3].map((beat) => ["landing-demo-phrase", Math.round(beat * 60000 / songs[0].bpm)]));
+  assert.deepEqual(await previewNotes.evaluateAll((notes) => notes.map((note) => Number(note.dataset.beat))), [0, 1, 2, 3]);
   await walkthrough.getByText("Hiệu chỉnh micro", { exact: true }).click();
   await preview.getByText("Nhịp 1 / 8", { exact: true }).waitFor();
   await walkthrough.getByRole("radio", { name: "Hiệu chỉnh micro" }).press("ArrowDown");
   assert.equal(await walkthrough.getByRole("radio", { name: "Gảy và xem điểm" }).isChecked(), true);
   await preview.getByText("Tập lại ô 2 · Nốt Xang", { exact: true }).waitFor();
+  await walkthrough.getByText("Nghe mẫu", { exact: true }).click();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector(".landing-demo-note")).color === "rgb(245, 206, 131)");
+  await page.waitForFunction(() => {
+    const [first, second] = document.querySelectorAll(".landing-demo-note");
+    return getComputedStyle(first).color !== "rgb(245, 206, 131)" && getComputedStyle(second).color === "rgb(245, 206, 131)";
+  });
 
   await navigation.getByRole("link", { name: "Đàn tranh", exact: true }).click();
   await page.locator('.landing-nav a[href="#dan-tranh"][aria-current="location"]').waitFor();
@@ -259,14 +281,13 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   await checkWidth(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), "auto");
-  assert.equal(await page.locator(".landing-hero h1").evaluate((title) => getComputedStyle(title).animationName), "none");
   await scrollAt(page, 0);
   assert.equal(await facingFront(), true);
   assert.equal(await walkthroughOpacity(), 1);
   assert.ok((await noteDepths()).every((depth) => depth > 0));
   await walkthrough.getByText("Nghe mẫu", { exact: true }).click();
   await preview.getByRole("heading", { name: "Gọi dây Hò" }).waitFor();
-  assert.ok(await previewNotes.evaluateAll((notes) => notes.every((note) => getComputedStyle(note).animationName === "none")));
+  assert.ok(await previewNotes.evaluateAll((notes) => notes.every((note) => getComputedStyle(note).color === "rgb(244, 234, 215)")));
   await checkWidth(page);
   await navigation.getByRole("link", { name: "Câu hỏi" }).click();
   assert.equal(new URL(page.url()).hash, "#cau-hoi");
@@ -298,12 +319,6 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
 });
 
 test("scroll moves the camera from the foot to the strings with room for the notes", { timeout: 23000 }, async (t) => {
-  function keepDrawingBuffer() {
-    const getContext = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (type, options) {
-      return getContext.call(this, type, type === "webgl2" ? { ...options, preserveDrawingBuffer: true } : options);
-    };
-  }
   const canvasFrame = (page) => page.locator(".landing-instrument-stage canvas").evaluate((canvas) => canvas.toDataURL());
   const instrumentBounds = (page) => page.locator(".landing-instrument-stage canvas").evaluate((canvas) => {
     const { width, height } = canvas;
@@ -424,6 +439,11 @@ test("scroll moves the camera from the foot to the strings with room for the not
   await fallbackTechnique.scrollIntoViewIfNeeded();
   await fallback.locator('.landing-technique-stage[data-technique="fallback"]').waitFor();
   assert.ok(await fallbackTechnique.locator("img").evaluate(async (img) => { await img.decode(); return img.naturalWidth === 1120; }));
+  const diagram = fallback.locator(".landing-string-visual");
+  await diagram.scrollIntoViewIfNeeded();
+  await fallback.locator('.landing-string-visual[data-model="fallback"] .landing-string-body').waitFor();
+  await fallback.getByRole("button", { name: "Hò C4" }).press("Enter");
+  assert.equal(await diagram.locator('[data-active="true"]').getAttribute("data-note"), "Hò");
   await checkWidth(fallback);
   assert.deepEqual([...errors, ...stillErrors, ...fallbackErrors], []);
 });
@@ -581,6 +601,14 @@ test("the sphere follows a selected crane and releases after the five flights", 
   assert.equal(await compact.locator(".atlas-sticky").evaluate((el) => getComputedStyle(el).position), "relative");
   await compact.getByRole("button", { name: "Xem năm châu" }).click();
   await compact.locator('#viet-nam[data-scene="world"]').waitFor();
+  assert.ok(await compact.getByRole("button", { name: "Về Việt Nam" }).evaluate((button) => {
+    const canvas = document.createElement("canvas");
+    const paint = canvas.getContext("2d");
+    paint.fillStyle = getComputedStyle(button).backgroundColor;
+    paint.fillRect(0, 0, 1, 1);
+    const [red, green, blue] = paint.getImageData(0, 0, 1, 1).data;
+    return red > 200 && red > green && green > blue;
+  }));
   await compact.getByRole("button", { name: "Về Việt Nam" }).click();
   await compact.getByRole("group", { name: "Chọn vị trí trên bản đồ" }).getByRole("button", { name: "Phú Quốc" }).click();
   await compact.getByRole("img", { name: /^Bản đồ Phú Quốc/ }).waitFor();

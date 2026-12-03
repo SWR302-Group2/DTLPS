@@ -4,6 +4,7 @@ import instrumentRender from "../assets/3d/instrument-hero.webp";
 import saigonPhoto from "../assets/tai-tu-sai-gon-1911.webp";
 import marseillePhoto from "../assets/tai-tu-marseille-1906.webp";
 import { TechniqueDemo } from "./TechniqueDemo";
+import { gsap } from "../motion";
 
 type InstrumentView = "waiting" | "ready" | "fallback";
 
@@ -31,23 +32,24 @@ export function InstrumentSection() {
     let visible = false;
     let inFocus = false;
     let played = false;
-    let phraseStart: number | null = null;
-    let frame = 0;
+    let phrase: gsap.core.Tween | undefined;
+    const playback = { progress: 0, elapsed: -1 };
     let drawnProgress = -1;
-
-    const scrollProgress = () => {
-      if (motion.matches) return 0.26;
+    const cameraStart = () => {
       const chapterTop = chapter.getBoundingClientRect().top;
-      const start = Number.parseFloat(getComputedStyle(chapter).scrollMarginTop) || 0;
-      const beforePin = track.getBoundingClientRect().top - chapterTop;
-      const pinned = track.offsetHeight - grid.offsetHeight;
-      const travel = beforePin + (pinned || stage.offsetHeight * 0.42);
-      return Math.max(0, Math.min(1, (start - chapterTop) / Math.max(1, travel)));
+      return window.scrollY + chapterTop - (parseFloat(getComputedStyle(chapter).scrollMarginTop) || 0);
     };
-    const elapsed = (now: number) => motion.matches || phraseStart === null ? -1 : Math.max(0, (now - phraseStart) / 1000);
+    const cameraEnd = () => cameraStart() + Math.max(1, track.getBoundingClientRect().top - chapter.getBoundingClientRect().top
+      + (track.offsetHeight - grid.offsetHeight || stage.offsetHeight * 0.42));
+    const pose = () => motion.matches ? 0.26 : playback.progress;
+    const stopPhrase = () => {
+      phrase?.kill();
+      playback.elapsed = -1;
+    };
 
     function fallback() {
       canvas?.removeEventListener("webglcontextlost", fallback);
+      stopPhrase();
       scene?.dispose();
       scene = null;
       setView("fallback");
@@ -55,27 +57,44 @@ export function InstrumentSection() {
 
     function resizeScene() {
       if (!scene) return;
-      drawnProgress = scrollProgress();
-      scene.resize(drawnProgress, elapsed(performance.now()));
+      drawnProgress = pose();
+      scene.resize(drawnProgress, playback.elapsed);
     }
 
-    function draw(now: number) {
-      frame = 0;
-      if (!scene || !visible) return;
-      const progress = scrollProgress();
+    function draw() {
+      if (!active || !scene || !visible) return;
+      const progress = pose();
       if (!played && inFocus && !motion.matches && progress >= 0.56) {
         played = true;
-        phraseStart = now;
+        playback.elapsed = 0;
+        phrase = gsap.to(playback, {
+          elapsed: scene.duration,
+          duration: scene.duration,
+          ease: "none",
+          onUpdate: draw,
+          onComplete: () => { playback.elapsed = -1; },
+        });
       }
-      if (progress === drawnProgress && phraseStart === null) return;
+      if (progress === drawnProgress && playback.elapsed < 0) return;
       drawnProgress = progress;
-      if (scene.draw(progress, elapsed(now))) schedule();
-      else phraseStart = null;
+      scene.draw(progress, playback.elapsed);
     }
 
-    function schedule() {
-      if (scene && visible && !frame) frame = window.requestAnimationFrame(draw);
-    }
+    const media = gsap.matchMedia();
+    media.add("(prefers-reduced-motion: no-preference)", () => {
+      gsap.fromTo(playback, { progress: 0 }, {
+        progress: 1,
+        ease: "none",
+        onUpdate: draw,
+        scrollTrigger: { start: cameraStart, end: cameraEnd, scrub: true, onRefresh: draw },
+      });
+    });
+    const syncMotion = () => {
+      stopPhrase();
+      drawnProgress = -1;
+      played = false;
+      draw();
+    };
 
     async function load() {
       started = true;
@@ -89,7 +108,7 @@ export function InstrumentSection() {
         }
         resizeScene();
         setView("ready");
-        schedule();
+        draw();
       } catch {
         if (active) fallback();
       }
@@ -100,27 +119,24 @@ export function InstrumentSection() {
       inFocus = entry.intersectionRatio >= 0.55;
       if (!visible) {
         played = false;
-        phraseStart = null;
+        stopPhrase();
         drawnProgress = -1;
       }
       if (visible && !started) void load();
-      else schedule();
+      else draw();
     }, { threshold: [0, 0.55] });
     observer.observe(stage);
     const resize = new ResizeObserver(resizeScene);
     resize.observe(stage);
     canvas.addEventListener("webglcontextlost", fallback);
-    motion.addEventListener("change", schedule);
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
+    motion.addEventListener("change", syncMotion);
     return () => {
       active = false;
-      window.cancelAnimationFrame(frame);
+      stopPhrase();
+      media.revert();
       observer.disconnect();
       resize.disconnect();
-      motion.removeEventListener("change", schedule);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
+      motion.removeEventListener("change", syncMotion);
       canvas.removeEventListener("webglcontextlost", fallback);
       scene?.dispose();
     };

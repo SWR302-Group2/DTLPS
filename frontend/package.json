@@ -11,6 +11,7 @@
     "test:e2e": "pnpm build && node --experimental-strip-types --test tests/browser.test.mjs"
   },
   "dependencies": {
+    "gsap": "3.15.1",
     "lucide-react": "1.47.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",

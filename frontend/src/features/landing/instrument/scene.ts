@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { gsap } from "../motion";
 import { bridgeX, pluckRatio, referenceStrings, stringCount, stringEnd } from "./strings";
 
 const halfLength = 4.15;
@@ -127,7 +128,11 @@ function makeInstrument(texture: THREE.CanvasTexture) {
   const stringShape = new THREE.CylinderGeometry(0.0075, 0.0075, 1, 5);
   const vertical = new THREE.Vector3(0, 1, 0);
   const delta = new THREE.Vector3();
-  const plucked: { origin: THREE.Vector3; bend: (offset: number, thickness: number, drop?: number) => void }[] = [];
+  const plucked: {
+    origin: THREE.Vector3;
+    segments: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshStandardMaterial>[];
+    bend: (offset: number, thickness: number, drop?: number) => void;
+  }[] = [];
   const pressed: typeof plucked = [];
 
   function stretch(string: THREE.Mesh, first: THREE.Vector3, last: THREE.Vector3, thickness = 1) {
@@ -171,7 +176,7 @@ function makeInstrument(texture: THREE.CanvasTexture) {
       const first = wireBetween(anchor, origin);
       const second = wireBetween(origin, saddle);
       const wires = end < 0 ? pressed : plucked;
-      wires.push({ origin, bend(offset, thickness, drop = 0) {
+      wires.push({ origin, segments: [first, second], bend(offset, thickness, drop = 0) {
         bent.set(origin.x, origin.y - drop, origin.z + offset);
         stretch(first, anchor, bent, thickness);
         stretch(second, bent, saddle, thickness);
@@ -219,15 +224,17 @@ export function createInstrumentStage(canvas: HTMLCanvasElement) {
 
 export function floatInstrumentNote(note: HTMLElement, point: THREE.Vector3, camera: THREE.Camera, flight: number, width: number, height: number, index: number) {
   const flying = flight > 0 && flight < 1;
-  note.style.opacity = flying ? String(Math.min(1, flight * 12, (1 - flight) * 3.6)) : "0";
-  if (!flying) return;
+  if (!flying) {
+    if (note.style.opacity !== "0") gsap.set(note, { opacity: 0 });
+    return;
+  }
   const projected = point.clone().project(camera);
   const drift = Math.min(width * 0.11, 42) * Math.min(1, flight * 10);
   const x = THREE.MathUtils.clamp((projected.x + 1) * width / 2 + (index % 2 ? drift : -drift), 32, width - 32);
   const sourceY = (1 - projected.y) * height / 2;
   const lift = flight * Math.min(height * 0.39, Math.max(0, sourceY - 32));
   const y = THREE.MathUtils.clamp(sourceY - 14 - lift, 18, height - 18);
-  note.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+  gsap.set(note, { x, y, xPercent: -50, yPercent: -50, opacity: Math.min(1, flight * 12, (1 - flight) * 3.6) });
 }
 
 export function createInstrumentScene(canvas: HTMLCanvasElement, notes: readonly HTMLElement[]) {
@@ -241,6 +248,7 @@ export function createInstrumentScene(canvas: HTMLCanvasElement, notes: readonly
   const leadIn = 0.22;
   const noteGap = 0.32;
   const flightTime = 1.03;
+  const duration = leadIn + (plucked.length - 1) * noteGap + flightTime;
   const projected = new THREE.Vector3();
   let width = 1;
   let height = 1;
@@ -281,10 +289,10 @@ export function createInstrumentScene(canvas: HTMLCanvasElement, notes: readonly
       floatInstrumentNote(note, projected, camera, age / flightTime, width, height, index);
     });
     renderer.render(scene, camera);
-    return elapsed >= 0 && elapsed < leadIn + (plucked.length - 1) * noteGap + flightTime;
   }
 
   return {
+    duration,
     draw,
     resize(progress: number, elapsed = -1) {
       width = Math.max(1, canvas.clientWidth);

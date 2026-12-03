@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, AudioLines, ChevronDown } from "lucide-react";
 import { songs } from "@/features/songs/catalog";
 import { noteNames } from "@/features/songs/notation";
@@ -12,7 +12,8 @@ import { GlobeSection } from "../atlas/GlobeSection";
 import { InstrumentSection } from "../components/InstrumentSection";
 import { PracticeWalkthrough } from "../components/PracticeWalkthrough";
 import { ScoreDemo } from "../components/ScoreDemo";
-import { scoreVibration } from "../instrument/vibration";
+import { mountScoreGuide } from "../instrument/score-guide";
+import { bindLandingControls, gsap, paintOnTick, ScrollTrigger, scrollLandingTo } from "../motion";
 import "../landing.css";
 
 const sections = [
@@ -37,85 +38,176 @@ const questions = [
 export function LandingPage() {
   const root = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLElement>(null);
+  const navigate = useNavigate();
   const [activeSection, setActiveSection] = useState("");
 
   useEffect(() => {
     const landing = root.current;
     if (!landing) return;
+    const anchorTop = (target: HTMLElement) => Math.max(0,
+      window.scrollY + target.getBoundingClientRect().top - (parseFloat(getComputedStyle(target).scrollMarginTop) || 0));
     const anchor = document.getElementById(window.location.hash.slice(1));
-    if (anchor && landing.contains(anchor)) anchor.scrollIntoView({ block: "start", behavior: "instant" });
-    else window.scrollTo({ top: 0, behavior: "instant" });
+    gsap.set(window, { scrollTo: anchor && landing.contains(anchor) ? anchorTop(anchor) : 0 });
 
     const chapters = Array.from(landing.querySelectorAll<HTMLElement>("main > section[id]")).reverse();
     const projectTrack = landing.querySelector<HTMLElement>(".landing-project-track");
     const project = projectTrack?.querySelector<HTMLElement>(".landing-project");
     const score = project?.querySelector<HTMLElement>(".landing-project-demo");
     const walkthrough = landing.querySelector<HTMLElement>("#cach-luyen-tung-doan");
-    const vibration = score && scoreVibration(score);
+    const guide = score && mountScoreGuide(score);
     const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
-    let frame = 0;
-    let lastUpdate = performance.now();
-    let scoreProgress: number | undefined;
-    const update = (now: number) => {
-      frame = 0;
-      const elapsed = Math.max(0, Math.min(32, now - lastUpdate));
-      lastUpdate = now;
+    const wide = window.matchMedia("(min-width: 781px)");
+    const disposeControls = bindLandingControls(landing, motion);
+    const heroImage = landing.querySelector(".landing-hero-visual > img");
+    const progressBar = landing.querySelector(".landing-scroll-progress");
+    const setHeroShift = heroImage && gsap.quickSetter(heroImage, "y", "px");
+    const setScrollProgress = progressBar && gsap.quickSetter(progressBar, "scaleX");
+    const headerElement = header.current;
+    let scrolled: boolean | undefined;
+    const scoreMotion = { progress: 0 };
+    const revealMotion = { opacity: 1 };
+    let revealTarget: number | undefined;
+    const paintReveal = () => walkthrough?.style.setProperty("--walkthrough-reveal", String(revealMotion.opacity));
+    const animateReveal = gsap.quickTo(revealMotion, "opacity", {
+      duration: 0.18, ease: "power2.out", onUpdate: paintReveal,
+    });
+    const paintScore = () => {
+      const { progress } = scoreMotion;
+      score?.style.setProperty("--score-scrub", String(progress));
+      guide?.update(progress);
+      if (walkthrough) {
+        const height = window.innerHeight;
+        const reveal = progress === 1 ? (height - walkthrough.getBoundingClientRect().top) / (height * 0.28) : 0;
+        const target = Math.max(0, Math.min(1, reveal));
+        if (target !== revealTarget) {
+          if (motion.matches && revealTarget !== undefined) animateReveal(target, revealMotion.opacity);
+          else {
+            animateReveal.tween.pause();
+            revealMotion.opacity = target;
+            paintReveal();
+          }
+          revealTarget = target;
+        }
+      }
+    };
+    const animateScore = gsap.quickTo(scoreMotion, "progress", {
+      duration: 0.36, ease: "power3.out", onUpdate: paintScore,
+    });
+    let scoreTarget: number | undefined;
+    const update = () => {
       const height = window.innerHeight;
       const position = window.scrollY;
       const distance = document.documentElement.scrollHeight - height;
-      landing.style.setProperty("--landing-progress", String(distance > 0 ? Math.min(1, Math.max(0, position / distance)) : 0));
-      landing.style.setProperty("--landing-hero-shift", `${Math.min(54, Math.max(0, position * 0.1))}px`);
-      landing.toggleAttribute("data-scrolled", position > 16);
+      setScrollProgress?.(distance > 0 ? gsap.utils.clamp(0, 1, position / distance) : 0);
+      setHeroShift?.(motion.matches && wide.matches ? gsap.utils.clamp(0, 54, position * 0.1) : 0);
+      if (headerElement && scrolled !== (position > 16)) {
+        gsap.to(headerElement, {
+          "--header-scroll": Number(position > 16),
+          duration: scrolled !== undefined && motion.matches ? 0.24 : 0,
+          ease: "power2.out",
+          overwrite: "auto",
+        });
+        scrolled = position > 16;
+      }
       if (projectTrack && project && score) {
         const travel = projectTrack.offsetHeight - project.offsetHeight;
         const progress = travel > 0
           ? (Number.parseFloat(getComputedStyle(project).top) - projectTrack.getBoundingClientRect().top) / travel
           : (height * 0.62 - score.getBoundingClientRect().top) / (height * 0.32);
         const target = Math.max(0, Math.min(1, progress));
-        const remaining = target - (scoreProgress ?? target);
-        scoreProgress = motion.matches && Math.abs(remaining) > 0.004
-          ? target - remaining * Math.exp(-elapsed / 68)
-          : target;
-        if (scoreProgress !== target) schedule();
-        if (walkthrough) {
-          const reveal = scoreProgress === 1 ? (height - walkthrough.getBoundingClientRect().top) / (height * 0.28) : 0;
-          walkthrough.style.setProperty("--walkthrough-reveal", String(Math.max(0, Math.min(1, reveal))));
+        if (target !== scoreTarget) {
+          if (motion.matches && scoreTarget !== undefined) animateScore(target, scoreMotion.progress);
+          else {
+            animateScore.tween.pause();
+            scoreMotion.progress = target;
+          }
+          scoreTarget = target;
         }
-        score.style.setProperty("--score-scrub", String(scoreProgress));
-        vibration?.update(scoreProgress);
+        paintScore();
       }
       const line = (header.current?.offsetHeight ?? 0) + 72;
       const chapter = distance > 0 && position >= distance - 2
         ? chapters[0] : chapters.find((item) => item.getBoundingClientRect().top <= line);
       setActiveSection(chapter?.id ?? "");
     };
-    const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(update);
-    };
+    const entrance = motion.matches && window.scrollY < window.innerHeight ? gsap.timeline({
+      defaults: { opacity: 0, y: 12, duration: 0.55, ease: "power4.out", clearProps: "opacity,transform" },
+    })
+      .from(landing.querySelectorAll(".landing-hero-copy > *"), { stagger: 0.1 }, 0)
+      .from(landing.querySelector(".landing-hero-visual"), {}, 0) : null;
+    let historyEntrance: gsap.core.Tween | undefined;
     const syncMotion = () => {
-      scoreProgress = undefined;
-      schedule();
+      scoreTarget = undefined;
+      revealTarget = undefined;
+      scrolled = undefined;
+      if (!motion.matches) {
+        entrance?.progress(1);
+        historyEntrance?.progress(1);
+        gsap.killTweensOf(window, "scrollTo");
+      }
+      update();
     };
     const reveal = "IntersectionObserver" in window ? new IntersectionObserver((entries, observer) => {
       entries.filter(({ isIntersecting }) => isIntersecting).forEach(({ target }) => {
         target.setAttribute("data-revealed", "");
         observer.unobserve(target);
+        const history = target.querySelector(".landing-history-layout");
+        if (history && motion.matches) {
+          historyEntrance = gsap.from(history, {
+            opacity: 0, y: 12, duration: 0.55, ease: "power4.out", clearProps: "opacity,transform",
+          });
+        }
       });
     }, { threshold: 0.16 }) : null;
     landing.querySelectorAll("[data-reveal]").forEach((item) => reveal?.observe(item));
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
+    const tracker = ScrollTrigger.create({
+      start: 0,
+      end: () => Math.max(1, ScrollTrigger.maxScroll(window)),
+      onUpdate: update,
+      onRefresh: update,
+    });
+    const refresh = paintOnTick(() => ScrollTrigger.refresh());
+    const resize = "ResizeObserver" in window ? new ResizeObserver(refresh.request) : null;
+    resize?.observe(landing);
+    const followAnchor = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href^='#']") : null;
+      if (!link || (link.target && link.target !== "_self")) return;
+      const target = document.getElementById(link.hash.slice(1));
+      if (!target || !landing.contains(target)) return;
+      event.preventDefault();
+      if (link.hash !== window.location.hash) {
+        void navigate({ hash: link.hash, search: window.location.search }, { preventScrollReset: true });
+      }
+      const focusTarget = event.detail === 0 || link.classList.contains("skip-link");
+      scrollLandingTo(anchorTop(target), focusTarget ? () => {
+        if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+        target.focus({ preventScroll: true });
+      } : undefined);
+    };
+    const cancelAnchor = () => gsap.killTweensOf(window, "scrollTo");
+    landing.addEventListener("click", followAnchor);
+    window.addEventListener("popstate", cancelAnchor);
     motion.addEventListener("change", syncMotion);
-    update(performance.now());
+    update();
     return () => {
-      vibration?.dispose();
+      animateScore.tween.kill();
+      animateReveal.tween.kill();
+      tracker.kill();
+      resize?.disconnect();
+      refresh.cancel();
+      entrance?.kill();
+      historyEntrance?.kill();
+      if (headerElement) gsap.killTweensOf(headerElement);
+      disposeControls();
+      guide?.dispose();
       reveal?.disconnect();
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
+      cancelAnchor();
+      landing.removeEventListener("click", followAnchor);
+      window.removeEventListener("popstate", cancelAnchor);
       motion.removeEventListener("change", syncMotion);
     };
-  }, []);
+  }, [navigate]);
 
   return (
     <div className="landing" id="dau-trang" ref={root}>
