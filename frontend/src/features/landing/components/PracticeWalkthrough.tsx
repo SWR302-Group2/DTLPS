@@ -1,15 +1,17 @@
 import { useState, type CSSProperties } from "react";
-import { ChevronRight, Headphones, Mic, Repeat2, Target } from "lucide-react";
+import { Repeat2 } from "lucide-react";
 import { songs } from "@/features/songs/catalog";
 import { noteNames, notePitch } from "@/features/songs/notation";
 import { percent } from "@/lib/practiceStorage";
+import practiceSetup from "../assets/3d/practice-setup.webp";
 
 const song = songs[0];
+const beatDuration = 60 / song.bpm;
 const reference = notePitch(1, 0, "dan-tranh");
 const steps = [
-  { title: "Nghe mẫu", description: "Chọn đoạn và tốc độ. Nốt đang phát sẽ sáng theo phách.", preview: song.title, icon: Headphones },
-  { title: "Hiệu chỉnh micro", description: "Gảy dây mốc theo 8 nhịp nhìn để căn độ trễ.", preview: "Tín hiệu micro", icon: Mic },
-  { title: "Gảy và xem điểm", description: "Xem nhịp, cao độ và những chỗ cần tập lại.", preview: "Kết quả lượt tập", icon: Target },
+  { title: "Nghe mẫu", description: "Chọn tốc độ vừa sức rồi nghe cách các nốt rơi vào từng phách.", preview: song.title },
+  { title: "Hiệu chỉnh micro", description: "Gảy dây mốc theo 8 nhịp trên màn hình để căn độ trễ.", preview: "Tín hiệu micro" },
+  { title: "Gảy và xem điểm", description: "Xem điểm nhịp và cao độ để biết nốt nào cần tập lại.", preview: "Kết quả lượt tập" },
 ];
 const wave = [12, 18, 30, 22, 42, 60, 48, 72, 98, 63, 86, 50, 66, 36, 45, 28, 19, 32, 17, 22, 11, 15, 8, 11];
 const exampleResults = [
@@ -23,38 +25,24 @@ export function PracticeWalkthrough() {
 
   return (
     <section className="landing-walkthrough" id="cach-luyen-tung-doan" aria-labelledby="walkthrough-title">
-      <div className="landing-walkthrough-copy">
+      <header className="landing-walkthrough-heading">
         <h3 id="walkthrough-title">Cách luyện từng đoạn</h3>
-        <fieldset className="landing-walkthrough-steps" aria-label="Chọn bước luyện">
-          {steps.map(({ title, icon: Icon }, index) => (
-            <label className="landing-walkthrough-step" key={title}>
-              <input type="radio" name="landing-practice-step" checked={index === selected}
-                aria-controls="walkthrough-preview" onChange={() => select(index)} />
-              <Icon size={19} aria-hidden="true" />
-              <span>{title}</span>
-              <ChevronRight size={16} className="landing-walkthrough-chevron" aria-hidden="true" />
-            </label>
-          ))}
-        </fieldset>
-        <p className="landing-walkthrough-description" aria-live="polite">{description}</p>
-      </div>
-      <div className="landing-walkthrough-stage" id="walkthrough-preview" role="region" aria-label="Minh họa bước luyện" data-reveal>
-        <article className="landing-walkthrough-paper" key={selected} aria-labelledby="walkthrough-preview-title">
-          <header>
-            <h4 id="walkthrough-preview-title">{preview}</h4>
-            <span>Minh họa</span>
-          </header>
+        <p>Minh họa ba bước luyện một câu nhạc.</p>
+      </header>
+      <div className="landing-walkthrough-stage" id="walkthrough-preview" role="region" aria-label="Minh họa bước luyện">
+        <article className="landing-walkthrough-panel" aria-labelledby="walkthrough-preview-title" data-reveal>
+          <h4 id="walkthrough-preview-title">{preview}</h4>
           {selected === 0 && (
             <>
               <p className="landing-walkthrough-detail">Câu 1 · Nhịp {song.beatsPerBar}/4 · {song.bpm} BPM</p>
-              <div className="landing-demo-measures">
+              <div className="landing-demo-measures" style={{ "--beat-duration": `${beatDuration}s` } as CSSProperties}>
                 {song.measures.slice(0, 2).map((measure, index) => (
                   <div className="landing-demo-measure" key={index}>
                     <span>Ô {index + 1}</span>
                     <div>
                       {measure.map((note) => (
                         <strong className="landing-demo-note" key={note.id}
-                          style={{ "--note-delay": `${(index * song.beatsPerBar + note.beat) * 60 / song.bpm}s` } as CSSProperties}>
+                          style={{ "--note-delay": `${(index * song.beatsPerBar + note.beat) * beatDuration}s` } as CSSProperties}>
                           {note.degree ? noteNames[note.degree - 1] : "Nghỉ"}
                         </strong>
                       ))}
@@ -94,7 +82,19 @@ export function PracticeWalkthrough() {
             </>
           )}
         </article>
+        <img className="landing-walkthrough-art" src={practiceSetup} alt="" width={815} height={477} loading="lazy" decoding="async" />
       </div>
+      <fieldset className="landing-walkthrough-steps" aria-label="Chọn bước luyện">
+        {steps.map(({ title }, index) => (
+          <label className="landing-walkthrough-step" key={title}>
+            <input type="radio" name="landing-practice-step" checked={index === selected}
+              aria-controls="walkthrough-preview" onChange={() => select(index)} />
+            <span className="landing-walkthrough-index" aria-hidden="true">{index + 1}</span>
+            <span>{title}</span>
+          </label>
+        ))}
+      </fieldset>
+      <p className="landing-walkthrough-description" aria-live="polite">{description}</p>
     </section>
   );
 }

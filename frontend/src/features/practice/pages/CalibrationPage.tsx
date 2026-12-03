@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, AudioLines, Check, Headphones, Mic, RotateCcw, Square, Volume2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, AudioLines, Check, Mic, RotateCcw, Square, Volume2 } from "lucide-react";
+import setupVisual from "@/features/landing/assets/3d/microphone-setup.webp";
 import { latestCalibration, saveCalibration } from "@/lib/practiceStorage";
 import { instruments, notePitch, type Degree, type InstrumentId } from "@/features/songs/notation";
 import { analysisDelay, type Meter } from "../audio/dsp";
@@ -117,15 +118,17 @@ export function CalibrationPage() {
   return (
     <div className="page-narrow">
       <Link to={back} className="back-link"><ArrowLeft size={16} /> {requestedReturn ? "Về bài tập" : "Thư viện"}</Link>
-      <header className="page-intro">
-        <span className="eyebrow"><Mic size={15} /> THIẾT LẬP MICRO</span>
-        <h1>Chuẩn bị trước khi gảy</h1>
-        <p>Nghe dây mốc, kiểm tra tín hiệu rồi gảy theo 8 nhịp nhìn để căn độ trễ.</p>
+      <header className="page-intro setup-intro">
+        <div>
+          <h1>Chuẩn bị trước khi gảy</h1>
+          <p>So dây với âm mẫu. Sau đó gảy theo 8 nhịp trên màn hình để căn độ trễ.</p>
+        </div>
+        <img src={setupVisual} alt="" width={960} height={520} />
       </header>
 
       <div className="setup-grid">
         <section className="panel setup-panel" aria-labelledby="tuning-title">
-          <div className="panel-heading"><span className="feature-icon"><Headphones size={20} /></span><h2 id="tuning-title">Dây tham chiếu</h2></div>
+          <div className="panel-heading"><span className="setup-step" aria-hidden="true">1</span><h2 id="tuning-title">Dây tham chiếu</h2></div>
           <label className="field">Nhạc cụ
             <select value={instrument} disabled={busy} onChange={(event) => {
               sample.stop();
@@ -152,7 +155,7 @@ export function CalibrationPage() {
         </section>
 
         <section className="panel setup-panel" aria-labelledby="mic-title">
-          <div className="panel-heading"><span className="feature-icon"><Mic size={20} /></span><h2 id="mic-title">Hiệu chỉnh độ trễ</h2></div>
+          <div className="panel-heading"><span className="setup-step" aria-hidden="true">2</span><h2 id="mic-title">Hiệu chỉnh độ trễ</h2></div>
           {saved && (
             <p className="notice success" role="status">
               <Check size={18} /> <span>Đã hiệu chỉnh · <strong>{saved.offset > 0 ? "+" : ""}{saved.offset} ms</strong><br /><small>{saved.label}</small></span>

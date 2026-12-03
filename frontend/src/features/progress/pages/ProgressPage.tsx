@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, AudioLines, CalendarDays, ChartNoAxesCombined, Music2, Timer } from "lucide-react";
+import { ArrowRight, CalendarDays, Music2, Timer } from "lucide-react";
+import repeatVisual from "@/features/landing/assets/3d/lesson-repeat.webp";
 import { instruments } from "@/features/songs/notation";
 import { attempts, percent } from "@/lib/practiceStorage";
 
@@ -19,23 +20,24 @@ export function ProgressPage() {
   return (
     <div className="page-narrow">
       <header className="page-intro">
-        <span className="eyebrow"><ChartNoAxesCombined size={16} /> TIẾN ĐỘ</span>
         <h1>Tiến độ luyện tập</h1>
         <p>Xem kết quả đã lưu trên trình duyệt này và tập lại đúng đoạn đã chọn.</p>
       </header>
-      <div className="stats-grid">
-        <div className="panel stat"><span className="feature-icon"><Music2 size={19} /></span><span>Bài đã luyện</span><strong>{unique}</strong></div>
-        <div className="panel stat"><span className="feature-icon"><Timer size={19} /></span><span>Lượt hoàn thành</span><strong>{history.length}</strong></div>
-        <div className="panel stat"><span className="feature-icon"><CalendarDays size={19} /></span><span>Lần luyện gần nhất</span><strong className="stat-date">{latest ? dateFormat.format(latest.finishedAt) : "—"}</strong></div>
-      </div>
+      {latest && <dl className="stats-grid" aria-label="Tổng quan tiến độ">
+        <div className="stat"><dt><Music2 size={18} aria-hidden="true" /> Bài đã luyện</dt><dd>{unique}</dd></div>
+        <div className="stat"><dt><Timer size={18} aria-hidden="true" /> Lượt hoàn thành</dt><dd>{history.length}</dd></div>
+        <div className="stat"><dt><CalendarDays size={18} aria-hidden="true" /> Lần luyện gần nhất</dt><dd className="stat-date">{dateFormat.format(latest.finishedAt)}</dd></div>
+      </dl>}
       <section className="panel history" aria-labelledby="history-title">
         <h2 id="history-title">Lịch sử luyện</h2>
         {history.length === 0 ? (
-          <div className="empty">
-            <span className="empty-icon"><AudioLines size={28} /></span>
-            <h3>Chưa có lượt luyện</h3>
-            <p>Hoàn thành một lượt có chấm để xem nhịp và cao độ tại đây.</p>
-            <Link className="button primary" to="/thu-vien">Chọn bài tập <ArrowRight size={17} /></Link>
+          <div className="history-empty">
+            <div>
+              <h3>Chưa có lượt luyện</h3>
+              <p>Hoàn thành một lượt có chấm để xem nhịp và cao độ tại đây.</p>
+              <Link className="button primary" to="/thu-vien">Chọn bài tập <ArrowRight size={17} aria-hidden="true" /></Link>
+            </div>
+            <img src={repeatVisual} width={960} height={456} alt="" />
           </div>
         ) : (
           <ul className="history-list">

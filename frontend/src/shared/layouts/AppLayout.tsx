@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { BookOpen, ChartNoAxesCombined, LaptopMinimal, Mic } from "lucide-react";
 
@@ -11,11 +11,23 @@ const navigation = [
 
 export function AppLayout() {
   const { pathname } = useLocation();
-  const library = pathname === "/thu-vien" || pathname.startsWith("/luyen/");
-  const current = library ? "Thư viện bài tập" : navigation.find(({ to }) => to === pathname)?.label ?? "Phòng luyện";
+  const main = useRef<HTMLElement>(null);
+  const previousPath = useRef(pathname);
+  const practice = pathname.startsWith("/luyen/");
+  const library = pathname === "/thu-vien" || practice;
+  const current = practice ? "Bài luyện" : navigation.find(({ to }) => to === pathname)?.label ?? "Phòng luyện";
   useEffect(() => {
     window.scrollTo(0, 0);
+    if (previousPath.current !== pathname) {
+      previousPath.current = pathname;
+      main.current?.focus({ preventScroll: true });
+    }
   }, [pathname]);
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = `${current} | Luyện đàn tranh`;
+    return () => { document.title = previousTitle; };
+  }, [current]);
 
   return (
     <div className="app-shell">
@@ -42,7 +54,7 @@ export function AppLayout() {
           </Link>
           <Link to="/hieu-chinh" className="top-mic" aria-label="Mở thiết lập micro"><Mic size={16} /> Thiết lập micro</Link>
         </div>
-        <main id="main-content" className="content" tabIndex={-1}><Outlet /></main>
+        <main id="main-content" className="content" tabIndex={-1} ref={main}><Outlet /></main>
       </div>
     </div>
   );

@@ -26,7 +26,7 @@ export function ScoreBoard({ exercise, beats, cursor, feedback }: {
   }, [active?.note.bar]);
 
   return (
-    <div className="score-viewport" ref={viewport}>
+    <div className="score-viewport" ref={viewport} role="region" aria-label="Các ô nhịp" tabIndex={0}>
       <div className="measures">
         {grouped.map(([bar, events]) => (
           <div className="measure" key={bar} ref={active?.note.bar === bar ? highlighted : undefined}>

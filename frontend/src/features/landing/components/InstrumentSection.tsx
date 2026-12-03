@@ -3,7 +3,7 @@ import { noteNames } from "@/features/songs/notation";
 import instrumentRender from "../assets/3d/instrument-hero.webp";
 import saigonPhoto from "../assets/tai-tu-sai-gon-1911.webp";
 import marseillePhoto from "../assets/tai-tu-marseille-1906.webp";
-import { TechniqueCard } from "./TechniqueCard";
+import { TechniqueDemo } from "./TechniqueDemo";
 
 type InstrumentView = "waiting" | "ready" | "fallback";
 
@@ -188,12 +188,11 @@ export function InstrumentSection() {
       </div>
       <section className="landing-playing" id="cach-choi" aria-labelledby="cach-choi-title">
         <div className="landing-wrap landing-section">
-          <h3 id="cach-choi-title">Cách chơi đàn tranh</h3>
-          <p>Đặt đàn nằm ngang trước mặt. Hai tay thao tác ở hai phía của hàng ngựa đàn.</p>
-          <div className="landing-techniques">
-            <TechniqueCard side="right" />
-            <TechniqueCard side="left" />
-          </div>
+          <header className="landing-playing-heading">
+            <h3 id="cach-choi-title">Cách chơi đàn tranh</h3>
+            <p>Đặt đàn nằm ngang trước mặt. Dùng hàng ngựa đàn làm mốc xác định vị trí hai tay.</p>
+          </header>
+          <TechniqueDemo />
         </div>
       </section>
     </section>

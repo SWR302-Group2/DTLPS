@@ -22,10 +22,10 @@ function woodTexture() {
   canvas.height = 192;
   const paint = canvas.getContext("2d")!;
   const gradient = paint.createLinearGradient(0, 0, 0, canvas.height);
-  gradient.addColorStop(0, "#bc803b");
-  gradient.addColorStop(0.3, "#e0ac60");
-  gradient.addColorStop(0.61, "#f3ca86");
-  gradient.addColorStop(1, "#c48a41");
+  gradient.addColorStop(0, "#b77c45");
+  gradient.addColorStop(0.3, "#dba873");
+  gradient.addColorStop(0.61, "#edc590");
+  gradient.addColorStop(1, "#bd864b");
   paint.fillStyle = gradient;
   paint.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -93,7 +93,7 @@ function bodyShell() {
   }
   outline.closePath();
   return new THREE.ExtrudeGeometry(outline, {
-    depth: deckEdge - 0.061, bevelEnabled: true, bevelSize: 0.027, bevelThickness: 0.027, bevelSegments: 2,
+    depth: deckEdge - 0.068, bevelEnabled: true, bevelSize: 0.039, bevelThickness: 0.033, bevelSegments: 3,
   }).rotateX(-Math.PI / 2).translate(0, 0.035, 0);
 }
 
@@ -106,13 +106,17 @@ function bridgeGeometry() {
   arch.lineTo(0.076, 0);
   arch.quadraticCurveTo(0, 0.205, -0.076, 0);
   arch.closePath();
-  return new THREE.ExtrudeGeometry(arch, { depth: 0.065, bevelEnabled: false }).translate(0, 0, -0.0325);
+  return new THREE.ExtrudeGeometry(arch, {
+    depth: 0.06, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.005, bevelSegments: 1,
+  }).translate(0, 0, -0.03);
 }
 
 function makeInstrument(texture: THREE.CanvasTexture) {
   // ponytail: display geometry. Use a measured model for instrument dimensions.
   const instrument = new THREE.Group();
-  const rosewood = new THREE.MeshStandardMaterial({ color: "#692d20", roughness: 0.49, map: texture });
+  const rosewood = new THREE.MeshPhysicalMaterial({
+    color: "#693026", roughness: 0.42, clearcoat: 0.48, clearcoatRoughness: 0.34, map: texture,
+  });
   const wood = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.54 });
   const bridge = new THREE.MeshStandardMaterial({ color: "#623321", roughness: 0.61 });
   const brass = new THREE.MeshStandardMaterial({ color: "#d7b87b", metalness: 0.43, roughness: 0.35 });
@@ -196,7 +200,7 @@ export function createInstrumentStage(canvas: HTMLCanvasElement) {
   scene.add(model.instrument, warm, rim, new THREE.HemisphereLight("#fff0d5", "#b4b8a2", 1.5));
 
   return {
-    scene, renderer, ...model,
+    scene, renderer, keyLight: warm, ...model,
     dispose() {
       const resources = new Set<{ dispose: () => void }>([wood]);
       scene.traverse((item) => {
@@ -206,6 +210,7 @@ export function createInstrumentStage(canvas: HTMLCanvasElement) {
         for (const material of [item.material].flat()) resources.add(material);
       });
       resources.forEach((resource) => resource.dispose());
+      warm.shadow.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     },
@@ -228,8 +233,8 @@ export function floatInstrumentNote(note: HTMLElement, point: THREE.Vector3, cam
 export function createInstrumentScene(canvas: HTMLCanvasElement, notes: readonly HTMLElement[]) {
   const stage = createInstrumentStage(canvas);
   if (!stage) return null;
-  const { renderer, scene, instrument, plucked, dispose } = stage;
-  const fieldOfView = 35;
+  const { renderer, scene, instrument, plucked, keyLight, dispose } = stage;
+  const fieldOfView = 38;
   const camera = new THREE.PerspectiveCamera(fieldOfView, 1, 0.1, 55);
   const { lerp, smoothstep, degToRad, radToDeg } = THREE.MathUtils;
 
@@ -240,11 +245,31 @@ export function createInstrumentScene(canvas: HTMLCanvasElement, notes: readonly
   let width = 1;
   let height = 1;
 
+  keyLight.color.set("#fff0d8");
+  keyLight.intensity = 2.7;
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.normalBias = 0.018;
+  keyLight.shadow.radius = 3.5;
+  Object.assign(keyLight.shadow.camera, { left: -5.5, right: 5.5, top: 4, bottom: -4, far: 20 });
+  keyLight.shadow.camera.updateProjectionMatrix();
+  instrument.traverse((item) => {
+    if (item instanceof THREE.Mesh) item.castShadow = item.receiveShadow = true;
+  });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(17, 8), new THREE.ShadowMaterial({ color: "#574633", opacity: 0.27 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -0.02;
+  floor.receiveShadow = true;
+  scene.add(floor);
+  renderer.shadowMap.enabled = true;
+  // ponytail: cache the fixed body's shadow. Refresh it if the body or light moves.
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+
   function draw(progress: number, elapsed = -1) {
     const approach = smoothstep(progress, 0, 1);
-    camera.position.set(lerp(8.8, 5.35, approach), lerp(2.5, 4.95, approach), lerp(2.8, 4.18, approach));
-    // Leave room in the close-up for the rising note labels.
-    camera.lookAt(lerp(0.45, 1.38, approach), lerp(0.6, 0.68, approach), 0);
+    camera.position.set(lerp(7.8, 4.9, approach), lerp(4.1, 5.55, approach), lerp(5.15, 5.2, approach));
+    camera.lookAt(lerp(0.7, 0.9, approach), lerp(0.25, 0.53, approach), 0.15);
     camera.updateMatrixWorld();
     plucked.forEach(({ origin, bend }, index) => {
       const age = elapsed - leadIn - index * noteGap;
@@ -265,7 +290,7 @@ export function createInstrumentScene(canvas: HTMLCanvasElement, notes: readonly
       width = Math.max(1, canvas.clientWidth);
       height = Math.max(1, canvas.clientHeight);
       camera.aspect = width / height;
-      const halfFov = Math.tan(degToRad(fieldOfView / 2)) * Math.max(1, 1.53 / camera.aspect);
+      const halfFov = Math.tan(degToRad(fieldOfView / 2)) * Math.max(1, 1.5 / camera.aspect);
       camera.fov = radToDeg(2 * Math.atan(halfFov));
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));

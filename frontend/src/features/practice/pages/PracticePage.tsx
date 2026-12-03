@@ -89,9 +89,8 @@ function PracticeSong({ song }: { song: Song }) {
     <div className="practice-page">
       <Link className="back-link" to="/thu-vien"><ArrowLeft size={16} /> Thư viện</Link>
       <header className="page-intro practice-intro">
-        <span className="eyebrow"><Music2 size={16} /> {song.focus.toLocaleUpperCase("vi-VN")}</span>
         <h1>{song.title}</h1>
-        <p>{song.description}</p>
+        <p><strong>{song.focus}.</strong> {song.description}</p>
       </header>
 
       <div className="practice-layout">
@@ -105,8 +104,8 @@ function PracticeSong({ song }: { song: Song }) {
               </label>
               <label className="field">Tốc độ
                 <select value={speed * 100} disabled={gradingBusy || listening} onChange={(event) => change("tocdo", event.target.value)}>
-                  <option value="100">100% · {song.bpm} BPM</option>
-                  <option value="75">75% · {Math.round(song.bpm * 0.75)} BPM</option>
+                  <option value="100">100%</option>
+                  <option value="75">75%</option>
                 </select>
               </label>
               <label className="field">Nhạc cụ

@@ -50,12 +50,19 @@ export function LandingPage() {
     const projectTrack = landing.querySelector<HTMLElement>(".landing-project-track");
     const project = projectTrack?.querySelector<HTMLElement>(".landing-project");
     const score = project?.querySelector<HTMLElement>(".landing-project-demo");
+    const walkthrough = landing.querySelector<HTMLElement>("#cach-luyen-tung-doan");
     const vibration = score && scoreVibration(score);
+    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
     let frame = 0;
-    const update = () => {
+    let lastUpdate = performance.now();
+    let scoreProgress: number | undefined;
+    const update = (now: number) => {
       frame = 0;
+      const elapsed = Math.max(0, Math.min(32, now - lastUpdate));
+      lastUpdate = now;
+      const height = window.innerHeight;
       const position = window.scrollY;
-      const distance = document.documentElement.scrollHeight - window.innerHeight;
+      const distance = document.documentElement.scrollHeight - height;
       landing.style.setProperty("--landing-progress", String(distance > 0 ? Math.min(1, Math.max(0, position / distance)) : 0));
       landing.style.setProperty("--landing-hero-shift", `${Math.min(54, Math.max(0, position * 0.1))}px`);
       landing.toggleAttribute("data-scrolled", position > 16);
@@ -63,10 +70,19 @@ export function LandingPage() {
         const travel = projectTrack.offsetHeight - project.offsetHeight;
         const progress = travel > 0
           ? (Number.parseFloat(getComputedStyle(project).top) - projectTrack.getBoundingClientRect().top) / travel
-          : (window.innerHeight * 0.62 - score.getBoundingClientRect().top) / (window.innerHeight * 0.32);
-        const clamped = Math.max(0, Math.min(1, progress));
-        score.style.setProperty("--score-scrub", String(clamped));
-        vibration?.update(clamped);
+          : (height * 0.62 - score.getBoundingClientRect().top) / (height * 0.32);
+        const target = Math.max(0, Math.min(1, progress));
+        const remaining = target - (scoreProgress ?? target);
+        scoreProgress = motion.matches && Math.abs(remaining) > 0.004
+          ? target - remaining * Math.exp(-elapsed / 68)
+          : target;
+        if (scoreProgress !== target) schedule();
+        if (walkthrough) {
+          const reveal = scoreProgress === 1 ? (height - walkthrough.getBoundingClientRect().top) / (height * 0.28) : 0;
+          walkthrough.style.setProperty("--walkthrough-reveal", String(Math.max(0, Math.min(1, reveal))));
+        }
+        score.style.setProperty("--score-scrub", String(scoreProgress));
+        vibration?.update(scoreProgress);
       }
       const line = (header.current?.offsetHeight ?? 0) + 72;
       const chapter = distance > 0 && position >= distance - 2
@@ -75,6 +91,10 @@ export function LandingPage() {
     };
     const schedule = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    const syncMotion = () => {
+      scoreProgress = undefined;
+      schedule();
     };
     const reveal = "IntersectionObserver" in window ? new IntersectionObserver((entries, observer) => {
       entries.filter(({ isIntersecting }) => isIntersecting).forEach(({ target }) => {
@@ -85,13 +105,15 @@ export function LandingPage() {
     landing.querySelectorAll("[data-reveal]").forEach((item) => reveal?.observe(item));
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
-    update();
+    motion.addEventListener("change", syncMotion);
+    update(performance.now());
     return () => {
       vibration?.dispose();
       reveal?.disconnect();
       window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
+      motion.removeEventListener("change", syncMotion);
     };
   }, []);
 
@@ -116,7 +138,7 @@ export function LandingPage() {
           <div className="landing-wrap landing-hero-inner">
             <div className="landing-hero-copy">
               <h1 id="landing-title">Luyện đàn tranh{" "}<span>có chấm từng nốt</span></h1>
-              <p>Nghe mẫu, đọc ký hiệu Hò–Xự–Xang–Xê–Cống và nhận phản hồi nhịp, cao độ ngay lúc gảy.</p>
+              <p>Nghe mẫu rồi gảy trên đàn thật. Xem nhịp và cao độ của từng nốt ngay khi tập.</p>
               <div className="landing-actions">
                 <Link to="/thu-vien" className="button primary">Bắt đầu luyện <ArrowRight size={19} /></Link>
                 <a href="#cach-luyen" className="button secondary">Xem cách luyện <ArrowDown size={17} /></a>
@@ -125,8 +147,8 @@ export function LandingPage() {
             <figure className="landing-hero-visual">
               <img src={heroVisual} alt="Mô hình đàn tranh 3D với nốt nhạc bay trên dây" width={1200} height={900} fetchPriority="high" />
               <figcaption className="landing-notation">
-                <AudioLines size={21} aria-hidden="true" />
-                <div aria-label="Năm ký hiệu dùng trong bài tập">
+                <p><AudioLines size={17} aria-hidden="true" /> Ký hiệu trong bài tập</p>
+                <div>
                   {noteNames.map((note) => <span key={note}>{note}</span>)}
                 </div>
               </figcaption>
@@ -141,8 +163,8 @@ export function LandingPage() {
             <div className="landing-project-track">
               <div className="landing-project">
                 <div className="landing-project-copy">
-                  <h2 id="project-title">DTLPS giúp gì khi tự luyện?</h2>
-                  <p>DTLPS giúp người mới tự tập gảy đơn trên đàn thật. Phản hồi riêng về nhịp và cao độ cho bạn biết nên tập lại với nhịp nhìn hay kiểm tra dây đàn.</p>
+                  <h2 id="project-title">Đọc phản hồi từng nốt</h2>
+                  <p>Điểm nhịp cho biết lúc gảy sớm hay muộn. Điểm cao độ giúp nhận ra khi cần kiểm tra lại dây đàn.</p>
                   <p>Sau mỗi lượt, xem lại ô nhịp cần sửa rồi luyện lại cùng đoạn và tốc độ để theo dõi tiến bộ.</p>
                   <Link className="inline-link" to={`/luyen/${songs[0].id}?doan=cau-1`}>Thử một đoạn <ArrowRight size={16} /></Link>
                 </div>

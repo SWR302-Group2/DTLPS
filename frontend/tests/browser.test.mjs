@@ -137,8 +137,8 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
       && logo.naturalWidth === 192 && getComputedStyle(logo).backgroundColor === "rgba(0, 0, 0, 0)");
   }));
   assert.match(await page.locator(".landing-hero h1").evaluate((title) => getComputedStyle(title).fontFamily), /^"?Inter"?[, ]/);
-  assert.ok(await page.locator(".landing-lesson > img").evaluateAll((images) =>
-    images.length === 3 && images.every((image) => image.clientWidth / image.clientHeight > 2)));
+  assert.ok(await page.locator(".landing-lesson").evaluateAll(([featured, ...lessons]) =>
+    lessons.length === 2 && lessons.every((lesson) => lesson.clientHeight < featured.clientHeight)));
   const navigation = page.getByRole("navigation", { name: "Mục trên trang giới thiệu" });
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), "smooth");
   await page.evaluate(() => {
@@ -167,6 +167,12 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   const activeString = guide.locator('.landing-guide-pluck[data-active="true"]');
   const noteDepths = () => notes.evaluateAll((items) => items.map((note) => new DOMMatrixReadOnly(getComputedStyle(note).transform).m43));
   const facingFront = () => score.evaluate((board) => new DOMMatrixReadOnly(getComputedStyle(board).transform).isIdentity);
+  const waitForScore = (target) => page.waitForFunction((target) => {
+    const position = Number(document.querySelector(".landing-project-demo").style.getPropertyValue("--score-scrub"));
+    return target === 0 ? position === 0 : position >= target;
+  }, target);
+  const walkthrough = page.getByRole("region", { name: "Cách luyện từng đoạn", exact: true });
+  const walkthroughOpacity = () => walkthrough.evaluate((section) => Number(getComputedStyle(section).opacity));
   const [scoreStart, scoreTravel] = await pinnedRange(page.locator(".landing-project"));
   assert.ok(scoreTravel > 0);
   const names = ["Hò", "Xự", "Xang", "Xê", "Cống"];
@@ -175,6 +181,7 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   assert.equal(await strings.count(), 16);
   assert.deepEqual(await strings.evaluateAll((items) => items.flatMap((wire, index) => wire.firstElementChild ? [index] : [])), [5, 6, 7, 8, 9]);
   assert.equal(await facingFront(), false);
+  assert.equal(await walkthroughOpacity(), 0);
   await scrollAt(page, scoreStart + scoreTravel * 0.135);
   const ringing = guide.locator(".landing-guide-string[data-ringing]");
   await ringing.locator('[data-note="Hò"]').waitFor();
@@ -187,11 +194,14 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   await ringing.first().waitFor({ state: "detached" });
   assert.equal(await guide.locator(".landing-guide-flying-note").first().evaluate((note) => getComputedStyle(note).opacity), "0");
   await scrollAt(page, scoreStart + scoreTravel * 0.42);
+  await waitForScore(0.405);
   const lift = await noteDepths();
   assert.ok(lift[0] > lift[1] && lift[1] > lift[2] && lift[2] > 0 && lift[3] === 0 && lift[4] === 0);
   assert.deepEqual(await highlights.evaluateAll((items) => items.map((wire) => Number(getComputedStyle(wire).opacity) > 0)), [true, true, true, false, false]);
   await scrollAt(page, Math.ceil(scoreStart + scoreTravel));
+  await waitForScore(1);
   assert.equal(await facingFront(), true);
+  assert.equal(await walkthroughOpacity(), 0);
   assert.ok((await noteDepths()).every((depth) => depth > 0));
   for (const [index, name] of names.entries()) {
     const button = notes.nth(index).getByRole("button");
@@ -202,11 +212,27 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   await notes.last().getByRole("button").press("Enter");
   assert.equal(await activeString.count(), 0);
   await scrollAt(page, Math.floor(scoreStart));
+  await waitForScore(0);
   assert.deepEqual(await noteDepths(), [0, 0, 0, 0, 0]);
 
-  const walkthrough = page.getByRole("region", { name: "Cách luyện từng đoạn", exact: true });
+  const entry = await walkthrough.evaluate((section) => scrollY + section.getBoundingClientRect().top - innerHeight);
+  await scrollAt(page, entry + 120);
+  await page.waitForFunction(() => {
+    const opacity = Number(getComputedStyle(document.getElementById("cach-luyen-tung-doan")).opacity);
+    return opacity > 0.35 && opacity < 0.65;
+  });
+  await scrollAt(page, entry + 300);
+  await page.waitForFunction(() => getComputedStyle(document.getElementById("cach-luyen-tung-doan")).opacity === "1");
   const preview = walkthrough.getByRole("region", { name: "Minh họa bước luyện" });
   await preview.getByRole("heading", { name: "Gọi dây Hò" }).waitFor();
+  await preview.scrollIntoViewIfNeeded();
+  await preview.locator(".landing-walkthrough-panel[data-revealed]").waitFor();
+  const previewNotes = preview.locator(".landing-demo-note");
+  assert.deepEqual(await previewNotes.allTextContents(), ["Hò", "Hò", "Xự", "Xang"]);
+  assert.deepEqual(await previewNotes.evaluateAll((notes) => notes.map((note) => {
+    const { animationName, animationDelay } = getComputedStyle(note);
+    return [animationName, Math.round(parseFloat(animationDelay) * 1000)];
+  })), [0, 1, 2, 3].map((beat) => ["landing-demo-phrase", Math.round(beat * 60000 / songs[0].bpm)]));
   await walkthrough.getByText("Hiệu chỉnh micro", { exact: true }).click();
   await preview.getByText("Nhịp 1 / 8", { exact: true }).waitFor();
   await walkthrough.getByRole("radio", { name: "Hiệu chỉnh micro" }).press("ArrowDown");
@@ -224,9 +250,11 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   await page.setViewportSize({ width: 320, height: 720 });
   const demoTop = await page.locator(".landing-project-demo").evaluate((demo) => scrollY + demo.getBoundingClientRect().top);
   await scrollAt(page, demoTop - 470);
+  await waitForScore(0);
   assert.deepEqual(await noteDepths(), [0, 0, 0, 0, 0]);
   await checkWidth(page);
   await scrollAt(page, demoTop - 210);
+  await waitForScore(1);
   assert.ok((await noteDepths()).every((depth) => depth > 0));
   await checkWidth(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -234,10 +262,11 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   assert.equal(await page.locator(".landing-hero h1").evaluate((title) => getComputedStyle(title).animationName), "none");
   await scrollAt(page, 0);
   assert.equal(await facingFront(), true);
+  assert.equal(await walkthroughOpacity(), 1);
   assert.ok((await noteDepths()).every((depth) => depth > 0));
   await walkthrough.getByText("Nghe mẫu", { exact: true }).click();
   await preview.getByRole("heading", { name: "Gọi dây Hò" }).waitFor();
-  assert.equal(await preview.locator(".landing-walkthrough-paper").evaluate((paper) => getComputedStyle(paper).animationName), "none");
+  assert.ok(await previewNotes.evaluateAll((notes) => notes.every((note) => getComputedStyle(note).animationName === "none")));
   await checkWidth(page);
   await navigation.getByRole("link", { name: "Câu hỏi" }).click();
   assert.equal(new URL(page.url()).hash, "#cau-hoi");
@@ -258,6 +287,10 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
     return section && header && section.getBoundingClientRect().top >= header.getBoundingClientRect().bottom - 1
       && section.getBoundingClientRect().top < window.innerHeight / 2;
   });
+  assert.ok(await deepLink.locator(".landing-lesson > img").evaluateAll(async (images) => {
+    await Promise.all(images.map((image) => image.decode()));
+    return images.length === 3 && images.every((image) => image.naturalWidth === 960);
+  }));
   await footer.getByRole("link", { name: "Chọn bài tập" }).click();
   await page.locator(".song-card").first().waitFor();
   assert.equal(new URL(page.url()).pathname, "/thu-vien");
@@ -272,6 +305,23 @@ test("scroll moves the camera from the foot to the strings with room for the not
     };
   }
   const canvasFrame = (page) => page.locator(".landing-instrument-stage canvas").evaluate((canvas) => canvas.toDataURL());
+  const instrumentBounds = (page) => page.locator(".landing-instrument-stage canvas").evaluate((canvas) => {
+    const { width, height } = canvas;
+    const gl = canvas.getContext("webgl2");
+    const pixels = new Uint8Array(width * height * 4);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    let left = width, right = -1, bottom = height, top = -1;
+    for (let index = 0; index < width * height; index++) {
+      if (pixels[index * 4 + 3] < 180) continue;
+      const x = index % width;
+      const y = Math.floor(index / width);
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      bottom = Math.min(bottom, y);
+      top = Math.max(top, y);
+    }
+    return { span: right - left + 1, inset: Math.min(left, bottom, width - right - 1, height - top - 1) };
+  });
 
   const normal = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
   t.after(() => normal.close());
@@ -293,10 +343,14 @@ test("scroll moves the camera from the foot to the strings with room for the not
   });
   await scrollAt(page, anchor);
   const initial = await canvasFrame(page);
+  const opening = await instrumentBounds(page);
+  assert.ok(opening.span > 0 && opening.inset > 5, "The opening frames the whole instrument");
   assert.ok(await grid.locator(".landing-pluck-note").evaluateAll((notes) => notes.every((note) => !note.style.transform)));
   await scrollAt(page, anchor + travel - 10);
   await page.waitForFunction(() => [...document.querySelectorAll(".landing-pluck-note")].some((note) => Number(note.style.opacity) > 0.7));
   assert.notEqual(await canvasFrame(page), initial, "Scrolling down moves the camera into the strings");
+  const close = await instrumentBounds(page);
+  assert.ok(close.span > opening.span * 1.2 && close.inset > 5, "The close view enlarges the instrument with room around it");
   assert.ok(await grid.locator(".landing-instrument-stage").evaluate((stage) => {
     const bounds = stage.getBoundingClientRect();
     return [...stage.querySelectorAll(".landing-pluck-note")].filter((note) => Number(note.style.opacity) > 0).every((note) => {
@@ -318,22 +372,24 @@ test("scroll moves the camera from the foot to the strings with room for the not
     return images.map((image) => image.naturalWidth);
   }), [1200, 500]);
   const techniques = page.locator("#cach-choi");
-  const right = techniques.locator(".landing-technique-stage").first();
-  await right.scrollIntoViewIfNeeded();
-  const leftCanvas = techniques.getByRole("img", { name: /3D tay trái/ });
-  const leftResting = await leftCanvas.evaluate((canvas) => canvas.toDataURL());
-  const noteIsFlying = () => [...document.querySelectorAll("#cach-choi .landing-pluck-note")]
+  const stage = techniques.locator(".landing-technique-stage");
+  const leftCue = stage.locator('.landing-technique-cue[data-hand="left"]');
+  assert.equal(await techniques.locator("canvas").count(), 1);
+  await stage.scrollIntoViewIfNeeded();
+  const notesAreFlying = () => [...document.querySelectorAll('#cach-choi [data-action="right"] .landing-pluck-note')]
     .some((note) => Number(note.style.opacity) > 0.65);
-  await Promise.all([
-    page.waitForFunction(noteIsFlying),
-    page.waitForFunction((restingFrame) => document.querySelector("#cach-choi figure:last-child canvas").toDataURL() !== restingFrame, leftResting),
-  ]);
+  await page.waitForFunction(notesAreFlying);
+  const untouched = await leftCue.evaluate((cue) => cue.style.transform);
+  await page.waitForFunction((restingContact) => {
+    const cue = document.querySelector('#cach-choi [data-action="left"] .landing-technique-cue[data-hand="left"]');
+    return cue && cue.style.transform !== restingContact;
+  }, untouched);
   assert.equal(await techniques.getByRole("button").count(), 0);
   await scrollAt(page, anchor);
-  await page.waitForFunction(() => [...document.querySelectorAll("#cach-choi .landing-pluck-note")]
-    .every((note) => note.style.opacity === "0"));
-  await right.scrollIntoViewIfNeeded();
-  await page.waitForFunction(noteIsFlying);
+  await page.waitForFunction(() => !document.querySelector("#cach-choi [data-action]")
+    && [...document.querySelectorAll("#cach-choi .landing-pluck-note")].every((note) => note.style.opacity === "0"));
+  await stage.scrollIntoViewIfNeeded();
+  await page.waitForFunction(notesAreFlying);
 
   const compact = await browser.newContext({ viewport: { width: 320, height: 720 }, reducedMotion: "reduce", isMobile: true });
   t.after(() => compact.close());
@@ -346,10 +402,10 @@ test("scroll moves the camera from the foot to the strings with room for the not
   await scrollAt(still, stillAnchor + 48);
   assert.equal(await canvasFrame(still), staticFrame, "Reduced motion keeps the camera fixed");
   assert.ok(await still.locator(".landing-pluck-note").evaluateAll((notes) => notes.every((note) => !note.style.transform)));
-  const stillTechnique = still.locator(".landing-technique-stage").first();
+  const stillTechnique = still.locator(".landing-technique-stage");
   await stillTechnique.scrollIntoViewIfNeeded();
-  await stillTechnique.locator("canvas").waitFor();
-  assert.equal(await stillTechnique.locator("canvas").evaluate((canvas) => getComputedStyle(canvas).animationName), "none");
+  await still.locator('.landing-technique-stage[data-technique="ready"]').waitFor();
+  assert.equal(await still.locator("#cach-choi [data-action]").count(), 0);
   assert.ok(await stillTechnique.locator(".landing-pluck-note").evaluateAll((notes) => notes.every((note) => !note.style.transform)));
   await checkWidth(still);
 
@@ -364,10 +420,10 @@ test("scroll moves the camera from the foot to the strings with room for the not
   const photo = fallback.locator(".landing-instrument-stage img");
   await photo.waitFor();
   assert.ok(await photo.evaluate(async (el) => { await el.decode(); return el.naturalWidth > 0; }));
-  const fallbackTechnique = fallback.locator(".landing-technique-stage").first();
+  const fallbackTechnique = fallback.locator(".landing-technique-stage");
   await fallbackTechnique.scrollIntoViewIfNeeded();
-  await fallback.locator('.landing-technique-stage[data-technique="fallback"]').first().waitFor();
-  assert.ok(await fallbackTechnique.locator("img").evaluate(async (img) => { await img.decode(); return img.naturalWidth === 960; }));
+  await fallback.locator('.landing-technique-stage[data-technique="fallback"]').waitFor();
+  assert.ok(await fallbackTechnique.locator("img").evaluate(async (img) => { await img.decode(); return img.naturalWidth === 1120; }));
   await checkWidth(fallback);
   assert.deepEqual([...errors, ...stillErrors, ...fallbackErrors], []);
 });
@@ -544,9 +600,11 @@ test("desktop catalog, accent-insensitive search, tempo, sample and instrument p
   await search.fill("goi day");
   assert.equal(await page.locator(".song-card").count(), 1);
   await search.fill("không có bài này");
-  await page.getByText("Chưa tìm thấy bài tập phù hợp.").waitFor();
+  await page.getByText("Chưa tìm thấy bài tập cho “không có bài này”.").waitFor();
   await page.getByRole("button", { name: "Xóa tìm kiếm" }).click();
-  await page.getByRole("link", { name: "Mở bài Gọi dây Hò" }).click();
+  await page.getByRole("link", { name: "Mở bài Gọi dây Hò" }).press("Enter");
+  await page.waitForFunction(() => document.activeElement?.id === "main-content");
+  assert.equal(await page.title(), "Bài luyện | Luyện đàn tranh");
   await page.getByLabel("Đoạn tập").selectOption("cau-1");
   await page.getByLabel("Tốc độ").selectOption("75");
   assert.equal(await page.locator(".measure").count(), 4);
