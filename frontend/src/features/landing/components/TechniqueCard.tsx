@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { RotateCcw } from "lucide-react";
 import { noteNames } from "@/features/songs/notation";
 import rightRender from "../assets/3d/technique-right.webp";
 import leftRender from "../assets/3d/technique-left.webp";
@@ -7,12 +6,12 @@ import type { TechniqueSide } from "../instrument/technique";
 
 const techniques = {
   right: {
-    image: rightRender, title: "Tay phải", action: "Gảy mẫu",
+    image: rightRender, title: "Tay phải",
     description: "Gảy dây phía bên phải ngựa đàn. Mỗi lần chạm dây, một nốt bật lên.",
     label: "Minh họa 3D tay phải gảy qua năm dây đàn tranh",
   },
   left: {
-    image: leftRender, title: "Tay trái", action: "Xem nhấn dây",
+    image: leftRender, title: "Tay trái",
     description: "Nhấn dây phía bên trái ngựa đàn để uốn cao độ, rung nhẹ để làm tiếng ngân.",
     label: "Minh họa 3D tay trái nhấn và rung trên dây đàn tranh",
   },
@@ -20,9 +19,8 @@ const techniques = {
 
 export function TechniqueCard({ side }: { side: TechniqueSide }) {
   const stageRef = useRef<HTMLDivElement>(null);
-  const replay = useRef<() => void>(() => {});
   const [state, setState] = useState<"waiting" | "ready" | "fallback">("waiting");
-  const { image, title, action, description, label } = techniques[side];
+  const { image, title, description, label } = techniques[side];
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -33,6 +31,7 @@ export function TechniqueCard({ side }: { side: TechniqueSide }) {
     }
     const notes = Array.from(stage.querySelectorAll<HTMLElement>(".landing-pluck-note"));
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const playRatio = 0.56;
     let view: Awaited<ReturnType<typeof import("../instrument/technique").createTechniqueScene>>;
     let active = true;
     let started = false;
@@ -50,18 +49,23 @@ export function TechniqueCard({ side }: { side: TechniqueSide }) {
     }
 
     function play() {
-      if (!view || motion.matches) return;
+      if (!view || !visible || played || motion.matches) return;
       played = true;
       start = performance.now();
-      if (!frame) frame = requestAnimationFrame(draw);
+      frame = requestAnimationFrame(draw);
     }
-    replay.current = play;
 
-    function still() {
+    function reset() {
       cancelAnimationFrame(frame);
       frame = 0;
       start = null;
+      played = false;
       view?.draw(-1);
+    }
+
+    function syncMotion() {
+      if (motion.matches) reset();
+      else play();
     }
 
     function fallback() {
@@ -76,13 +80,13 @@ export function TechniqueCard({ side }: { side: TechniqueSide }) {
     const resize = new ResizeObserver(() => view?.resize(elapsed(performance.now())));
     resize.observe(stage);
     const observer = new IntersectionObserver(async ([entry]) => {
-      visible = entry.intersectionRatio >= 0.38;
-      if (!visible) {
-        if (!entry.isIntersecting && start !== null) still();
+      visible = entry.intersectionRatio >= playRatio;
+      if (entry.intersectionRatio === 0) {
+        reset();
         return;
       }
       if (started) {
-        if (!played) play();
+        play();
         return;
       }
       started = true;
@@ -101,42 +105,36 @@ export function TechniqueCard({ side }: { side: TechniqueSide }) {
         view = next;
         view.resize(-1);
         setState("ready");
-        if (visible) play();
+        play();
       } catch {
         if (active && !failed) fallback();
       }
-    }, { threshold: [0, 0.38] });
+    }, { threshold: [0, playRatio] });
     observer.observe(stage);
     canvas.addEventListener("webglcontextlost", fallback);
-    motion.addEventListener("change", still);
+    motion.addEventListener("change", syncMotion);
     return () => {
       active = false;
       cancelAnimationFrame(frame);
       observer.disconnect();
       resize.disconnect();
       canvas.removeEventListener("webglcontextlost", fallback);
-      motion.removeEventListener("change", still);
+      motion.removeEventListener("change", syncMotion);
       view?.dispose();
-      replay.current = () => {};
     };
   }, [side]);
 
   return (
     <figure>
       <div className="landing-technique-stage" ref={stageRef} data-technique={state}>
-        <img src={image} alt={label} width={960} height={480} loading="lazy" decoding="async" aria-hidden={state === "ready"} />
+        {state === "fallback" && <img src={image} alt={label} width={960} height={480} decoding="async" />}
         <canvas role="img" aria-label={label} aria-hidden={state !== "ready"} />
         {side === "right" && <div className="landing-pluck-notes" aria-hidden="true">
           {noteNames.map((note) => <span className="landing-pluck-note" key={note}>♪ {note}</span>)}
         </div>}
       </div>
       <figcaption>
-        <div className="landing-technique-caption">
-          <strong>{title}</strong>
-          <button type="button" className="landing-technique-play" onClick={() => replay.current()} hidden={state !== "ready"}>
-            <RotateCcw size={15} aria-hidden="true" /> {action}
-          </button>
-        </div>
+        <strong>{title}</strong>
         <p>{description}</p>
       </figcaption>
     </figure>
