@@ -295,6 +295,11 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   await page.getByText("Cổ tranh dùng được không?", { exact: true }).click();
   await page.getByText(/Cổ tranh có cấu hình dây tham chiếu/).waitFor();
   const footer = page.getByRole("contentinfo");
+  await footer.getByRole("heading", { name: "Bắt đầu bằng một câu đàn" }).waitFor();
+  assert.ok(await footer.locator(".landing-footer-art").evaluate(async (image) => {
+    await image.decode();
+    return image.naturalWidth === 766;
+  }));
   await footer.getByRole("link", { name: "Cách chơi", exact: true }).click();
   assert.equal(new URL(page.url()).hash, "#cach-choi");
   await footer.getByRole("link", { name: "Về đầu trang" }).press("Enter");

@@ -8,6 +8,7 @@ import rhythmVisual from "../assets/3d/lesson-rhythm.webp";
 import bridgesVisual from "../assets/3d/lesson-bridges.webp";
 import repeatVisual from "../assets/3d/lesson-repeat.webp";
 import setupVisual from "../assets/3d/microphone-setup.webp";
+import footerVisual from "../assets/3d/footer-instrument.webp";
 import { GlobeSection } from "../atlas/GlobeSection";
 import { InstrumentSection } from "../components/InstrumentSection";
 import { PracticeWalkthrough } from "../components/PracticeWalkthrough";
@@ -135,14 +136,14 @@ export function LandingPage() {
     })
       .from(landing.querySelectorAll(".landing-hero-copy > *"), { stagger: 0.1 }, 0)
       .from(landing.querySelector(".landing-hero-visual"), {}, 0) : null;
-    let historyEntrance: gsap.core.Tween | undefined;
+    const sectionEntrances: gsap.core.Tween[] = [];
     const syncMotion = () => {
       scoreTarget = undefined;
       revealTarget = undefined;
       scrolled = undefined;
       if (!motion.matches) {
         entrance?.progress(1);
-        historyEntrance?.progress(1);
+        sectionEntrances.forEach((tween) => tween.progress(1));
         gsap.killTweensOf(window, "scrollTo");
       }
       update();
@@ -151,11 +152,11 @@ export function LandingPage() {
       entries.filter(({ isIntersecting }) => isIntersecting).forEach(({ target }) => {
         target.setAttribute("data-revealed", "");
         observer.unobserve(target);
-        const history = target.querySelector(".landing-history-layout");
-        if (history && motion.matches) {
-          historyEntrance = gsap.from(history, {
+        const visual = target.querySelector(".landing-history-layout, .landing-footer-art");
+        if (visual && motion.matches) {
+          sectionEntrances.push(gsap.from(visual, {
             opacity: 0, y: 12, duration: 0.55, ease: "power4.out", clearProps: "opacity,transform",
-          });
+          }));
         }
       });
     }, { threshold: 0.16 }) : null;
@@ -197,7 +198,7 @@ export function LandingPage() {
       resize?.disconnect();
       refresh.cancel();
       entrance?.kill();
-      historyEntrance?.kill();
+      sectionEntrances.forEach((tween) => tween.kill());
       if (headerElement) gsap.killTweensOf(headerElement);
       disposeControls();
       guide?.dispose();
@@ -318,8 +319,16 @@ export function LandingPage() {
         </section>
       </main>
 
-      <footer className="landing-footer">
+      <footer className="landing-footer" id="cuoi-trang">
         <div className="landing-wrap">
+          <div className="landing-footer-invitation" data-reveal>
+            <div className="landing-footer-copy">
+              <h2>Bắt đầu bằng một câu đàn</h2>
+              <p>Chọn một bài ngắn, nghe mẫu rồi gảy theo từng phách.</p>
+              <Link to="/thu-vien" className="button primary">Chọn bài tập <ArrowRight size={18} aria-hidden="true" /></Link>
+            </div>
+            <img className="landing-footer-art" src={footerVisual} alt="" width={766} height={355} loading="lazy" decoding="async" />
+          </div>
           <div className="landing-footer-inner">
             <div className="landing-footer-brand">
               <img className="brand-icon" src={logoUrl} alt="" width={192} height={140} />
@@ -342,10 +351,9 @@ export function LandingPage() {
                 <li><Link to="/tien-do">Tiến độ luyện tập</Link></li>
               </ul>
             </nav>
-          </div>
-          <div className="landing-footer-bottom">
-            <Link to="/thu-vien" className="button primary">Chọn bài tập <ArrowRight size={18} aria-hidden="true" /></Link>
-            <a className="landing-footer-top" href="#dau-trang">Về đầu trang <ArrowUp size={17} aria-hidden="true" /></a>
+            <a className="landing-footer-top" href="#dau-trang">
+              Về đầu trang <span><ArrowUp size={17} aria-hidden="true" /></span>
+            </a>
           </div>
         </div>
       </footer>
