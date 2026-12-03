@@ -113,7 +113,7 @@ backend/
 | --- | --- |
 | `DTLPS.API` | Controller, xác thực HTTP, DTO request/response và đăng ký dependency. Gọi Service để mở lượt tập, lưu kết quả và xem tiến độ. Bản thu phí thêm endpoint đăng ký và webhook. |
 | `DTLPS.Service` | Quy tắc nghiệp vụ về quyền tập, kiểm kết quả theo phiên bản bài, đoạn và tempo, lưu theo mã lượt và tính tiến độ. Bản thu phí thêm quy tắc dùng thử, hết hạn và cập nhật quyền. |
-| `DTLPS.Repository` | Đọc và ghi dữ liệu, truy vấn lịch sử theo tài khoản, thực thi giao dịch và ràng buộc mã lượt duy nhất. Hệ quản trị cơ sở dữ liệu để nhóm chốt. |
+| `DTLPS.Repository` | Đọc và ghi dữ liệu, truy vấn lịch sử theo tài khoản, thực thi giao dịch và ràng buộc mã lượt duy nhất. Hệ quản trị cơ sở dữ liệu là PostgreSQL. |
 | `DTLPS.Test` | Project xUnit riêng trong solution. Kiểm thử quy tắc Service và tích hợp API, Repository cho các luồng cần kiểm tra quyền hoặc tính toàn vẹn dữ liệu. |
 
 Controller gọi Service. Service dùng Repository để truy cập dữ liệu. `DTLPS.Test` tham chiếu các project cần kiểm thử.
