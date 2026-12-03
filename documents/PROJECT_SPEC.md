@@ -219,3 +219,4 @@ Ma trận đề xuất gồm **Android Chrome**, **iPhone Safari** và **laptop 
 - Chốt mốc mở cổ tranh dựa trên thiết bị và kết quả kiểm thử. Chốt ngưỡng chấm sau khi thử hai đoạn đầu với người mới.
 - Chốt giá tháng, cổng thanh toán và thời điểm chuyển từ thử nghiệm nhóm sang thu phí.
 - Chốt quyền và phương thức thu dữ liệu nghiên cứu, tập giữ riêng và cách đánh giá khi nhóm cân nhắc đưa mô hình vào web.
+
