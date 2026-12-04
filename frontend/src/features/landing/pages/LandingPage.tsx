@@ -257,7 +257,7 @@ export function LandingPage() {
           <div className="landing-wrap landing-hero-inner">
             <div className="landing-hero-copy">
               <h1 id="landing-title">Luyện đàn tranh{" "}<span>có chấm từng nốt</span></h1>
-              <p>Nghe mẫu rồi gảy trên đàn thật. Xem nốt nào lệch nhịp hoặc sai cao độ.</p>
+              <p>Nghe mẫu rồi gảy trên đàn thật. Xem phản hồi về nhịp và cao độ.</p>
               <div className="landing-actions">
                 <Link to="/thu-vien" className="button primary">Chọn bài tập <ArrowRight size={19} /></Link>
                 <a href="#cach-luyen" className="button secondary">Xem cách luyện <ArrowDown size={17} /></a>
