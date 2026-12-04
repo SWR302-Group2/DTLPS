@@ -144,7 +144,14 @@ test("shows the loading screen during app startup and pending navigation", { tim
   const initial = page.locator("#initial-loading");
   await initial.waitFor();
   assert.deepEqual(await initial.boundingBox(), { x: 0, y: 0, width: 390, height: 844 });
-  assert.equal(await initial.evaluate((screen) => getComputedStyle(screen, "::after").animationName), "none");
+  const strings = initial.locator(".page-loading-strings");
+  assert.equal(await strings.evaluate((indicator) => getComputedStyle(indicator, "::after").animationName), "none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  assert.ok(await strings.evaluate((indicator) => {
+    const { animationName, animationDuration, animationIterationCount } = getComputedStyle(indicator, "::after");
+    return animationName !== "none" && parseFloat(animationDuration) * Number(animationIterationCount) <= 5;
+  }));
+  await page.emulateMedia({ reducedMotion: "reduce" });
 
   entry.resolve();
   await initial.waitFor({ state: "detached" });

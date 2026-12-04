@@ -7,23 +7,31 @@
     <title>Luyện đàn tranh và cổ tranh</title>
     <style>
       .page-loading {
-        position: fixed; inset: 0; z-index: 100;
-        display: flex; flex-direction: column; align-items: center; justify-content: center;
-        gap: 16px; padding: 24px; text-align: center;
-        color: #f7f3e5; background: radial-gradient(ellipse at center, #24392b, #142019 72%);
-        font: 650 1rem/1.5 Inter, "Segoe UI", sans-serif;
+        position: fixed; inset: 0; z-index: 100; isolation: isolate;
+        display: grid; align-content: safe center; justify-items: center;
+        padding: clamp(20px, 5vw, 48px); overflow: auto; overscroll-behavior: contain; text-align: center;
+        color: #f7f3e5; background: radial-gradient(ellipse at 50% 44%, #294336, #142019 72%);
+        font: 600 clamp(1.125rem, 1rem + .6vw, 1.5rem)/1.4 Inter, "Segoe UI", sans-serif;
       }
-      .page-loading:has(img)::after {
-        content: ""; width: 96px; height: 11px;
-        background: linear-gradient(90deg, #e4c0864d, #e4c086, #e4c0864d) center / 200% 100%;
+      .page-loading:has(.page-loading-content)::before {
+        content: ""; position: absolute; inset: 0; z-index: -1;
+        background: repeating-linear-gradient(153deg, #e4c08626 0 1px, transparent 1px 28px);
+        mask-image: radial-gradient(ellipse at center, transparent 22%, #000 88%);
+      }
+      .page-loading-content { display: grid; justify-items: center; gap: clamp(12px, 2.6vw, 20px); }
+      .page-loading-content img { width: clamp(104px, 19vw, 144px); height: auto; }
+      .page-loading-strings {
+        position: relative; overflow: hidden; width: clamp(132px, 22vw, 196px); height: 16px;
+        background: linear-gradient(90deg, #e4c0861f, #e4c08699 50%, #e4c0861f);
         mask-image: repeating-linear-gradient(#000 0 1px, transparent 1px 5px);
       }
       @media (prefers-reduced-motion: no-preference) {
-        .page-loading:has(img)::after { animation: page-loading-strings 1.25s ease-in-out infinite alternate; }
-      }
-      @keyframes page-loading-strings {
-        from { background-position: left; }
-        to { background-position: right; }
+        .page-loading-strings::after {
+          content: ""; position: absolute; inset: 0 auto 0 0; width: 50%;
+          background: linear-gradient(90deg, transparent, #ffe5b0, transparent);
+          transform: translateX(-100%); animation: page-loading-sweep 1.6s linear 3;
+        }
+        @keyframes page-loading-sweep { to { transform: translateX(200%); } }
       }
       @media (scripting: none) { #initial-loading { display: none; } }
     </style>
@@ -38,8 +46,11 @@
   <body>
     <div id="root">
       <div id="initial-loading" class="page-loading" role="status">
-        <img src="%BASE_URL%bridges-logo.png" width="96" height="70" alt="" />
-        <span>Đang tải trang…</span>
+        <div class="page-loading-content">
+          <img src="%BASE_URL%bridges-logo.png" width="192" height="140" alt="" />
+          <span>Đang tải trang…</span>
+          <span class="page-loading-strings" aria-hidden="true"></span>
+        </div>
       </div>
     </div>
     <noscript><div class="page-loading">Bật JavaScript rồi tải lại trang.</div></noscript>
