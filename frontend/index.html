@@ -5,9 +5,44 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <title>Luyện đàn tranh và cổ tranh</title>
+    <style>
+      .page-loading {
+        position: fixed; inset: 0; z-index: 100;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 16px; padding: 24px; text-align: center;
+        color: #f7f3e5; background: radial-gradient(ellipse at center, #24392b, #142019 72%);
+        font: 650 1rem/1.5 Inter, "Segoe UI", sans-serif;
+      }
+      .page-loading:has(img)::after {
+        content: ""; width: 96px; height: 11px;
+        background: linear-gradient(90deg, #e4c0864d, #e4c086, #e4c0864d) center / 200% 100%;
+        mask-image: repeating-linear-gradient(#000 0 1px, transparent 1px 5px);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .page-loading:has(img)::after { animation: page-loading-strings 1.25s ease-in-out infinite alternate; }
+      }
+      @keyframes page-loading-strings {
+        from { background-position: left; }
+        to { background-position: right; }
+      }
+      @media (scripting: none) { #initial-loading { display: none; } }
+    </style>
+    <script>
+      window.addEventListener("error", ({ target }) => {
+        if (target instanceof HTMLScriptElement && target.type === "module") {
+          document.getElementById("initial-loading")?.replaceChildren("Không tải được trang. Hãy tải lại.");
+        }
+      }, true);
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="initial-loading" class="page-loading" role="status">
+        <img src="%BASE_URL%bridges-logo.png" width="96" height="70" alt="" />
+        <span>Đang tải trang…</span>
+      </div>
+    </div>
+    <noscript><div class="page-loading">Bật JavaScript rồi tải lại trang.</div></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

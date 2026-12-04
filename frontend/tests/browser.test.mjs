@@ -128,6 +128,44 @@ function installSyntheticMic() {
   };
 }
 
+test("shows the loading screen during app startup and pending navigation", { timeout: 20000 }, async (t) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  t.after(() => context.close());
+  const entry = Promise.withResolvers();
+  const landing = Promise.withResolvers();
+  await context.route(/\/assets\/(index|LandingPage)-[^/]+\.js$/, async (route) => {
+    await (route.request().url().includes("/index-") ? entry : landing).promise;
+    await route.continue();
+  });
+
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  await page.goto(base, { waitUntil: "commit" });
+  const initial = page.locator("#initial-loading");
+  await initial.waitFor();
+  assert.deepEqual(await initial.boundingBox(), { x: 0, y: 0, width: 390, height: 844 });
+  assert.equal(await initial.evaluate((screen) => getComputedStyle(screen, "::after").animationName), "none");
+
+  entry.resolve();
+  await initial.waitFor({ state: "detached" });
+  const loading = (tab) => tab.getByRole("status").filter({ hasText: "Đang tải trang…" });
+  await loading(page).waitFor();
+
+  const { page: library } = await newPage(context, "/thu-vien");
+  await library.getByRole("link", { name: "Về trang giới thiệu" }).click();
+  await loading(library).waitFor();
+  assert.equal(await library.locator("main").evaluate((main) => {
+    main.focus();
+    return document.activeElement === main;
+  }), false);
+
+  landing.resolve();
+  for (const tab of [page, library]) {
+    await tab.getByRole("heading", { name: "Luyện đàn tranh có chấm từng nốt" }).waitFor();
+    await loading(tab).waitFor({ state: "detached" });
+  }
+});
+
 test("landing anchors scroll smoothly, respect reduced motion and open the library", { timeout: 20000 }, async (t) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
   t.after(() => context.close());
