@@ -173,6 +173,40 @@ test("shows the loading screen during app startup and pending navigation", { tim
   }
 });
 
+test("landing note preview and chapter navigation work on a narrow screen", { timeout: 18000 }, async (t) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 700 }, reducedMotion: "reduce" });
+  t.after(() => context.close());
+  await context.route(/\/assets\/atlas-data-[^/]+\.json$/, (route) => route.abort());
+  await context.addInitScript(() => {
+    const start = OscillatorNode.prototype.start;
+    window.previewFrequencies = [];
+    OscillatorNode.prototype.start = function (...args) {
+      window.previewFrequencies.push(this.frequency.value);
+      return start.apply(this, args);
+    };
+  });
+  const { page } = await newPage(context);
+  const notes = page.getByRole("group", { name: "Nghe nốt mẫu" });
+  await notes.waitFor();
+  assert.equal(await notes.getByRole("button").count(), 5);
+  await notes.getByRole("button", { name: "Nghe nốt Hò" }).press("Enter");
+  await page.waitForFunction(() => window.previewFrequencies.some((hz) => Math.abs(hz - 261.626) < 0.01));
+
+  const navigation = page.getByRole("navigation", { name: "Mục trên trang giới thiệu" });
+  await page.evaluate(() => document.fonts.ready);
+  assert.ok(await navigation.evaluate((menu) => menu.scrollWidth <= menu.clientWidth));
+  await page.addStyleTag({ content: "html { font-size: 200%; }" });
+  await checkWidth(page);
+  await navigation.getByRole("link", { name: "Việt Nam" }).press("Enter");
+  await page.getByRole("status").filter({ hasText: "Chưa mở được bản đồ. Tải lại trang để thử lại." }).waitFor();
+  await navigation.getByRole("link", { name: "Câu hỏi" }).press("Enter");
+  await page.waitForFunction(() => {
+    const faq = document.getElementById("cau-hoi");
+    return document.activeElement === faq && faq.getBoundingClientRect().top >= document.querySelector(".landing-header").offsetHeight;
+  });
+  await checkWidth(page);
+});
+
 test("landing anchors scroll smoothly, respect reduced motion and open the library", { timeout: 20000 }, async (t) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
   t.after(() => context.close());
@@ -189,7 +223,7 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
     return images.length === 2 && images.every((logo) => logo.src.endsWith("/bridges-logo.png")
       && logo.naturalWidth === 192 && getComputedStyle(logo).backgroundColor === "rgba(0, 0, 0, 0)");
   }));
-  assert.match(await page.locator(".landing-hero h1").evaluate((title) => getComputedStyle(title).fontFamily), /^"?Inter"?[, ]/);
+  assert.match(await page.locator(".landing-hero h1").evaluate((title) => getComputedStyle(title).fontFamily), /^"?Playfair Display"?[, ]/);
   assert.ok(await page.locator(".landing-lesson").evaluateAll(([featured, ...lessons]) =>
     lessons.length === 2 && lessons.every((lesson) => lesson.clientHeight < featured.clientHeight)));
   const navigation = page.getByRole("navigation", { name: "Mục trên trang giới thiệu" });

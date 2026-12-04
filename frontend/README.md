@@ -7,7 +7,7 @@ pnpm --dir frontend install --frozen-lockfile
 pnpm --dir frontend dev
 ```
 
-Trang giới thiệu ở `/`. Bấm **Vào luyện** để mở thư viện tại `/thu-vien`.
+Trang giới thiệu ở `/`. Bấm **Chọn bài tập** để mở thư viện tại `/thu-vien`.
 
 Mục **Việt Nam** có địa cầu xoay và zoom theo cuộn cùng chế độ xem riêng Hoàng Sa, Trường Sa và Phú Quốc. Chế độ giảm chuyển động mở bản đồ khu vực trực tiếp.
 

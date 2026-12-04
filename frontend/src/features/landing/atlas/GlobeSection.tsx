@@ -217,7 +217,7 @@ export function GlobeSection() {
               <canvas ref={surface} role="img" aria-label={scene === "map"
                 ? `Bản đồ ${shown.name}. ${shown.places.map((place) => place.name).join(", ")}.`
                 : `Quả địa cầu theo cánh hạc đến ${followedContinent}. Năm cánh hạc từ Việt Nam bay đến ${continentNames}.`} />
-              {status !== "ready" && <p className="atlas-loading" role="status">{status === "error" ? "Chưa mở được bản đồ." : "Đang mở bản đồ…"}</p>}
+              {status !== "ready" && <p className="atlas-loading" role="status">{status === "error" ? "Chưa mở được bản đồ. Tải lại trang để thử lại." : "Đang mở bản đồ…"}</p>}
             </div>
             <div className="atlas-locations" role="group" aria-label="Chọn vị trí trên bản đồ" hidden={scene !== "map" || status !== "ready"}>
               {locations.map((key) => <button key={key} type="button" aria-pressed={location === key}

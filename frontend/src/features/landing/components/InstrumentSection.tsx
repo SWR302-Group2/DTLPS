@@ -156,7 +156,7 @@ export function InstrumentSection() {
               <div className="landing-pluck-notes" aria-hidden="true">
                 {noteNames.map((note) => <span className="landing-pluck-note" key={note}>♪ {note}</span>)}
               </div>
-              {view === "fallback" && <img src={instrumentRender} width={1200} height={900} decoding="async" alt="Bản dựng 3D đàn tranh 16 dây" />}
+              {view !== "ready" && <img src={instrumentRender} width={1200} height={900} loading="lazy" decoding="async" alt="Bản dựng 3D đàn tranh 16 dây" />}
             </figure>
           </div>
         </div>

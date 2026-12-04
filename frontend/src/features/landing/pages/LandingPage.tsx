@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, AudioLines, ChevronDown } from "lucide-react";
+import { useSample } from "@/features/practice/hooks/useSample";
 import { songs } from "@/features/songs/catalog";
-import { noteNames } from "@/features/songs/notation";
 import heroVisual from "../assets/3d/instrument-hero.webp";
 import rhythmVisual from "../assets/3d/lesson-rhythm.webp";
 import bridgesVisual from "../assets/3d/lesson-bridges.webp";
@@ -14,6 +14,7 @@ import { InstrumentSection } from "../components/InstrumentSection";
 import { PracticeWalkthrough } from "../components/PracticeWalkthrough";
 import { ScoreDemo } from "../components/ScoreDemo";
 import { mountScoreGuide } from "../instrument/score-guide";
+import { referenceStrings } from "../instrument/strings";
 import { bindLandingControls, gsap, paintOnTick, ScrollTrigger, scrollLandingTo } from "../motion";
 import "../landing.css";
 
@@ -36,6 +37,27 @@ const questions = [
   { title: "Âm thanh và tiến độ được lưu ở đâu?", text: "Trình duyệt xử lý âm thanh khi kiểm tra micro và chấm nốt. Kết quả lượt tập được lưu tại trình duyệt trên thiết bị đang dùng." },
 ];
 
+function HeroNoteSamples() {
+  const [note, setNote] = useState("");
+  const { elapsed, error, play } = useSample();
+
+  return (
+    <figcaption className="landing-notation">
+      <p id="hero-sample-label"><AudioLines size={18} aria-hidden="true" /> Nghe nốt mẫu</p>
+      <div className="landing-hero-notes" role="group" aria-labelledby="hero-sample-label">
+        {referenceStrings.map(({ name, hz }) => (
+          <button key={name} type="button" aria-label={`Nghe nốt ${name}`}
+            data-playing={elapsed !== null && note === name ? "true" : undefined}
+            onClick={() => { setNote(name); void play([{ start: 0, duration: 0.35, hz }], 0.35); }}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <span className="landing-note-error" role="status">{error}</span>
+    </figcaption>
+  );
+}
+
 export function LandingPage() {
   const root = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLElement>(null);
@@ -45,6 +67,11 @@ export function LandingPage() {
   useEffect(() => {
     const landing = root.current;
     if (!landing) return;
+    const headerElement = header.current;
+    const syncHeaderHeight = () => {
+      if (headerElement) landing.style.setProperty("--landing-header-height", `${headerElement.offsetHeight}px`);
+    };
+    syncHeaderHeight();
     const anchorTop = (target: HTMLElement) => Math.max(0,
       window.scrollY + target.getBoundingClientRect().top - (parseFloat(getComputedStyle(target).scrollMarginTop) || 0));
     const anchor = document.getElementById(window.location.hash.slice(1));
@@ -57,13 +84,9 @@ export function LandingPage() {
     const walkthrough = landing.querySelector<HTMLElement>("#cach-luyen-tung-doan");
     const guide = score && mountScoreGuide(score);
     const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
-    const wide = window.matchMedia("(min-width: 781px)");
     const disposeControls = bindLandingControls(landing, motion);
-    const heroImage = landing.querySelector(".landing-hero-visual > img");
     const progressBar = landing.querySelector(".landing-scroll-progress");
-    const setHeroShift = heroImage && gsap.quickSetter(heroImage, "y", "px");
     const setScrollProgress = progressBar && gsap.quickSetter(progressBar, "scaleX");
-    const headerElement = header.current;
     let scrolled: boolean | undefined;
     const scoreMotion = { progress: 0 };
     const revealMotion = { opacity: 1 };
@@ -100,7 +123,6 @@ export function LandingPage() {
       const position = window.scrollY;
       const distance = document.documentElement.scrollHeight - height;
       setScrollProgress?.(distance > 0 ? gsap.utils.clamp(0, 1, position / distance) : 0);
-      setHeroShift?.(motion.matches && wide.matches ? gsap.utils.clamp(0, 54, position * 0.1) : 0);
       if (headerElement && scrolled !== (position > 16)) {
         gsap.to(headerElement, {
           "--header-scroll": Number(position > 16),
@@ -126,7 +148,7 @@ export function LandingPage() {
         }
         paintScore();
       }
-      const line = (header.current?.offsetHeight ?? 0) + 72;
+      const line = (headerElement?.offsetHeight ?? 0) + 72;
       const chapter = distance > 0 && position >= distance - 2
         ? chapters[0] : chapters.find((item) => item.getBoundingClientRect().top <= line);
       setActiveSection(chapter?.id ?? "");
@@ -168,8 +190,12 @@ export function LandingPage() {
       onRefresh: update,
     });
     const refresh = paintOnTick(() => ScrollTrigger.refresh());
-    const resize = "ResizeObserver" in window ? new ResizeObserver(refresh.request) : null;
+    const resize = "ResizeObserver" in window ? new ResizeObserver(() => {
+      syncHeaderHeight();
+      refresh.request();
+    }) : null;
     resize?.observe(landing);
+    if (headerElement) resize?.observe(headerElement);
     const followAnchor = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href^='#']") : null;
@@ -222,7 +248,7 @@ export function LandingPage() {
           <nav className="landing-nav" aria-label="Mục trên trang giới thiệu">
             {sections.map(({ id, label }) => <a href={`#${id}`} key={id} aria-current={activeSection === id ? "location" : undefined}>{label}</a>)}
           </nav>
-          <Link className="button primary landing-header-action" to="/thu-vien">Vào luyện <ArrowUpRight size={16} /></Link>
+          <Link className="button secondary landing-header-action" to="/thu-vien">Chọn bài tập <ArrowUpRight size={16} /></Link>
         </div>
       </header>
 
@@ -231,20 +257,15 @@ export function LandingPage() {
           <div className="landing-wrap landing-hero-inner">
             <div className="landing-hero-copy">
               <h1 id="landing-title">Luyện đàn tranh{" "}<span>có chấm từng nốt</span></h1>
-              <p>Nghe mẫu rồi gảy trên đàn thật. Xem nhịp và cao độ của từng nốt ngay khi tập.</p>
+              <p>Nghe mẫu rồi gảy trên đàn thật. Xem nốt nào lệch nhịp hoặc sai cao độ.</p>
               <div className="landing-actions">
-                <Link to="/thu-vien" className="button primary">Bắt đầu luyện <ArrowRight size={19} /></Link>
+                <Link to="/thu-vien" className="button primary">Chọn bài tập <ArrowRight size={19} /></Link>
                 <a href="#cach-luyen" className="button secondary">Xem cách luyện <ArrowDown size={17} /></a>
               </div>
             </div>
             <figure className="landing-hero-visual">
               <img src={heroVisual} alt="Mô hình đàn tranh 3D với nốt nhạc bay trên dây" width={1200} height={900} fetchPriority="high" />
-              <figcaption className="landing-notation">
-                <p><AudioLines size={17} aria-hidden="true" /> Ký hiệu trong bài tập</p>
-                <div>
-                  {noteNames.map((note) => <span key={note}>{note}</span>)}
-                </div>
-              </figcaption>
+              <HeroNoteSamples />
             </figure>
           </div>
         </section>

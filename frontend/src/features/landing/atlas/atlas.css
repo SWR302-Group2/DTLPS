@@ -1,5 +1,5 @@
 .atlas-chapter {
-  --atlas-top: 75px;
+  --atlas-top: var(--landing-header-height);
   min-height: calc(100dvh + 150svh);
   color: var(--landing-ink);
   background:
@@ -31,7 +31,7 @@
   gap: clamp(18px, 3vw, 46px);
 }
 .atlas-copy h2 {
-  font: 750 clamp(2.2rem, 4vw, 4.3rem)/1.08 var(--landing-type);
+  font: 600 clamp(2.2rem, 4vw, 4.3rem)/1.08 var(--landing-display);
   letter-spacing: -.042em;
   text-wrap: balance;
 }
@@ -74,7 +74,7 @@
 .atlas-locations button:hover { border-color: #ead3a1; background: #364d3b; }
 .atlas-locations button[aria-pressed="true"] { color: #222218; border-color: var(--landing-accent); background: var(--landing-accent); }
 @media (max-width: 780px) {
-  .atlas-chapter { --atlas-top: 100px; min-height: calc(100dvh + 120svh); }
+  .atlas-chapter { min-height: calc(100dvh + 120svh); }
   .atlas-sticky { padding-block: 14px; }
   .atlas-sticky::before { background: linear-gradient(180deg, #121a15e6, #121a1566 18%, transparent 40%); }
   .atlas-layout { grid-template-columns: minmax(0, 1fr); gap: 11px; }
