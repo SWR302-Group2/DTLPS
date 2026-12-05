@@ -204,9 +204,9 @@ export function GlobeSection() {
       <div className="atlas-sticky" ref={stage}>
         <div className="landing-wrap atlas-layout">
           <div className="atlas-copy">
-            <h2 id="atlas-title">Từ Việt Nam <span>vươn ra năm châu</span></h2>
+            <h2 id="atlas-title">Việt Nam <span>và năm châu</span></h2>
             <p>{scene === "map"
-              ? <>Chọn địa danh để xem cận cảnh.<span className="atlas-motion-hint"> Cuộn để theo cánh hạc.</span></>
+              ? <>Chọn một địa danh để phóng to bản đồ.<span className="atlas-motion-hint"> Cuộn xuống để theo dõi đường bay của cánh hạc.</span></>
               : <>{scene === "world" ? "Cánh hạc đã đến " : "Đang theo cánh hạc đến "}<strong>{followedContinent}</strong>.</>}</p>
             <button className="button primary atlas-jump" type="button" onClick={jump}>
               {scene === "world" ? <>Về Việt Nam <ArrowUp size={18} /></> : <>Xem năm châu <ArrowDown size={18} /></>}
@@ -217,7 +217,7 @@ export function GlobeSection() {
               <canvas ref={surface} role="img" aria-label={scene === "map"
                 ? `Bản đồ ${shown.name}. ${shown.places.map((place) => place.name).join(", ")}.`
                 : `Quả địa cầu theo cánh hạc đến ${followedContinent}. Năm cánh hạc từ Việt Nam bay đến ${continentNames}.`} />
-              {status !== "ready" && <p className="atlas-loading" role="status">{status === "error" ? "Chưa mở được bản đồ. Tải lại trang để thử lại." : "Đang mở bản đồ…"}</p>}
+              {status !== "ready" && <p className="atlas-loading" role="status">{status === "error" ? "Không tải được bản đồ. Hãy tải lại trang." : "Đang tải bản đồ…"}</p>}
             </div>
             <div className="atlas-locations" role="group" aria-label="Chọn vị trí trên bản đồ" hidden={scene !== "map" || status !== "ready"}>
               {locations.map((key) => <button key={key} type="button" aria-pressed={location === key}

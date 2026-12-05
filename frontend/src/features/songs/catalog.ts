@@ -32,7 +32,7 @@ export const songs: readonly Song[] = [
   ]),
   chart({
     id: "qua-nhip-cau", title: "Qua nhịp cầu", focus: "Đổi dây",
-    description: "Đổi dây giữa Hò, Xang và Xê. Nghe mẫu một lần để nhớ đường gảy.",
+    description: "Nghe mẫu để nhớ thứ tự đổi dây giữa Hò, Xang và Xê.",
     bpm: 78, beatsPerBar: 2,
   }, [
     [[1, 1], [3, 1]], [[4, 1], [3, 1]], [[2, 1], [4, 1]], [[3, 2]],
@@ -40,7 +40,7 @@ export const songs: readonly Song[] = [
   ]),
   chart({
     id: "cau-hat-dong-que", title: "Câu hát đồng quê", focus: "Nốt lặp",
-    description: "Tập nhận phách khi gảy lại cùng một dây. Dây cũ có thể ngân tự nhiên.",
+    description: "Gảy lại cùng một dây mà vẫn giữ đều phách.",
     bpm: 74, beatsPerBar: 2,
   }, [
     [[3, 0.5], [3, 0.5], [4, 1]], [[5, 1], [4, 1]], [[3, 0.5], [2, 0.5], [1, 1]], [[2, 1], [0, 1]],
@@ -48,7 +48,7 @@ export const songs: readonly Song[] = [
   ]),
   chart({
     id: "nhip-mai-cheo", title: "Nhịp mái chèo", focus: "Phách nghỉ",
-    description: "Giữ nhịp qua các phách nghỉ. Thử ở tốc độ chậm trước khi tăng tempo.",
+    description: "Giữ nhịp qua các phách nghỉ. Tập ở tốc độ 75% trước khi tăng tốc.",
     bpm: 82, beatsPerBar: 2,
   }, [
     [[1, 1], [0, 0.5], [2, 0.5]], [[3, 1], [4, 1]], [[0, 1], [3, 1]], [[2, 1], [1, 1]],

@@ -17,8 +17,8 @@ export function SongsPage() {
     <>
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-copy">
-          <h1 id="hero-title">Tự luyện đàn tranh</h1>
-          <p>Chọn đoạn ngắn, nghe mẫu rồi gảy theo. Xem nhịp và cao độ ngay trên từng nốt.</p>
+          <h1 id="hero-title">Thư viện bài tập</h1>
+          <p>Chọn bài theo kỹ năng bạn muốn tập. Bạn có thể nghe mẫu cả bài hoặc từng câu.</p>
           <div className="button-row">
             <Link className="button hero-button" to={`/luyen/${songs[0].id}`}><Play size={16} aria-hidden="true" /> Tập bài {songs[0].title}</Link>
           </div>
@@ -30,14 +30,14 @@ export function SongsPage() {
         <header className="section-header">
           <div>
             <h2 id="library-title">Bài tập gảy đơn</h2>
-            <p role="status">{query.trim() ? `${visible.length} bài phù hợp` : `${songs.length} bài để tập nhịp, đổi dây và đổi quãng.`}</p>
+            <p role="status">{query.trim() ? `Tìm thấy ${visible.length} bài` : `${songs.length} bài để tập nhịp, đổi dây và đổi quãng.`}</p>
           </div>
           <label className="search-box">
             <Search size={18} aria-hidden="true" />
             <input type="search" aria-label="Tìm bài tập" placeholder="Tìm bài tập" value={query} onChange={(event) => setQuery(event.target.value)} />
           </label>
         </header>
-        {visible.length === 0 ? <div className="panel empty"><Search size={25} aria-hidden="true" /><p>Chưa tìm thấy bài tập cho “{query.trim()}”.</p><button className="button secondary" onClick={() => setQuery("")}>Xóa tìm kiếm</button></div> : (
+        {visible.length === 0 ? <div className="panel empty"><Search size={25} aria-hidden="true" /><p>Không có bài tập nào khớp với “{query.trim()}”.</p><button className="button secondary" onClick={() => setQuery("")}>Xóa từ khóa</button></div> : (
           <div className="song-grid">
             {visible.map((song) => {
               const notes = song.measures.slice(0, 2).flat().filter((note) => note.degree !== 0).slice(0, 4);

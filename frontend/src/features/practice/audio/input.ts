@@ -9,7 +9,7 @@ export async function openMicrophone(
   onInterrupt: (reason: string) => void,
 ) {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || typeof AudioWorkletNode === "undefined") {
-    throw new Error("Micro cần trình duyệt hỗ trợ Web Audio và địa chỉ HTTPS hoặc localhost.");
+    throw new DOMException("", "NotSupportedError");
   }
 
   const context = new AudioContext({ latencyHint: "interactive" });
@@ -43,9 +43,9 @@ export async function openMicrophone(
     dispose();
     onInterrupt(reason);
   }
-  const onEnded = () => interrupt("Micro đã ngắt. Hãy kết nối lại rồi thử tiếp.");
+  const onEnded = () => interrupt("Micro đã ngắt. Hãy kết nối lại rồi bật micro.");
   const onDeviceChange = () => interrupt("Thiết bị âm thanh đã thay đổi. Hãy kiểm tra và hiệu chỉnh lại micro.");
-  const onPageHide = () => interrupt("Bạn đã rời màn hình này. Micro đã dừng.");
+  const onPageHide = () => interrupt("Micro đã dừng khi bạn rời trang. Hãy bật lại micro để tiếp tục.");
   const onVisibilityChange = () => {
     if (document.hidden) onPageHide();
   };
@@ -67,7 +67,7 @@ export async function openMicrophone(
     ]);
     if (closed || !stream) return null;
     track = stream.getAudioTracks()[0];
-    if (!track || track.readyState !== "live") throw new Error("Chưa tìm thấy tín hiệu từ micro.");
+    if (!track || track.readyState !== "live") throw new DOMException("", "NotFoundError");
     track.addEventListener("ended", onEnded, { once: true });
     source = context.createMediaStreamSource(stream);
     worklet = new AudioWorkletNode(context, "dtlps-pluck", { outputChannelCount: [1] });
@@ -95,10 +95,12 @@ export async function openMicrophone(
 
 export function microphoneError(error: unknown) {
   if (error instanceof DOMException) {
-    if (error.name === "NotAllowedError") return "Chưa có quyền micro. Bật quyền ở cạnh thanh địa chỉ rồi thử lại.";
+    if (error.name === "NotSupportedError") return window.isSecureContext
+      ? "Trình duyệt này chưa hỗ trợ tập với micro. Hãy thử bằng trình duyệt mới hơn."
+      : "Mở trang qua HTTPS hoặc localhost để dùng micro.";
+    if (error.name === "NotAllowedError") return "Chưa có quyền micro. Cho phép dùng micro trong cài đặt trang rồi thử lại.";
     if (error.name === "NotFoundError") return "Không tìm thấy micro. Hãy kết nối micro rồi thử lại.";
     if (error.name === "NotReadableError") return "Micro đang bận hoặc chưa sẵn sàng. Đóng ứng dụng đang dùng micro rồi thử lại.";
-    return "Không mở được micro. Hãy tải lại trang rồi thử lại.";
   }
-  return error instanceof Error ? error.message : "Không mở được micro.";
+  return "Không mở được micro. Kiểm tra kết nối micro rồi thử lại.";
 }

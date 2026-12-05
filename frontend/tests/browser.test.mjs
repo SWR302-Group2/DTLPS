@@ -168,9 +168,30 @@ test("shows the loading screen during app startup and pending navigation", { tim
 
   landing.resolve();
   for (const tab of [page, library]) {
-    await tab.getByRole("heading", { name: "Luyện đàn tranh có chấm từng nốt" }).waitFor();
+    await tab.getByRole("heading", { name: "Tự tập đàn tranh", exact: true }).waitFor();
     await loading(tab).waitFor({ state: "detached" });
   }
+});
+
+test("page errors offer recovery in Vietnamese", { timeout: 18000 }, async (t) => {
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  t.after(() => context.close());
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  const landingChunk = /\/assets\/LandingPage-[^/]+\.js$/;
+  await page.route(landingChunk, (route) => route.abort());
+  await page.goto(base);
+  const alert = page.getByRole("alert");
+  await alert.waitFor();
+  assert.equal(await alert.textContent(), "Không tải được trang.");
+  await page.unroute(landingChunk);
+  await page.getByRole("button", { name: "Tải lại trang" }).click();
+  await page.getByRole("heading", { name: "Tự tập đàn tranh", exact: true }).waitFor();
+
+  await page.goto(base + "/khong-ton-tai");
+  await page.getByRole("heading", { name: "Không tìm thấy trang" }).waitFor();
+  await page.getByRole("link", { name: "Về thư viện" }).click();
+  await page.getByRole("heading", { name: "Thư viện bài tập" }).waitFor();
 });
 
 test("landing note preview and chapter navigation work on a narrow screen", { timeout: 18000 }, async (t) => {
@@ -198,7 +219,7 @@ test("landing note preview and chapter navigation work on a narrow screen", { ti
   await page.addStyleTag({ content: "html { font-size: 200%; }" });
   await checkWidth(page);
   await navigation.getByRole("link", { name: "Việt Nam" }).press("Enter");
-  await page.getByRole("status").filter({ hasText: "Chưa mở được bản đồ. Tải lại trang để thử lại." }).waitFor();
+  await page.getByRole("status").filter({ hasText: "Không tải được bản đồ. Hãy tải lại trang." }).waitFor();
   await navigation.getByRole("link", { name: "Câu hỏi" }).press("Enter");
   await page.waitForFunction(() => {
     const faq = document.getElementById("cau-hoi");
@@ -212,7 +233,7 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   t.after(() => context.close());
   await context.addInitScript(keepDrawingBuffer);
   const { page, errors } = await newPage(context);
-  await page.getByRole("heading", { name: "Luyện đàn tranh có chấm từng nốt" }).waitFor();
+  await page.getByRole("heading", { name: "Tự tập đàn tranh", exact: true }).waitFor();
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth), "none");
   const heroImage = page.getByRole("img", { name: "Mô hình đàn tranh 3D với nốt nhạc bay trên dây" });
   assert.ok(await heroImage.evaluate(async (image) => { await image.decode(); return image.naturalWidth > 0; }));
@@ -245,9 +266,9 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
     return progress > 0 && progress < 1;
   }));
   const example = page.locator(".landing-feedback");
-  await example.getByText("Trễ 120 ms", { exact: true }).waitFor();
+  await example.getByText("Muộn 120 ms", { exact: true }).waitFor();
   await example.getByText("Thấp 58 cent", { exact: true }).waitFor();
-  assert.equal(await page.getByRole("link", { name: "Thử một đoạn" }).getAttribute("href"), "/luyen/goi-day-ho?doan=cau-1");
+  assert.equal(await page.getByRole("link", { name: "Tập thử câu 1" }).getAttribute("href"), "/luyen/goi-day-ho?doan=cau-1");
   const score = page.locator(".landing-score-board");
   const notes = score.getByRole("list", { name: "Năm ký hiệu đàn tranh" }).getByRole("listitem");
   const guide = score.locator(".landing-string-guide");
@@ -331,7 +352,7 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   await walkthrough.getByText("Hiệu chỉnh micro", { exact: true }).click();
   await preview.getByText("Nhịp 1 / 8", { exact: true }).waitFor();
   await walkthrough.getByRole("radio", { name: "Hiệu chỉnh micro" }).press("ArrowDown");
-  assert.equal(await walkthrough.getByRole("radio", { name: "Gảy và xem điểm" }).isChecked(), true);
+  assert.equal(await walkthrough.getByRole("radio", { name: "Tập với micro" }).isChecked(), true);
   await preview.getByText("Tập lại ô 2 · Nốt Xang", { exact: true }).waitFor();
   await walkthrough.getByText("Nghe mẫu", { exact: true }).click();
   await page.waitForFunction(() => getComputedStyle(document.querySelector(".landing-demo-note")).color === "rgb(245, 206, 131)");
@@ -370,9 +391,9 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   await checkWidth(page);
   await navigation.getByRole("link", { name: "Câu hỏi" }).click();
   assert.equal(new URL(page.url()).hash, "#cau-hoi");
-  await page.getByRole("heading", { name: "Kiểm tra trước lượt chấm" }).waitFor();
+  await page.getByRole("heading", { name: "Trước khi tập với micro" }).waitFor();
   await page.getByText("Cổ tranh dùng được không?", { exact: true }).click();
-  await page.getByText(/Cổ tranh có cấu hình dây tham chiếu/).waitFor();
+  await page.getByText(/Bạn có thể nghe mẫu và so dây cho cổ tranh/).waitFor();
   const footer = page.getByRole("contentinfo");
   await footer.getByRole("heading", { name: "Bắt đầu bằng một câu đàn" }).waitFor();
   assert.ok(await footer.locator(".landing-footer-art").evaluate(async (image) => {
@@ -705,31 +726,31 @@ test("desktop catalog, accent-insensitive search, tempo, sample and instrument p
   t.after(() => context.close());
   await context.addInitScript(installSyntheticMic);
   const { page, errors } = await newPage(context, "/thu-vien");
-  await page.getByRole("heading", { name: "Tự luyện đàn tranh" }).waitFor();
+  await page.getByRole("heading", { name: "Thư viện bài tập" }).waitFor();
   assert.equal(await page.locator(".song-card").count(), 5);
   await checkWidth(page);
   const search = page.getByRole("searchbox", { name: "Tìm bài tập" });
   await search.fill("goi day");
   assert.equal(await page.locator(".song-card").count(), 1);
   await search.fill("không có bài này");
-  await page.getByText("Chưa tìm thấy bài tập cho “không có bài này”.").waitFor();
-  await page.getByRole("button", { name: "Xóa tìm kiếm" }).click();
+  await page.getByText("Không có bài tập nào khớp với “không có bài này”.").waitFor();
+  await page.getByRole("button", { name: "Xóa từ khóa" }).click();
   await page.getByRole("link", { name: "Mở bài Gọi dây Hò" }).press("Enter");
   await page.waitForFunction(() => document.activeElement?.id === "main-content");
-  assert.equal(await page.title(), "Bài luyện | Luyện đàn tranh");
-  await page.getByLabel("Đoạn tập").selectOption("cau-1");
+  assert.equal(await page.title(), "Bài tập | Luyện đàn tranh");
+  await page.getByRole("combobox", { name: "Đoạn tập" }).selectOption("cau-1");
   await page.getByLabel("Tốc độ").selectOption("75");
   assert.equal(await page.locator(".measure").count(), 4);
   await page.getByRole("button", { name: "Nghe mẫu" }).click();
   await page.locator('.score-note[aria-current="step"]').waitFor();
   assert.deepEqual(await page.evaluate(() => window.testMic.states()), []);
-  await page.getByRole("button", { name: "Dừng mẫu" }).click();
+  await page.getByRole("button", { name: "Dừng nghe mẫu" }).click();
   await page.getByLabel("Nhạc cụ").selectOption("co-tranh");
-  assert.equal(await page.getByRole("button", { name: "Luyện có chấm" }).isDisabled(), true);
+  assert.equal(await page.getByRole("button", { name: "Tập với micro" }).isDisabled(), true);
   await page.getByText("Hò · A3", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Nghe mẫu" }).click();
   await page.locator('.score-note[aria-current="step"]').waitFor();
-  await page.getByRole("button", { name: "Dừng mẫu" }).click();
+  await page.getByRole("button", { name: "Dừng nghe mẫu" }).click();
   assert.deepEqual(errors, []);
 });
 
@@ -741,11 +762,17 @@ test("microphone denial preserves navigation and allows retry", { timeout: 15000
   });
   const { page, errors } = await newPage(context, "/hieu-chinh");
   await checkWidth(page);
-  await page.getByRole("button", { name: "Bật và kiểm tra micro" }).click();
+  const openMic = page.getByRole("button", { name: "Bật và kiểm tra micro" });
+  await openMic.click();
   await page.getByRole("alert").filter({ hasText: /Chưa có quyền micro/ }).waitFor();
-  assert.equal(await page.getByRole("button", { name: "Bật và kiểm tra micro" }).isEnabled(), true);
+  assert.equal(await openMic.isEnabled(), true);
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new Error("Audio device error"));
+  });
+  await openMic.click();
+  await page.getByRole("alert").filter({ hasText: "Không mở được micro. Kiểm tra kết nối micro rồi thử lại." }).waitFor();
   await page.getByRole("navigation", { name: "Điều hướng chính" }).getByRole("link", { name: "Tiến độ" }).click();
-  await page.getByText("Chưa có lượt luyện", { exact: true }).waitFor();
+  await page.getByText("Chưa có lượt tập", { exact: true }).waitFor();
   await checkWidth(page);
   assert.deepEqual(errors, []);
 });
@@ -755,7 +782,7 @@ test("mobile practice runs through synthetic microphone, calibration, live feedb
   t.after(() => context.close());
   await context.addInitScript(installSyntheticMic);
   const { page, errors } = await newPage(context, "/luyen/goi-day-ho?doan=cau-1&tocdo=75");
-  await page.getByRole("button", { name: "Luyện có chấm" }).click();
+  await page.getByRole("button", { name: "Tập với micro" }).click();
   await page.getByRole("button", { name: "Bật và kiểm tra micro" }).click();
   const calibrate = page.getByRole("button", { name: "Hiệu chỉnh 8 nhịp" });
   await calibrate.waitFor();
@@ -767,7 +794,7 @@ test("mobile practice runs through synthetic microphone, calibration, live feedb
   await page.getByText(/Đã hiệu chỉnh ·/).waitFor({ timeout: 14000 });
   assert.deepEqual(await page.evaluate(() => window.testMic.states()), ["ended"]);
   await page.getByRole("link", { name: "Quay lại bài tập" }).click();
-  assert.equal(await page.getByLabel("Đoạn tập").inputValue(), "cau-1");
+  assert.equal(await page.getByRole("combobox", { name: "Đoạn tập" }).inputValue(), "cau-1");
   assert.equal(await page.getByLabel("Tốc độ").inputValue(), "75");
 
   const song = songs[0];
@@ -776,7 +803,7 @@ test("mobile practice runs through synthetic microphone, calibration, live feedb
   await page.evaluate(({ notes, extra }) => window.testMic.follow('.score-note[aria-current="step"]', notes, extra), {
     notes: tones, extra: { note: exercise.targets[0].note.id, hz: 261.625565 },
   });
-  await page.getByRole("button", { name: "Luyện có chấm" }).click();
+  await page.getByRole("button", { name: "Tập với micro" }).click();
   await page.getByText(/Đếm vào 1\/2/).waitFor();
   assert.equal(await page.evaluate(() => {
     const score = document.querySelector(".score-viewport").getBoundingClientRect();
@@ -805,13 +832,13 @@ test("mobile practice runs through synthetic microphone, calibration, live feedb
   await page.reload();
   assert.equal(await page.locator(".history-row").count(), 1);
   await page.getByRole("link", { name: "Tập lại" }).click();
-  assert.equal(await page.getByLabel("Đoạn tập").inputValue(), "cau-1");
+  assert.equal(await page.getByRole("combobox", { name: "Đoạn tập" }).inputValue(), "cau-1");
   assert.equal(await page.getByLabel("Tốc độ").inputValue(), "75");
-  await page.getByRole("button", { name: "Luyện có chấm" }).click();
+  await page.getByRole("button", { name: "Tập với micro" }).click();
   await page.getByText(/Đếm vào/).waitFor();
   await page.evaluate(() => window.testMic.disconnect());
   await page.getByText(/Micro đã ngắt/).waitFor();
-  await page.getByRole("button", { name: "Luyện có chấm" }).click();
+  await page.getByRole("button", { name: "Tập với micro" }).click();
   await page.getByText(/Đếm vào/).waitFor();
   await page.evaluate(() => {
     Object.defineProperty(document, "hidden", { value: true, configurable: true });

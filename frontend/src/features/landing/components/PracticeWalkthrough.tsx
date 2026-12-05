@@ -10,9 +10,9 @@ const song = songs[0];
 const beatDuration = 60 / song.bpm;
 const reference = notePitch(1, 0, "dan-tranh");
 const steps = [
-  { title: "Nghe mẫu", description: "Chọn tốc độ vừa sức rồi nghe cách các nốt rơi vào từng phách.", preview: song.title },
-  { title: "Hiệu chỉnh micro", description: "Gảy dây mốc theo 8 nhịp trên màn hình để căn độ trễ.", preview: "Tín hiệu micro" },
-  { title: "Gảy và xem điểm", description: "Xem điểm nhịp và cao độ để biết nốt nào cần tập lại.", preview: "Kết quả lượt tập" },
+  { title: "Nghe mẫu", description: "Nghe chậm để biết khi nào cần gảy và khi nào cần nghỉ.", preview: song.title },
+  { title: "Hiệu chỉnh micro", description: "Gảy dây Hò theo 8 nhịp trên màn hình để đo độ trễ.", preview: "Tín hiệu micro" },
+  { title: "Tập với micro", description: "Gảy theo bản ký hiệu rồi xem nốt nào cần tập lại.", preview: "Kết quả lượt tập" },
 ];
 const wave = [12, 18, 30, 22, 42, 60, 48, 72, 98, 63, 86, 50, 66, 36, 45, 28, 19, 32, 17, 22, 11, 15, 8, 11];
 const exampleResults = [
@@ -54,7 +54,7 @@ export function PracticeWalkthrough() {
     <section className="landing-walkthrough" id="cach-luyen-tung-doan" aria-labelledby="walkthrough-title">
       <header className="landing-walkthrough-heading">
         <h3 id="walkthrough-title">Cách luyện từng đoạn</h3>
-        <p>Minh họa ba bước luyện một câu nhạc.</p>
+        <p>Ví dụ với câu đầu của bài {song.title}.</p>
       </header>
       <div className="landing-walkthrough-stage" id="walkthrough-preview" role="region" aria-label="Minh họa bước luyện">
         <article className="landing-walkthrough-panel" ref={panelRef} aria-labelledby="walkthrough-preview-title" data-reveal>
@@ -80,7 +80,7 @@ export function PracticeWalkthrough() {
           )}
           {selected === 1 && (
             <>
-              <p className="landing-walkthrough-detail">Dây mốc {reference.name} · {reference.pitch}</p>
+              <p className="landing-walkthrough-detail">Dây mẫu {reference.name} · {reference.pitch}</p>
               <div className="landing-demo-wave" aria-hidden="true">
                 {wave.map((level, index) => <i key={index} style={{ height: `${level}%` }} />)}
               </div>

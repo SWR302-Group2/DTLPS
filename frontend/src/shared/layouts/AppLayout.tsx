@@ -15,7 +15,7 @@ export function AppLayout() {
   const previousPath = useRef(pathname);
   const practice = pathname.startsWith("/luyen/");
   const library = pathname === "/thu-vien" || practice;
-  const current = practice ? "Bài luyện" : navigation.find(({ to }) => to === pathname)?.label ?? "Phòng luyện";
+  const current = practice ? "Bài tập" : navigation.find(({ to }) => to === pathname)?.label ?? "Phòng luyện";
   useEffect(() => {
     window.scrollTo(0, 0);
     if (previousPath.current !== pathname) {
@@ -44,7 +44,7 @@ export function AppLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="local-note"><LaptopMinimal size={18} aria-hidden="true" /><span>Tiến độ được lưu<br />trên thiết bị này</span></div>
+        <div className="local-note"><LaptopMinimal size={18} aria-hidden="true" /><span>Tiến độ lưu trong trình duyệt này</span></div>
       </aside>
       <div className="app-content">
         <div className="topbar">

@@ -122,19 +122,19 @@ function PracticeSong({ song }: { song: Song }) {
                   clear();
                   void sample.play(exercise.events, exercise.duration);
                 }
-              }}>{listening ? <Square size={15} /> : <Headphones size={18} />}{listening ? "Dừng mẫu" : "Nghe mẫu"}</button>
-              {gradingBusy ? <button className="button primary" onClick={() => grading.stop()}><Square size={15} /> {view.phase === "opening" ? "Hủy mở micro" : "Dừng luyện"}</button> :
+              }}>{listening ? <Square size={15} /> : <Headphones size={18} />}{listening ? "Dừng nghe mẫu" : "Nghe mẫu"}</button>
+              {gradingBusy ? <button className="button primary" onClick={() => grading.stop()}><Square size={15} /> {view.phase === "opening" ? "Hủy mở micro" : "Dừng tập"}</button> :
                 <button className="button primary" disabled={!gradeable} onClick={() => void startGraded()}>
                   {view.result ? <RotateCcw size={17} /> : <Play size={16} />}
-                  {view.result ? "Tập lại đoạn này" : "Luyện có chấm"}
+                  {view.result ? "Tập lại đoạn này" : "Tập với micro"}
                 </button>}
             </div>
-            {!gradeable && <p className="small muted">Hãy chọn đàn tranh để luyện có chấm bằng micro.</p>}
+            {!gradeable && <p className="small muted">Chọn Đàn tranh để tập với micro.</p>}
             {view.phase === "opening" && <p className="small muted" role="status">Đang mở micro…</p>}
             {(view.message || sample.error) && (
               <div className="notice warning" role="status">
                 <span>{view.message || sample.error}</span>
-                {view.needsCalibration && <Link to={calibrationPath}>Hiệu chỉnh <ArrowRight size={15} /></Link>}
+                {view.needsCalibration && <Link to={calibrationPath}>Thiết lập micro <ArrowRight size={15} /></Link>}
               </div>
             )}
           </section>
@@ -144,7 +144,7 @@ function PracticeSong({ song }: { song: Song }) {
               <div className="result-heading">
                 <span className="feature-icon"><Check size={21} /></span>
                 <div><h2 id="result-title" ref={resultHeading} tabIndex={-1}>Kết quả lượt tập</h2>
-                  <p>{view.result.saved ? "Đã lưu trên thiết bị này." : "Trình duyệt chưa lưu được lượt tập này."}</p></div>
+                  <p>{view.result.saved ? "Đã lưu trong trình duyệt này." : "Chưa lưu được kết quả. Hãy kiểm tra cài đặt lưu dữ liệu trước lượt tập tiếp theo."}</p></div>
               </div>
               <div className="result-scores">
                 <div><span>Đúng nhịp</span><strong>{percent(view.result.summary.rhythmCorrect, view.result.summary.total)}%</strong>
@@ -152,10 +152,14 @@ function PracticeSong({ song }: { song: Song }) {
                 <div><span>Đúng cao độ</span><strong>{percent(view.result.summary.pitchCorrect, view.result.summary.total)}%</strong>
                   <small>{view.result.summary.pitchCorrect}/{view.result.summary.total} nốt</small></div>
               </div>
-              <p className="result-counts">Bỏ lỡ <strong>{view.result.summary.missed}</strong><span>·</span> Nốt thừa <strong>{view.result.summary.extras}</strong><span>·</span> Chưa rõ <strong>{view.result.summary.unclear}</strong></p>
+              <p className="result-counts">
+                <span>Nốt bỏ lỡ <strong>{view.result.summary.missed}</strong></span><span>·</span>
+                <span>Nốt thừa <strong>{view.result.summary.extras}</strong></span><span>·</span>
+                <span>Chưa rõ cao độ <strong>{view.result.summary.unclear}</strong></span>
+              </p>
               {mistakes.length > 0 && (
                 <details className="mistakes">
-                  <summary>Vị trí cần tập lại ({mistakes.length})</summary>
+                  <summary>Nốt cần tập lại ({mistakes.length})</summary>
                   <ul>{mistakes.map(({ note }) => {
                     const feedback = view.feedback[note.id];
                     const labels = feedback ? feedbackLabels(feedback) : null;
@@ -179,10 +183,10 @@ function PracticeSong({ song }: { song: Song }) {
                     <strong>Phách {Math.min(song.beatsPerBar, Math.floor(time / exercise.beatSeconds) % song.beatsPerBar + 1)}</strong>}
               </div>
             </header>
-            <progress className="play-progress" value={time} max={exercise.duration} aria-label="Tiến độ đoạn đang phát" />
+            <progress className="play-progress" value={time} max={exercise.duration} aria-label="Tiến độ đoạn tập" />
             <ScoreBoard exercise={exercise} beats={song.beatsPerBar} cursor={cursor} feedback={view.feedback} />
             <div className="score-footer">
-              <span><AudioLines size={16} /> {view.phase === "active" ? (counting ? "Chuẩn bị gảy theo ký hiệu." : "Đang chấm qua micro") : listening ? "Đang nghe âm mẫu" : "↑ Cao · ↓ Thấp · Nghỉ giữ phách"}</span>
+              <span><AudioLines size={16} /> {view.phase === "active" ? (counting ? "Chờ hết nhịp đếm rồi bắt đầu gảy." : "Đang chấm qua micro") : listening ? "Đang nghe mẫu" : "↑ Quãng cao · ↓ Quãng thấp"}</span>
               <span role="status">{view.latest && <strong>{view.latest}</strong>}{view.extras > 0 && <> · Thừa {view.extras}</>}</span>
             </div>
           </section>
@@ -191,14 +195,14 @@ function PracticeSong({ song }: { song: Song }) {
         <aside className="practice-aside">
           <section className="panel side-panel">
             <div className="panel-heading"><span className="feature-icon"><Mic size={19} /></span><h2>Micro</h2></div>
-            <p>{calibration ? "Đã lưu hiệu chỉnh cho micro trên thiết bị này." : "Hiệu chỉnh một lần trước khi luyện với đàn."}</p>
+            <p>{calibration ? `Đã lưu hiệu chỉnh cho ${calibration.label}.` : "Thiết lập micro trước lượt tập đầu tiên."}</p>
             <Link to={calibrationPath} className="inline-link">Thiết lập micro <ChevronRight size={16} /></Link>
           </section>
           <section className="panel side-panel">
             <div className="panel-heading"><span className="feature-icon"><Music2 size={19} /></span><h2>Cách đọc</h2></div>
             <div className="legend-notes">{noteNames.map((name) => <span key={name}>{name}</span>)}</div>
-            <p>Mỗi ô cho biết nốt và số phách. Mũi tên chỉ quãng cao hoặc thấp.</p>
-            <p className="reference-line">Dây mốc <strong>Hò · {pitch.pitch}</strong></p>
+            <p>Số dưới mỗi nốt là số phách cần giữ. Khi gặp ô Nghỉ, đếm đủ phách rồi gảy nốt tiếp theo.</p>
+            <p className="reference-line">Dây mẫu <strong>Hò · {pitch.pitch}</strong></p>
           </section>
         </aside>
       </div>

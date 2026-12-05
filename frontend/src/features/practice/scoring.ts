@@ -41,14 +41,14 @@ export type Feedback = {
 const rhythmLabels: Record<Rhythm, string> = {
   on: "Đúng nhịp",
   early: "Sớm",
-  late: "Trễ",
+  late: "Muộn",
   missed: "Bỏ lỡ",
 };
 const pitchLabels: Record<Pitch, string> = {
-  right: "Đúng nốt",
+  right: "Đúng cao độ",
   sharp: "Cao",
   flat: "Thấp",
-  unclear: "Chưa rõ",
+  unclear: "Chưa rõ cao độ",
 };
 
 export function feedbackLabels(feedback: Feedback) {

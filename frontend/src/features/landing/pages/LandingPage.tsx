@@ -30,11 +30,11 @@ const logoUrl = `${import.meta.env.BASE_URL}bridges-logo.png`;
 const lessonVisuals = [rhythmVisual, bridgesVisual, repeatVisual];
 
 const questions = [
-  { title: "Cần chuẩn bị gì để luyện?", text: "Chuẩn bị đàn tranh và micro tích hợp trên điện thoại hoặc laptop. Mở trang qua HTTPS hoặc localhost để bật micro." },
-  { title: "Cổ tranh dùng được không?", text: "Cổ tranh có cấu hình dây tham chiếu và chế độ nghe mẫu. Chấm trực tiếp qua micro hiện dành cho đàn tranh." },
-  { title: "Chưa bật micro có tập được không?", text: "Bạn có thể chọn đoạn và tốc độ rồi bấm Nghe mẫu để đọc nốt, gảy theo. Khi muốn app chấm từng nốt, chọn Luyện có chấm và cấp quyền micro." },
-  { title: "Khi nào nên hiệu chỉnh lại?", text: "Hiệu chỉnh lại khi đổi micro. Nếu nhiều nốt thường bị báo sớm hoặc muộn dù bạn gảy theo nhịp nhìn, thử chạy lại 8 nhịp hiệu chỉnh." },
-  { title: "Âm thanh và tiến độ được lưu ở đâu?", text: "Trình duyệt xử lý âm thanh khi kiểm tra micro và chấm nốt. Kết quả lượt tập được lưu tại trình duyệt trên thiết bị đang dùng." },
+  { title: "Cần chuẩn bị gì để tập?", text: "Chuẩn bị đàn tranh và điện thoại hoặc máy tính có micro. Khi bắt đầu tập với micro, hãy cho phép truy cập nếu trình duyệt yêu cầu." },
+  { title: "Cổ tranh dùng được không?", text: "Bạn có thể nghe mẫu và so dây cho cổ tranh. Tính năng Tập với micro dành cho đàn tranh." },
+  { title: "Có cần micro để nghe mẫu?", text: "Bạn có thể chọn đoạn, đổi tốc độ và bấm Nghe mẫu ngay. Chọn Tập với micro khi muốn kiểm tra nhịp và cao độ." },
+  { title: "Khi nào nên hiệu chỉnh lại?", text: "Hiệu chỉnh lại khi đổi micro hoặc khi kết quả liên tục báo gảy sớm hay muộn dù bạn theo nhịp trên màn hình." },
+  { title: "Trang lưu dữ liệu nào?", text: "Tiếng đàn được xử lý ngay trong trình duyệt. Trang lưu kết quả lượt tập và thông tin hiệu chỉnh micro trong trình duyệt này." },
 ];
 
 function HeroNoteSamples() {
@@ -256,8 +256,8 @@ export function LandingPage() {
         <section className="landing-hero" aria-labelledby="landing-title">
           <div className="landing-wrap landing-hero-inner">
             <div className="landing-hero-copy">
-              <h1 id="landing-title">Luyện đàn tranh{" "}<span>có chấm từng nốt</span></h1>
-              <p>Nghe mẫu rồi gảy trên đàn thật. Xem phản hồi về nhịp và cao độ.</p>
+              <h1 id="landing-title">Tự tập đàn tranh</h1>
+              <p>Chọn bài, nghe mẫu rồi tập từng câu. Bật micro để biết bạn gảy nốt nào sớm, muộn hay lệch cao độ.</p>
               <div className="landing-actions">
                 <Link to="/thu-vien" className="button primary">Chọn bài tập <ArrowRight size={19} /></Link>
                 <a href="#cach-luyen" className="button secondary">Xem cách luyện <ArrowDown size={17} /></a>
@@ -277,10 +277,10 @@ export function LandingPage() {
             <div className="landing-project-track">
               <div className="landing-project">
                 <div className="landing-project-copy">
-                  <h2 id="project-title">Đọc phản hồi từng nốt</h2>
-                  <p>Điểm nhịp cho biết lúc gảy sớm hay muộn. Điểm cao độ giúp nhận ra khi cần kiểm tra lại dây đàn.</p>
-                  <p>Sau mỗi lượt, xem lại ô nhịp cần sửa rồi luyện lại cùng đoạn và tốc độ để theo dõi tiến bộ.</p>
-                  <Link className="inline-link" to={`/luyen/${songs[0].id}?doan=cau-1`}>Thử một đoạn <ArrowRight size={16} /></Link>
+                  <h2 id="project-title">Biết nốt nào cần tập lại</h2>
+                  <p>Khi tập với micro, trang đánh dấu nốt gảy đúng nhịp, sớm, muộn hoặc bị bỏ lỡ. Bạn cũng thấy nốt nào cao hay thấp hơn nốt mẫu.</p>
+                  <p>Cuối lượt, mở danh sách nốt cần tập lại để tìm đúng ô nhịp.</p>
+                  <Link className="inline-link" to={`/luyen/${songs[0].id}?doan=cau-1`}>Tập thử câu 1 <ArrowRight size={16} /></Link>
                 </div>
                 <ScoreDemo />
               </div>
@@ -314,19 +314,19 @@ export function LandingPage() {
         <section className="landing-wrap landing-section landing-faq" id="cau-hoi" aria-labelledby="faq-title" data-reveal>
           <div>
             <h2 id="faq-title">Trước khi luyện</h2>
-            <p className="landing-faq-intro">Chọn một đoạn ngắn và nghe mẫu ở tốc độ chậm. Khi đã quen nốt và nhịp, thử gảy theo trên đàn thật.</p>
+            <p className="landing-faq-intro">Nếu mới tập, chọn tốc độ 75% để nghe chậm và gảy theo từng câu.</p>
             <figure className="landing-faq-figure">
               <img src={setupVisual} alt="Minh họa 3D đàn tranh và micro đặt bên cạnh" width={960} height={520} loading="lazy" decoding="async" />
-              <figcaption>Nếu tín hiệu báo <strong>Nhiễu</strong>, giảm tiếng nền rồi kiểm tra lại micro.</figcaption>
+              <figcaption>Nếu micro báo <strong>Nhiễu</strong>, giảm tiếng ồn xung quanh rồi gảy lại một nốt.</figcaption>
             </figure>
           </div>
           <div className="landing-questions">
             <div className="landing-faq-setup">
-              <h3>Kiểm tra trước lượt chấm</h3>
+              <h3>Trước khi tập với micro</h3>
               <ol>
-                <li>Nghe dây mốc để so cao độ trên đàn.</li>
-                <li>Bật micro, gảy thử một nốt và chờ dòng <strong>Đã nhận nốt</strong>.</li>
-                <li>Chọn <strong>Hiệu chỉnh 8 nhịp</strong> rồi gảy theo nhịp trên màn hình.</li>
+                <li>Nghe dây mẫu để so cao độ với đàn.</li>
+                <li>Bật micro và gảy thử dây Hò. Chờ dòng <strong>Đã nhận nốt</strong>.</li>
+                <li>Bấm <strong>Hiệu chỉnh 8 nhịp</strong> và gảy mỗi khi một chấm sáng lên.</li>
               </ol>
               <Link className="inline-link" to="/hieu-chinh">Thiết lập micro <ArrowRight size={16} aria-hidden="true" /></Link>
             </div>

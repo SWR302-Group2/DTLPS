@@ -74,8 +74,8 @@ test("rhythm and pitch are graded independently, with duplicate and missed notes
   assert.equal(score.add(first.start - 0.3, first.hz), null);
   score.advance(second.start + second.window + 0.01);
   assert.equal(score.feedback[second.note.id].rhythm, "missed");
-  assert.equal(score.add(third.start + 0.13, null), "Trễ · Chưa rõ");
-  assert.equal(score.add(fourth.start + 0.08, fourth.hz * 2 ** (-30 / 1200)), "Đúng nhịp · Đúng nốt");
+  assert.equal(score.add(third.start + 0.13, null), "Muộn · Chưa rõ cao độ");
+  assert.equal(score.add(fourth.start + 0.08, fourth.hz * 2 ** (-30 / 1200)), "Đúng nhịp · Đúng cao độ");
   score.advance(exercise.duration + 1);
   assert.deepEqual(score.summarize(), {
     total: exercise.targets.length, rhythmCorrect: 1, pitchCorrect: 1,

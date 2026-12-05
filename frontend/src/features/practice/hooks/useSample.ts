@@ -79,7 +79,7 @@ export function useSample() {
     } catch {
       if (active.current !== run) return;
       stop();
-      setError("Chưa phát được âm mẫu. Hãy thử bấm nghe lại.");
+      setError("Không phát được âm mẫu. Hãy thử nghe lại.");
     }
   }
 

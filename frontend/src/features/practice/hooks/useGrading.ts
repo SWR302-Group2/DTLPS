@@ -38,7 +38,7 @@ export function useGrading(exercise: Exercise, onComplete: (summary: Summary) =>
     setView(initial);
   }, [release]);
 
-  function stop(message = "Đã dừng lượt tập. Bạn có thể bắt đầu lại từ đầu đoạn.") {
+  function stop(message = "Đã dừng lượt tập. Bấm Tập với micro để bắt đầu lại.") {
     release();
     setView((value) => ({ ...value, phase: "stopped", message }));
   }
@@ -69,7 +69,7 @@ export function useGrading(exercise: Exercise, onComplete: (summary: Summary) =>
         const overloaded = reading.peak >= 0.98 || reading.noise > 0.035;
         badReadings = overloaded ? badReadings + 1 : 0;
         if (badReadings >= 13) {
-          stop("Tín hiệu micro bị vỡ tiếng hoặc quá nhiễu. Hãy chỉnh khoảng cách rồi tập lại.");
+          stop("Tín hiệu micro quá lớn hoặc có nhiều tiếng ồn. Hãy giảm tiếng ồn hoặc đưa đàn xa micro rồi tập lại.");
           return;
         }
 
@@ -95,7 +95,7 @@ export function useGrading(exercise: Exercise, onComplete: (summary: Summary) =>
         release();
         setView({
           ...initial, needsCalibration: true,
-          message: "Cần hiệu chỉnh micro đang dùng trước khi luyện có chấm.",
+          message: "Hãy hiệu chỉnh micro đang dùng trước khi bắt đầu tập.",
         });
         return;
       }

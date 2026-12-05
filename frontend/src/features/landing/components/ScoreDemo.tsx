@@ -16,7 +16,7 @@ export function ScoreDemo() {
   return (
     <div className="landing-project-demo" data-score-note={selected ?? undefined}>
       <div className="landing-score-board">
-        <h3><AudioLines size={18} aria-hidden="true" /> Ví dụ phản hồi</h3>
+        <h3><AudioLines size={18} aria-hidden="true" /> Ví dụ kết quả từng nốt</h3>
         <ol className="landing-score-notes" role="list" aria-label="Năm ký hiệu đàn tranh">
           {referenceStrings.map(({ name, pitch, index }, order) => (
             <li key={index} style={{ "--note-start": noteRevealAt(order) } as CSSProperties}>
@@ -30,7 +30,7 @@ export function ScoreDemo() {
         </ol>
         <figure id="landing-string-guide" className="landing-string-guide">
           <div className="landing-string-visual" data-model="waiting" role="img"
-            aria-label="Đàn tranh 16 dây, vị trí gảy theo dây mốc Hò C4">
+            aria-label="Đàn tranh 16 dây với dây mẫu Hò C4">
             <div className="landing-string-body" aria-hidden="true">
               <canvas className="landing-guide-wave" />
               {Array.from({ length: stringCount }, (_, index) => {
@@ -56,7 +56,7 @@ export function ScoreDemo() {
             </div>
           </div>
           <figcaption aria-live="polite">
-            {active ? `${active.name} · ${active.pitch} · Gảy ở chấm vàng` : "Chọn nốt để tìm dây gảy"}
+            {active ? `Gảy tại điểm đánh dấu để chơi nốt ${active.name} (${active.pitch}).` : "Chọn một nốt để xem vị trí gảy."}
           </figcaption>
         </figure>
         <ol className="landing-feedback" role="list" aria-label="Nhịp và cao độ của ba nốt đầu">

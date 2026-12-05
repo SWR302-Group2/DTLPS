@@ -11,6 +11,7 @@ import { useSample } from "../hooks/useSample";
 import { calculateOffset, centsFrom } from "../scoring";
 
 const degrees: readonly Degree[] = [1, 2, 3, 4, 5];
+const frequencyFormat = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 type OpenMic = NonNullable<Awaited<ReturnType<typeof openMicrophone>>>;
 type Phase = "idle" | "opening" | "checking" | "calibrating";
 
@@ -18,6 +19,7 @@ export function CalibrationPage() {
   const [params] = useSearchParams();
   const requestedReturn = params.get("ve");
   const back = requestedReturn?.startsWith("/luyen/") ? requestedReturn : "/thu-vien";
+  const backToLibrary = back === "/thu-vien";
   const [instrument, setInstrument] = useState<InstrumentId>("dan-tranh");
   const [phase, setPhase] = useState<Phase>("idle");
   const [saved, setSaved] = useState(latestCalibration);
@@ -70,10 +72,10 @@ export function CalibrationPage() {
           cancelAnimationFrame(animation.current);
           if (offset === null) {
             setPhase("checking");
-            setIssue("Chưa đủ 5 lần gảy đúng nhịp hoặc độ lệch chưa ổn định. Hãy gảy lại theo nhịp nhìn.");
+            setIssue("Chưa đo được độ trễ ổn định. Kiểm tra tín hiệu micro rồi thử hiệu chỉnh lại.");
           } else if (!saveCalibration(mic.current.key, mic.current.label, offset)) {
             setPhase("checking");
-            setIssue("Trình duyệt không lưu được hiệu chỉnh. Hãy kiểm tra quyền lưu dữ liệu rồi thử lại.");
+            setIssue("Chưa lưu được hiệu chỉnh. Kiểm tra cài đặt lưu dữ liệu của trình duyệt rồi thử lại.");
           } else {
             setSaved(latestCalibration());
             stop();
@@ -109,6 +111,7 @@ export function CalibrationPage() {
   }
 
   const mark = notePitch(1, 0, instrument);
+  const heardFrequency = heard === null ? "" : frequencyFormat.format(heard);
   const difference = heard === null ? null : Math.round(centsFrom(heard, mark.hz));
   const tooLoud = (meter?.peak ?? 0) >= 0.98;
   const tooNoisy = (meter?.noise ?? 0) > 0.035;
@@ -117,18 +120,18 @@ export function CalibrationPage() {
 
   return (
     <div className="page-narrow">
-      <Link to={back} className="back-link"><ArrowLeft size={16} /> {requestedReturn ? "Về bài tập" : "Thư viện"}</Link>
+      <Link to={back} className="back-link"><ArrowLeft size={16} /> {backToLibrary ? "Về thư viện" : "Về bài tập"}</Link>
       <header className="page-intro setup-intro">
         <div>
-          <h1>Chuẩn bị trước khi gảy</h1>
-          <p>So dây với âm mẫu. Sau đó gảy theo 8 nhịp trên màn hình để căn độ trễ.</p>
+          <h1>Thiết lập micro</h1>
+          <p>Nghe dây mẫu để so cao độ. Sau đó gảy theo 8 nhịp trên màn hình để đo độ trễ.</p>
         </div>
         <img src={setupVisual} alt="" width={960} height={520} />
       </header>
 
       <div className="setup-grid">
         <section className="panel setup-panel" aria-labelledby="tuning-title">
-          <div className="panel-heading"><span className="setup-step" aria-hidden="true">1</span><h2 id="tuning-title">Dây tham chiếu</h2></div>
+          <div className="panel-heading"><span className="setup-step" aria-hidden="true">1</span><h2 id="tuning-title">So dây đàn</h2></div>
           <label className="field">Nhạc cụ
             <select value={instrument} disabled={busy} onChange={(event) => {
               sample.stop();
@@ -138,7 +141,7 @@ export function CalibrationPage() {
               <option value="co-tranh">Cổ tranh · nghe mẫu</option>
             </select>
           </label>
-          <p className="muted">Cấu hình tập thử ở quãng giữa. Nghe từng nốt rồi đối chiếu dây trên đàn.</p>
+          <p className="muted">Nghe từng nốt mẫu ở quãng giữa và so với dây tương ứng trên đàn.</p>
           <div className="reference-notes">
             {degrees.map((degree) => {
               const pitch = notePitch(degree, 0, instrument);
@@ -150,7 +153,7 @@ export function CalibrationPage() {
               );
             })}
           </div>
-          <p className="small muted">Dây mốc <strong>{mark.name} {mark.pitch}</strong> · {mark.hz.toFixed(1)} Hz</p>
+          <p className="small muted">Dây mẫu <strong>{mark.name} {mark.pitch}</strong> · {frequencyFormat.format(mark.hz)} Hz</p>
           {sample.error && <p className="notice warning" role="alert">{sample.error}</p>}
         </section>
 
@@ -161,18 +164,18 @@ export function CalibrationPage() {
               <Check size={18} /> <span>Đã hiệu chỉnh · <strong>{saved.offset > 0 ? "+" : ""}{saved.offset} ms</strong><br /><small>{saved.label}</small></span>
             </p>
           )}
-          {!instruments[instrument].acceptsMicrophone ? <p className="notice">Cổ tranh hiện có dây tham chiếu và chế độ nghe mẫu.</p> : (
+          {!instruments[instrument].acceptsMicrophone ? <p className="notice">Bạn có thể nghe mẫu và so dây cho cổ tranh. Chọn Đàn tranh để hiệu chỉnh micro.</p> : (
             <>
-              <p className="muted">Dùng micro tích hợp trong phòng yên. Âm thanh chỉ được xử lý trong trình duyệt.</p>
-              {busy && (
+              <p className="muted">Chọn chỗ yên tĩnh để micro nghe rõ tiếng đàn. Âm thanh được xử lý ngay trong trình duyệt.</p>
+              {busy && phase !== "opening" && (
                 <div className="mic-reading">
                   <div className="reading-caption"><span><AudioLines size={16} /> Tín hiệu micro</span><span>{tooLoud ? "Vỡ tiếng" : tooNoisy ? "Nhiễu" : heard === null ? "Chờ tiếng gảy" : "Đã nhận nốt"}</span></div>
                   <progress className={tooLoud || tooNoisy ? "level warning-level" : "level"} aria-label="Mức tín hiệu micro" value={Math.min(1, (meter?.rms ?? 0) * 7)} max={1} />
                   <p className="small muted">
-                    {tooLoud ? "Lùi đàn xa micro một chút." : tooNoisy ? "Giảm tiếng nền rồi bật lại micro." :
+                    {tooLoud ? "Đưa đàn xa micro một chút rồi gảy lại." : tooNoisy ? "Giảm tiếng ồn xung quanh rồi gảy lại một nốt." :
                       difference === null ? `Gảy dây ${mark.name} (${mark.pitch}) để kiểm tra.` :
-                        Math.abs(difference) <= 45 ? `Đã nghe ${mark.name} ở ${heard?.toFixed(1)} Hz.` :
-                          `Đo được ${heard?.toFixed(1)} Hz · ${difference > 0 ? "cao" : "thấp"} hơn dây mốc ${Math.abs(difference)} cent.`}
+                        Math.abs(difference) <= 45 ? `Đo được ${heardFrequency} Hz, gần cao độ dây mẫu.` :
+                          `Đo được ${heardFrequency} Hz. ${difference > 0 ? "Cao" : "Thấp"} hơn dây mẫu ${Math.abs(difference)} cent.`}
                   </p>
                 </div>
               )}
@@ -182,7 +185,7 @@ export function CalibrationPage() {
                   <div className="beat-dots" aria-label="8 nhịp hiệu chỉnh">
                     {Array.from({ length: 8 }, (_, index) => <span key={index} className={index === beat ? "current" : index < beat ? "past" : ""} aria-current={index === beat ? "step" : undefined} />)}
                   </div>
-                  <p className="small muted">Gảy một lần mỗi khi chấm chuyển sáng.</p>
+                  <p className="small muted">Gảy một lần khi mỗi chấm sáng lên.</p>
                 </div>
               )}
               <div className="button-row">
@@ -196,7 +199,7 @@ export function CalibrationPage() {
           {issue && <p className="notice warning" role="alert">{issue}</p>}
         </section>
       </div>
-      <Link className="button secondary" to={back}>{requestedReturn ? "Quay lại bài tập" : "Chọn một bài tập"} <ArrowRight size={17} /></Link>
+      <Link className="button secondary" to={back}>{backToLibrary ? "Chọn bài tập" : "Quay lại bài tập"} <ArrowRight size={17} /></Link>
     </div>
   );
 }

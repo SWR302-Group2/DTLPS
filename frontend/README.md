@@ -11,7 +11,7 @@ Trang giới thiệu ở `/`. Bấm **Chọn bài tập** để mở thư viện
 
 Mục **Việt Nam** có địa cầu xoay và zoom theo cuộn cùng chế độ xem riêng Hoàng Sa, Trường Sa và Phú Quốc. Chế độ giảm chuyển động mở bản đồ khu vực trực tiếp.
 
-Micro hoạt động ở localhost hoặc HTTPS. Chọn bài, bấm **Luyện có chấm**, hiệu chỉnh micro nếu được yêu cầu rồi quay lại đoạn đang tập. Lượt hoàn thành và độ lệch của từng micro được lưu trên trình duyệt.
+Micro hoạt động ở localhost hoặc HTTPS. Chọn bài, bấm **Tập với micro**, hiệu chỉnh micro nếu được yêu cầu rồi quay lại đoạn đang tập. Kết quả lượt tập và thông tin hiệu chỉnh micro được lưu trong trình duyệt.
 
 ```powershell
 pnpm --dir frontend test

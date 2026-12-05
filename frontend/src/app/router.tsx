@@ -31,6 +31,14 @@ export const router = createBrowserRouter([
   {
     Component: RouteLayout,
     hydrateFallbackElement: <div className="page-loading" role="status">{loadingContent}</div>,
+    errorElement: (
+      <main className="page-loading">
+        <div className="page-loading-content">
+          <p role="alert">Không tải được trang.</p>
+          <button type="button" className="button secondary" onClick={() => window.location.reload()}>Tải lại trang</button>
+        </div>
+      </main>
+    ),
     children: [
       { index: true, lazy: async () => ({ Component: (await import("@/features/landing/pages/LandingPage")).LandingPage }) },
       {
