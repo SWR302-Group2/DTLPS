@@ -1,10 +1,13 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DTLPS.Repository;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddRepository(this IServiceCollection services, string? connectionString)
-        => services.AddDbContext<DtlpsDbContext>(options => options.UseNpgsql(connectionString));
+    public static IServiceCollection AddRepository(this IServiceCollection services)
+        => services.AddDbContext<DtlpsDbContext>((provider, options) => options.UseNpgsql(
+            provider.GetRequiredService<IConfiguration>().GetConnectionString("Default")))
+            .AddScoped<PracticeSessionRepository>();
 }
