@@ -245,3 +245,4 @@ Các thay đổi backend và schema đi vào `dev` qua pull request theo quy ư�
 - Chốt giá tháng, cổng thanh toán và thời điểm chuyển từ thử nghiệm nhóm sang thu phí.
 - Chốt quyền và phương thức thu dữ liệu nghiên cứu, tập giữ riêng và cách đánh giá khi nhóm cân nhắc đưa mô hình vào web.
 
+
