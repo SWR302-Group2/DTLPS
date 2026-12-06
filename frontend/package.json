@@ -8,7 +8,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/core.test.ts",
-    "test:e2e": "pnpm build && node --experimental-strip-types --test tests/browser.test.mjs"
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:report": "playwright show-report e2e/.output/report"
   },
   "dependencies": {
     "lucide-react": "1.47.0",
@@ -18,11 +20,11 @@
     "three": "0.186.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.64.1",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
     "@types/three": "0.186.0",
     "@vitejs/plugin-react": "6.1.1",
-    "playwright": "1.64.1",
     "typescript": "6.0.2",
     "vite": "8.3.0"
   }

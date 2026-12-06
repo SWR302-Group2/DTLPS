@@ -1,24 +1,22 @@
 import assert from "node:assert/strict";
-import { after, before, test } from "node:test";
-import { chromium } from "playwright";
-import { preview } from "vite";
+import { test as baseTest } from "@playwright/test";
 import { continentDestinations, followCrane, globeCamera, projectPoint } from "../src/features/landing/atlas/globe.ts";
 import { songs } from "../src/features/songs/catalog.ts";
 import { makeExercise } from "../src/features/practice/scoring.ts";
 
-let server;
-let browser;
-let base;
-
-before(async () => {
-  server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
-  base = `http://127.0.0.1:${server.httpServer.address().port}`;
-  browser = await chromium.launch(process.platform === "win32" ? { channel: "msedge" } : {});
-});
-
-after(async () => {
-  await browser?.close();
-  if (server) await new Promise((resolve) => server.httpServer.close(resolve));
+const test = baseTest.extend({
+  newContext: async ({ browser, baseURL }, use) => {
+    const contexts = [];
+    try {
+      await use(async (options) => {
+        const context = await browser.newContext({ baseURL, ...options });
+        contexts.push(context);
+        return context;
+      });
+    } finally {
+      await Promise.all(contexts.map((context) => context.close()));
+    }
+  },
 });
 
 async function newPage(context, path = "/") {
@@ -29,7 +27,7 @@ async function newPage(context, path = "/") {
   page.on("console", (entry) => {
     if (entry.type() === "error") errors.push(entry.text());
   });
-  const response = await page.goto(base + path);
+  const response = await page.goto(path);
   assert.equal(response.status(), 200);
   return { page, errors };
 }
@@ -121,9 +119,8 @@ function installSyntheticMic() {
   };
 }
 
-test("landing anchors scroll smoothly, respect reduced motion and open the library", { timeout: 20000 }, async (t) => {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
-  t.after(() => context.close());
+test("landing anchors scroll smoothly, respect reduced motion and open the library", async ({ newContext }) => {
+  const context = await newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
   const { page, errors } = await newPage(context);
   await page.getByRole("heading", { name: "Luyện đàn tranh có chấm từng nốt" }).waitFor();
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth), "none");
@@ -264,7 +261,7 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   assert.deepEqual([...errors, ...deepLinkErrors], []);
 });
 
-test("scroll moves the camera from the foot to the strings with room for the notes", { timeout: 23000 }, async (t) => {
+test("scroll moves the camera from the foot to the strings with room for the notes", async ({ newContext }) => {
   function keepDrawingBuffer() {
     const getContext = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (type, options) {
@@ -273,8 +270,7 @@ test("scroll moves the camera from the foot to the strings with room for the not
   }
   const canvasFrame = (page) => page.locator(".landing-instrument-stage canvas").evaluate((canvas) => canvas.toDataURL());
 
-  const normal = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
-  t.after(() => normal.close());
+  const normal = await newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
   await normal.addInitScript(keepDrawingBuffer);
   const { page, errors } = await newPage(normal, "/#dan-tranh");
   const grid = page.locator(".landing-instrument-grid");
@@ -335,8 +331,7 @@ test("scroll moves the camera from the foot to the strings with room for the not
   await right.scrollIntoViewIfNeeded();
   await page.waitForFunction(noteIsFlying);
 
-  const compact = await browser.newContext({ viewport: { width: 320, height: 720 }, reducedMotion: "reduce", isMobile: true });
-  t.after(() => compact.close());
+  const compact = await newContext({ viewport: { width: 320, height: 720 }, reducedMotion: "reduce", isMobile: true });
   await compact.addInitScript(keepDrawingBuffer);
   const { page: still, errors: stillErrors } = await newPage(compact, "/#dan-tranh");
   await still.locator('[data-instrument="ready"]').waitFor();
@@ -372,9 +367,8 @@ test("scroll moves the camera from the foot to the strings with room for the not
   assert.deepEqual([...errors, ...stillErrors, ...fallbackErrors], []);
 });
 
-test("the sphere follows a selected crane and releases after the five flights", { timeout: 25000 }, async (t) => {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
-  t.after(() => context.close());
+test("the sphere follows a selected crane and releases after the five flights", async ({ newContext }) => {
+  const context = await newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
   await context.addInitScript(() => { Math.random = () => 0.74; });
   const following = 3;
   const { page, errors } = await newPage(context, "/#viet-nam");
@@ -504,8 +498,7 @@ test("the sphere follows a selected crane and releases after the five flights", 
   assert.equal(new URL(page.url()).hash, "#cau-hoi");
   await page.getByRole("heading", { name: "Trước khi luyện" }).waitFor();
 
-  const mobile = await browser.newContext({ viewport: { width: 320, height: 720 }, isMobile: true, hasTouch: true });
-  t.after(() => mobile.close());
+  const mobile = await newContext({ viewport: { width: 320, height: 720 }, isMobile: true, hasTouch: true });
   await mobile.addInitScript(() => { Math.random = () => 0.1; });
   const { page: compact, errors: compactErrors } = await newPage(mobile, "/#viet-nam");
   assert.equal(await compact.locator(".atlas-viewport canvas").evaluate((element) => element.clientWidth), 320);
@@ -520,7 +513,7 @@ test("the sphere follows a selected crane and releases after the five flights", 
   await scrollAt(compact, mobileStart + mobileTravel + 80);
   assert.ok(await faqTop(compact) < 720);
   await compact.emulateMedia({ reducedMotion: "reduce" });
-  await compact.goto(base + "/#viet-nam");
+  await compact.goto("/#viet-nam");
   await compact.locator('#viet-nam[data-scene="map"] .atlas-frame[data-status="ready"]').waitFor();
   assert.equal(await compact.locator(".atlas-sticky").evaluate((el) => getComputedStyle(el).position), "relative");
   await compact.getByRole("button", { name: "Xem năm châu" }).click();
@@ -532,9 +525,8 @@ test("the sphere follows a selected crane and releases after the five flights", 
   assert.deepEqual([...errors, ...compactErrors], []);
 });
 
-test("desktop catalog, accent-insensitive search, tempo, sample and instrument preview", { timeout: 18000 }, async (t) => {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  t.after(() => context.close());
+test("desktop catalog, accent-insensitive search, tempo, sample and instrument preview", async ({ newContext }) => {
+  const context = await newContext({ viewport: { width: 1440, height: 900 } });
   await context.addInitScript(installSyntheticMic);
   const { page, errors } = await newPage(context, "/thu-vien");
   await page.getByRole("heading", { name: "Tự luyện đàn tranh" }).waitFor();
@@ -563,9 +555,8 @@ test("desktop catalog, accent-insensitive search, tempo, sample and instrument p
   assert.deepEqual(errors, []);
 });
 
-test("microphone denial preserves navigation and allows retry", { timeout: 15000 }, async (t) => {
-  const context = await browser.newContext({ viewport: { width: 320, height: 720 } });
-  t.after(() => context.close());
+test("microphone denial preserves navigation and allows retry", async ({ newContext }) => {
+  const context = await newContext({ viewport: { width: 320, height: 720 } });
   await context.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("denied for test", "NotAllowedError"));
   });
@@ -580,9 +571,8 @@ test("microphone denial preserves navigation and allows retry", { timeout: 15000
   assert.deepEqual(errors, []);
 });
 
-test("mobile practice runs through synthetic microphone, calibration, live feedback and saved history", { timeout: 48000 }, async (t) => {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  t.after(() => context.close());
+test("mobile practice runs through synthetic microphone, calibration, live feedback and saved history", async ({ newContext }) => {
+  const context = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await context.addInitScript(installSyntheticMic);
   const { page, errors } = await newPage(context, "/luyen/goi-day-ho?doan=cau-1&tocdo=75");
   await page.getByRole("button", { name: "Luyện có chấm" }).click();
