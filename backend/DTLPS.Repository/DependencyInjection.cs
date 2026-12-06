@@ -9,5 +9,6 @@ public static class DependencyInjection
     public static IServiceCollection AddRepository(this IServiceCollection services)
         => services.AddDbContext<DtlpsDbContext>((provider, options) => options.UseNpgsql(
             provider.GetRequiredService<IConfiguration>().GetConnectionString("Default")))
+            .AddScoped<CatalogRepository>()
             .AddScoped<PracticeSessionRepository>();
 }

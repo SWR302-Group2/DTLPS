@@ -50,11 +50,11 @@ Người mới có đàn thật có thể mở web trên điện thoại hoặc 
 ## 4. Luồng người học
 
 1. Mở bài, chọn cấu hình đàn, xem cách đọc ký hiệu và nghe mẫu. Khi nghe, app làm sáng nốt đang phát.
-2. Chọn **Luyện có chấm**, đăng nhập qua email và chọn đoạn cùng tốc độ. Kiểm mic và hiệu chỉnh ở lần đầu, khi thiết bị thay đổi hoặc khi người học bấm hiệu chỉnh lại.
+2. Chọn **Luyện có chấm**, đăng nhập qua email và chọn đoạn cùng tốc độ. Kiểm mic và hiệu chỉnh ở lần đầu, khi thiết bị thay đổi hoặc khi người học bấm hiệu chỉnh lại. Cần mạng để máy chủ cấp mã lượt khi bắt đầu.
 3. App dừng mọi âm mẫu trước khi chấm. Người học theo nhịp đếm trực quan, sau đó gảy theo con trỏ trên bản ký hiệu. Phản hồi ngắn hiện ngay trên nốt.
 4. App kết thúc sau khi hết đoạn và đã xử lý nốt cuối. Màn hình kết quả chỉ rõ ô nhịp bị sai và có nút tập lại cùng đoạn, cùng tốc độ. Lượt hoàn thành được lưu.
-5. Nếu mic bị ngắt, tab ẩn hoặc màn hình khóa, app dừng lượt chấm, giải phóng mic và báo lý do. Người học bắt đầu lại đoạn với nhịp đếm mới. Lượt dở dang có thể xem kết quả tạm trên màn hình và được loại khỏi lịch sử điểm.
-6. Nếu mất mạng sau khi bắt đầu, chấm tiếp tại thiết bị. Khi kết thúc, báo **Đang chờ đồng bộ** và gửi lại kết quả khi có mạng với cùng tài khoản. Mỗi lượt chỉ xuất hiện một lần trong lịch sử.
+5. Nếu mic bị ngắt, tab ẩn hoặc màn hình khóa, app dừng lượt chấm, giải phóng mic và báo lý do. Người học bắt đầu lại đoạn với nhịp đếm mới. Lượt dở dang có thể xem kết quả tạm trên màn hình. Client đánh dấu bỏ dở khi kết nối được, lượt này nằm ngoài lịch sử điểm.
+6. Nếu mất mạng sau khi bắt đầu, chấm tiếp tại thiết bị. Khi kết thúc, báo **Đang chờ đồng bộ** và gửi lại kết quả theo mã lượt khi có mạng với cùng tài khoản. Lịch sử hiển thị giờ bắt đầu do máy chủ ghi. Mỗi lượt chỉ xuất hiện một lần.
 
 ## 5. Bài học và cấu hình đàn
 
@@ -63,7 +63,7 @@ Người mới có đàn thật có thể mở web trên điện thoại hoặc 
 - Mỗi bài có mã và phiên bản, tiêu đề, nguồn, quyền sử dụng, tempo, nhịp, các đoạn và danh sách nốt. Mỗi nốt có mã, ô nhịp, phách bắt đầu, độ dài tính theo phách, ký hiệu và quãng. Độ dài phục vụ hiển thị và phát mẫu.
 - Hò, Xự, Xang, Xê, Cống là bậc tương đối. Bảng cấu hình đàn ánh xạ từng cặp **ký hiệu + quãng** sang dây và tần số đích (Hz). Người duyệt âm nhạc xác nhận bảng này, nốt mốc, cách ký hiệu quãng và phiên bản bài.
 - Cùng dữ liệu nốt dùng để hiển thị, tạo mẫu và chấm. Có thể phát mẫu bằng tiếng gảy rời thu sẵn được lập lịch theo phách, để đổi tốc độ và cấu hình mà vẫn giữ đúng cao độ theo bảng.
-- Mỗi bài được duyệt bằng cách nghe mẫu, đối chiếu từng ký hiệu và chơi thử cả bài trên cấu hình công bố. Lưu nguồn và quyền của bản phối, bản thu và âm mẫu trước khi đưa vào thư viện.
+- Duyệt từng cặp phiên bản bài và cấu hình đàn bằng cách nghe mẫu, đối chiếu từng ký hiệu và chơi thử cả bài. Khi bổ sung cấu hình đàn, duyệt cặp mới độc lập. Âm mẫu dùng file tĩnh kèm manifest nguồn và quyền từng file.
 
 ## 6. Hiệu chỉnh và nguyên tắc chấm
 
@@ -92,7 +92,8 @@ Các ngưỡng trên là giá trị khởi đầu để nhóm thử trên đàn 
 - **Tỉ lệ đúng nhịp** = số nốt mục tiêu đúng nhịp / tổng số nốt mục tiêu trong đoạn.
 - **Tỉ lệ đúng cao độ** = số nốt mục tiêu đúng cao độ / tổng số nốt mục tiêu trong đoạn.
 - Nốt bỏ lỡ tính vào mẫu số của cả hai tỉ lệ. Nốt chưa rõ cao độ vẫn xuất hiện riêng trong kết quả. Hiện số nốt thừa cạnh hai tỉ lệ. Phách nghỉ có thể phát sinh nốt thừa và được loại khỏi mẫu số.
-- Cùng một bài có thể có kết quả khác nhau theo đoạn, cấu hình đàn và tốc độ. Lịch sử giữ rõ các thông tin này để người học so được hai lượt tương đương.
+- Hai lượt tương đương khi có cùng phiên bản bài, đoạn, cấu hình đàn, tốc độ và phiên bản bộ chấm.
+- Lưu số đếm theo từng ô nhịp, gồm hướng sớm, trễ, cao và thấp. Tổng nhóm nhịp và tổng nhóm cao độ, mỗi nhóm tính cả số nốt bỏ lỡ, phải bằng số nốt mục tiêu của ô. Ô toàn phách nghỉ có số nốt mục tiêu bằng 0 và vẫn có thể có nốt thừa.
 
 ## 7. Thiết kế kỹ thuật
 
@@ -149,21 +150,43 @@ frontend/
 
 - **Trình duyệt** lấy mic qua `getUserMedia` trên HTTPS và xử lý mẫu âm thanh bằng Web Audio với `AudioWorklet`. Lấy mốc cú gảy theo vị trí mẫu âm thanh và quy đổi đồng hồ audio sang thời gian hiển thị. Thử tắt lọc tiếng ồn, triệt vọng và tự tăng âm khi trình duyệt hỗ trợ, rồi kiểm tra cấu hình thực tế của track. Phản hồi nhịp và cao độ tính tại thiết bị. [MDN getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) · [MDN AudioWorklet](https://developer.mozilla.org/en-US/docs/Web/API/AudioWorklet) · [W3C Web Audio](https://www.w3.org/TR/webaudio/)
 - **Bộ chấm ban đầu** dò thời điểm gảy từ mức tín hiệu và biến thiên phổ. Ước lượng tần số cơ bản bằng YIN, sau đó áp dụng quy tắc ghép và ngưỡng theo cấu hình đàn. Thử với hai đoạn ngắn và mic thật để phát hiện lỗi nhầm quãng, dư âm và trễ phản hồi trước khi soạn đủ thư viện.
-- **Thư viện** phát hành bài, cấu hình đàn và âm mẫu dưới dạng nội dung tĩnh có phiên bản. Service dùng thông tin bài và đoạn từ cùng phiên bản để kiểm kết quả do React gửi.
-- **Khi mất mạng**, lưu cục bộ kết quả chờ gửi theo tài khoản và mã lượt đã cấp. Lưu trên máy chủ theo mã lượt duy nhất. Kiểm tra chủ sở hữu, phiên bản bài, đoạn, tốc độ và số nốt trước khi ghi. Gửi lại cùng lượt trả về kết quả đã lưu.
-- **Mic** chỉ bật lúc kiểm tra, hiệu chỉnh hoặc luyện. Dừng track khi rời các chế độ này. Âm thanh của lượt tập được xử lý trong bộ nhớ thiết bị. Máy chủ chỉ nhận số liệu tổng kết. Bản thu nghiên cứu dùng quy trình xin đồng ý riêng.
+- **Thư viện** nạp dữ liệu phiên bản bài và cấu hình đàn từ JSON trong repo vào PostgreSQL. Backend dùng mã bài và đoạn ở API, UUID ở khóa ngoại. Khóa nội dung phiên bản và nốt, đoạn, ánh xạ dây sau khi hết nháp. `song_version_configs` có trạng thái duyệt riêng để thêm cấu hình trên bài đã phát hành.
+- **Xác thực** dùng đăng nhập liên kết email của dịch vụ OIDC. API xác minh JWT và dùng `sub` là UUID tài khoản. PostgreSQL lưu tài khoản nội bộ và vai trò.
+- **Khi mất mạng**, client lưu kết quả từng ô nhịp theo tài khoản và mã lượt đã cấp. Máy chủ kiểm chủ sở hữu, số nốt theo catalog và độ đầy đủ của các ô, tính tổng rồi ghi lượt cùng chi tiết trong một giao dịch. Gửi lại cùng kết quả trả bản đã lưu. Kết quả khác cho cùng mã trả HTTP 409. Lượt `expired` vẫn nhận kết quả đến muộn, lượt `abandoned` trả HTTP 409.
+- **Mic** chỉ bật lúc kiểm tra, hiệu chỉnh hoặc luyện. Dừng track khi rời các chế độ này. Âm thanh của lượt tập được xử lý trong bộ nhớ thiết bị. Máy chủ nhận số đếm theo ô nhịp. Bản thu nghiên cứu dùng quy trình xin đồng ý riêng.
 - **Giao diện** ưu tiên điện thoại dọc. Nút nghe, luyện, dừng và tập lại dễ bấm. Phản hồi có chữ và màu, đọc được khi âm thanh tắt. Nếu trình duyệt thiếu quyền hoặc API, cung cấp hướng dẫn và giữ chế độ nghe mẫu.
 
 ### 7.4. Dữ liệu cần lưu
 
 | Dữ liệu | Trường cốt lõi | Nơi lưu |
 | --- | --- | --- |
-| Bài tập | Phiên bản, tên, nguồn, tempo, nhịp, đoạn, nốt, quyền nội dung | Thư viện tĩnh |
-| Cấu hình đàn | Phiên bản, loại đàn, dây, ký hiệu và quãng, tần số đích, nốt mốc | Thư viện tĩnh |
+| Bài tập | Phiên bản, tên, nguồn, tempo, nhịp, đoạn, nốt, quyền nội dung | JSON và PostgreSQL (`songs`, `song_versions`, `segments`, `notes`) |
+| Cấu hình đàn | Phiên bản, loại đàn, dây, ký hiệu và quãng, tần số đích, nốt mốc | JSON và PostgreSQL (`instruments`, `instrument_configs`, `string_mappings`, `song_version_configs`) |
+| Âm mẫu | File tiếng gảy, nguồn và quyền sử dụng | File tĩnh và manifest trong repo |
 | Hiệu chỉnh | Độ lệch có dấu, thời điểm đo và mic nếu nhận diện được | Trình duyệt |
-| Tài khoản | Mã tài khoản và email đăng nhập | Dịch vụ xác thực |
-| Lượt tập | Mã lượt và tài khoản, phiên bản bài và cấu hình đàn, đoạn, tempo, số nốt mục tiêu, nốt đúng nhịp, nốt đúng cao độ, nốt bỏ lỡ, nốt chưa rõ, nốt thừa, thời điểm | Máy chủ. Hàng đợi gửi ở trình duyệt khi cần. |
+| Tài khoản | UUID `sub` và vai trò trong app. Email và phiên đăng nhập do OIDC quản lý. | PostgreSQL (`users`) và dịch vụ OIDC |
+| Lượt tập | Mã lượt, tài khoản, phiên bản bài và cấu hình đàn, đoạn, tốc độ, phiên bản bộ chấm, trạng thái, giờ bắt đầu, giờ nhận và các số đếm | PostgreSQL (`practice_sessions`, `practice_measure_results`). Hàng đợi gửi ở trình duyệt khi cần. |
 | Quyền truy cập | Thời điểm bắt đầu và hết hạn dùng thử, thời điểm hết hạn trả phí, mã đăng ký và trạng thái từ cổng thanh toán | Máy chủ khi phát hành thu phí |
+
+### 7.5. Quan hệ PostgreSQL
+
+```mermaid
+erDiagram
+    songs ||--o{ song_versions : "phiên bản"
+    song_versions ||--o{ segments : "đoạn"
+    song_versions ||--o{ notes : "nốt"
+    instruments ||--o{ instrument_configs : "cấu hình"
+    instrument_configs ||--o{ string_mappings : "ánh xạ"
+    song_versions ||--o{ song_version_configs : "cặp được duyệt"
+    instrument_configs ||--o{ song_version_configs : "cặp được duyệt"
+    users ||--o{ practice_sessions : "lượt tập"
+    segments o|--o{ practice_sessions : "đoạn và phiên bản bài"
+    song_version_configs o|--o{ practice_sessions : "phiên bản bài và cấu hình"
+    practice_sessions ||--o{ practice_measure_results : "ô nhịp"
+```
+
+- Lượt mới bắt buộc có hai khóa ngoại ghép `(segment_id, song_version_id)` và `(song_version_id, instrument_config_id)`. Lượt đã có được điền khóa khi đối chiếu được mã cũ. Giữ tổng kết và mã gốc của những lượt chưa đối chiếu được.
+- Giữ hai migration đã tích hợp. `VersionPracticeCatalog` nối tiếp và nạp snapshot 5 bài để chạy thử. Bản phối và cấu hình đàn dùng để phát hành cần được nhóm duyệt trên đàn thật.
 
 ## 8. Dùng thử và thu phí
 
@@ -197,7 +220,7 @@ Ma trận đề xuất gồm **Android Chrome**, **iPhone Safari** và **laptop 
 
 ### Luồng người dùng và phát hành
 
-- Chạy xUnit bằng `dotnet test backend/DTLPS.slnx` khi triển khai. Kiểm tra quyền đọc và ghi lượt tập, kết quả sai phiên bản hoặc vượt số nốt, gửi lại cùng mã lượt và truy vấn lịch sử. Bản thu phí thêm ca kích hoạt thử qua hai thiết bị, hết hạn và webhook trùng.
+- Chạy xUnit bằng `dotnet test backend/DTLPS.slnx` với PostgreSQL thật. Kiểm tra nâng schema có dữ liệu, quyền theo tài khoản, số nốt từng ô, gửi đồng thời cùng lượt, HTTP 409 khi đổi điểm và lịch sử theo giờ bắt đầu. Bản thu phí thêm ca kích hoạt thử qua hai thiết bị, hết hạn và webhook trùng.
 - Kiểm trường hợp đúng/sớm/trễ, cao/thấp, sai quãng, bỏ một nốt rồi bắt đúng nốt sau, gảy thừa, hai nốt giống nhau liền nhau, đổi tempo và chơi theo từng đoạn.
 - Kiểm từ chối mic, hiệu chỉnh không đủ mẫu, đổi thiết bị, ẩn tab, mất mạng khi kết thúc, đồng bộ lại và xem kết quả ở máy thứ hai. Mỗi lượt hoàn thành có đúng một bản ghi.
 - Thử với tối thiểu 5 người mới. Đề xuất ít nhất 4 người tự mở bài, hoàn thành đoạn đầu và giải thích được một lỗi nhịp hoặc cao độ mà không cần người hướng dẫn.
@@ -205,6 +228,8 @@ Ma trận đề xuất gồm **Android Chrome**, **iPhone Safari** và **laptop 
 - Đủ 5 bài đã duyệt và các chức năng F01–F07 mới chốt bản học tập. Phát hành thu phí sau khi F08 và các ca thanh toán đạt. Chỉ công bố hỗ trợ cổ tranh sau khi cấu hình cổ tranh đạt ma trận riêng.
 
 ## 11. Thứ tự triển khai
+
+Các thay đổi backend và schema đi vào `dev` qua pull request theo quy ước repo.
 
 1. **Thử lõi:** Chốt một cấu hình đàn tranh và hai đoạn ngắn. Làm nghe mẫu, thu mic, đo độ trễ, phát hiện nốt, cao độ và chấm trực tiếp trên Android, iPhone và laptop. Dùng số đo để chốt ngưỡng chấm.
 2. **Hoàn thiện bản học tập:** Mở tới 5 bài, hoàn thiện hướng dẫn và khả năng tập lại, thêm đăng nhập, lưu tiến độ và chạy thử với người mới.

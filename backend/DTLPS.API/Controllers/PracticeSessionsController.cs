@@ -37,9 +37,26 @@ public sealed class PracticeSessionsController(PracticeSessionService service) :
             var result = await service.CompleteAsync(UserId, id, request, cancellationToken);
             return result is null ? NotFound() : Ok(result);
         }
+        catch (PracticeSessionConflictException error)
+        {
+            return Problem(detail: error.Message, statusCode: StatusCodes.Status409Conflict);
+        }
         catch (PracticeSessionValidationException error)
         {
             return Problem(detail: error.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
+    }
+
+    [HttpPost("{id:guid}/abandon")]
+    public async Task<IActionResult> AbandonAsync(Guid id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await service.AbandonAsync(UserId, id, cancellationToken) ? NoContent() : NotFound();
+        }
+        catch (PracticeSessionConflictException error)
+        {
+            return Problem(detail: error.Message, statusCode: StatusCodes.Status409Conflict);
         }
     }
 

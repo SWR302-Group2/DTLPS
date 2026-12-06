@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace DTLPS.Service.PracticeSessions;
 
@@ -6,20 +7,37 @@ public sealed record StartPracticeSessionRequest(
     [Required, StringLength(100)] string SongVersion,
     [Required, StringLength(100)] string InstrumentConfigVersion,
     [Required, StringLength(100)] string Segment,
-    int TempoPercent);
+    int TempoPercent,
+    [Required, StringLength(64)] string ScorerVersion = "dsp-v1");
 
 public sealed record PracticeSessionStarted(Guid Id, int TargetNoteCount, DateTimeOffset StartedAt);
 
 public sealed record CompletePracticeSessionRequest
 {
-    public required int TargetNoteCount { get; init; }
-    public required int OnTimeNoteCount { get; init; }
-    public required int InPitchNoteCount { get; init; }
-    public required int MissedNoteCount { get; init; }
-    public required int UnclearPitchNoteCount { get; init; }
-    public required int ExtraNoteCount { get; init; }
-    public required DateTimeOffset CompletedAt { get; init; }
+    public PracticeMeasureScore?[]? Measures { get; init; }
+
+    // Hàng đợi của lượt đã cấp trước migration vẫn gửi tổng kết cũ.
+    public int? TargetNoteCount { get; init; }
+    public int? OnTimeNoteCount { get; init; }
+    public int? InPitchNoteCount { get; init; }
+    public int? MissedNoteCount { get; init; }
+    public int? UnclearPitchNoteCount { get; init; }
+    public int? ExtraNoteCount { get; init; }
+    public DateTimeOffset? CompletedAt { get; init; }
 }
+
+public sealed record PracticeMeasureScore(
+    [property: JsonRequired] int Measure,
+    [property: JsonRequired] int TargetNoteCount,
+    [property: JsonRequired] int OnTimeNoteCount,
+    [property: JsonRequired] int EarlyNoteCount,
+    [property: JsonRequired] int LateNoteCount,
+    [property: JsonRequired] int InPitchNoteCount,
+    [property: JsonRequired] int HighNoteCount,
+    [property: JsonRequired] int LowNoteCount,
+    [property: JsonRequired] int MissedNoteCount,
+    [property: JsonRequired] int UnclearPitchNoteCount,
+    [property: JsonRequired] int ExtraNoteCount);
 
 public sealed record CompletedPracticeSession(
     Guid Id,
@@ -33,7 +51,10 @@ public sealed record CompletedPracticeSession(
     int MissedNoteCount,
     int UnclearPitchNoteCount,
     int ExtraNoteCount,
-    DateTimeOffset CompletedAt)
+    DateTimeOffset CompletedAt,
+    DateTimeOffset StartedAt,
+    string? ScorerVersion,
+    IReadOnlyList<PracticeMeasureScore> Measures)
 {
     public int OnTimePercent => Percent(OnTimeNoteCount);
     public int InPitchPercent => Percent(InPitchNoteCount);
