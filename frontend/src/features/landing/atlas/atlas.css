@@ -10,10 +10,19 @@
 .atlas-sticky {
   position: sticky;
   top: var(--atlas-top);
+  isolation: isolate;
   display: grid;
   align-items: center;
   min-height: calc(100dvh - var(--atlas-top));
   padding: 25px 0;
+}
+.atlas-sticky::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #121a15e6, #121a15a8 24%, transparent 56%);
+  pointer-events: none;
 }
 .atlas-layout {
   display: grid;
@@ -30,19 +39,26 @@
 .atlas-copy p { min-height: 2lh; max-width: 290px; margin-top: 17px; font-size: 14px; color: #d6d8c9; }
 .atlas-jump { margin-top: 21px; }
 .atlas-locations[hidden] { visibility: hidden; }
-.atlas-frame { margin: 0; }
+.atlas-frame {
+  --atlas-offset-x: min(2.5vw, 48px);
+  margin-block: 0;
+  margin-inline: var(--atlas-offset-x) calc(-1 * var(--atlas-offset-x));
+}
 .atlas-viewport {
-  position: relative;
+  display: grid;
+  align-items: center;
   height: clamp(310px, 72svh, 710px);
 }
 .atlas-viewport canvas {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
   display: block;
   width: 100%;
   height: 100%;
-  mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent), linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
-  mask-composite: intersect;
+  pointer-events: none;
 }
-.atlas-loading { position: absolute; inset: 45% 0 auto; text-align: center; color: #e3e1ca; font-size: 13px; }
+.atlas-loading { text-align: center; color: #e3e1ca; font-size: 13px; }
 .atlas-locations { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
 .atlas-locations button {
   min-height: 36px;
@@ -60,10 +76,12 @@
 @media (max-width: 780px) {
   .atlas-chapter { --atlas-top: 100px; min-height: calc(100dvh + 120svh); }
   .atlas-sticky { padding-block: 14px; }
+  .atlas-sticky::before { background: linear-gradient(180deg, #121a15e6, #121a1566 18%, transparent 40%); }
   .atlas-layout { grid-template-columns: minmax(0, 1fr); gap: 11px; }
   .atlas-copy h2 { font-size: clamp(1.6rem, 6.9vw, 2.8rem); }
   .atlas-copy p { max-width: 430px; margin-top: 6px; font-size: 12px; }
   .atlas-jump { min-height: 37px; margin-top: 8px; }
+  .atlas-frame { --atlas-offset-x: 0px; }
   .atlas-viewport { height: clamp(255px, 48svh, 450px); }
   .atlas-locations { gap: 4px; }
   .atlas-locations button { min-height: 34px; padding-inline: clamp(5px, 2vw, 9px); font-size: 11px; }

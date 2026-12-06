@@ -383,9 +383,16 @@ test("the sphere follows a selected crane and releases after the five flights", 
   await chapter.locator('.atlas-frame[data-status="ready"]').waitFor();
   assert.equal(await chapter.getByText("Natural Earth").count(), 0);
   assert.equal(await chapter.locator(".atlas-frame").evaluate((frame) => getComputedStyle(frame).borderWidth), "0px");
+  assert.ok(await canvas.evaluate((element) => {
+    const canvasBox = element.getBoundingClientRect();
+    const stage = element.closest(".atlas-sticky").getBoundingClientRect();
+    return canvasBox.left === stage.left && canvasBox.top === stage.top
+      && canvasBox.width === stage.width && canvasBox.height === stage.height
+      && getComputedStyle(element).maskImage === "none";
+  }));
   await page.waitForFunction(() => {
     const canvas = document.querySelector(".atlas-viewport canvas");
-    return canvas.getContext("2d").getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3] > 0;
+    return canvas.getContext("2d").getImageData(canvas.width / 16, canvas.height / 2, 1, 1).data[3] > 0;
   });
   assert.equal(await chapter.getAttribute("data-scene"), "map");
   await chapter.getByRole("img", { name: /Bản đồ Việt Nam.*Hoàng Sa.*Trường Sa.*Phú Quốc/ }).waitFor();
@@ -443,7 +450,12 @@ test("the sphere follows a selected crane and releases after the five flights", 
   });
   await waitForZoomFrames();
   assert.equal(await canvas.evaluate((element) => element.mapRadii[0]), currentRadius);
-  const [width, height] = await canvas.evaluate((element) => [element.clientWidth, element.clientHeight]);
+  const [width, height, offsetX, offsetY] = await canvas.evaluate((element) => {
+    const view = element.parentElement;
+    const area = view.getBoundingClientRect();
+    const surface = element.getBoundingClientRect();
+    return [view.clientWidth, view.clientHeight, area.left - surface.left, area.top - surface.top];
+  });
   for (const [location, name] of [["hoang-sa", "Hoàng Sa"], ["truong-sa", "Trường Sa"], ["phu-quoc", "Phú Quốc"], ["vietnam", "Việt Nam"]]) {
     const button = picker.getByRole("button", { name, exact: true });
     await button.click();
@@ -458,6 +470,8 @@ test("the sphere follows a selected crane and releases after the five flights", 
   const finish = await page.evaluate(() => scrollY);
   assert.ok(start > 0 && finish > start && start + travel - finish > 100);
   const camera = followCrane(following, 1, width, height);
+  camera.x += offsetX;
+  camera.y += offsetY;
   const frame = () => canvas.evaluate((element) => ({ cranes: element.cranes, radii: element.radii, departures: element.departures }));
   const distance = ([x, y], point) => Math.hypot(x - point.x, y - point.y);
   const scrollFlight = (progress) => scrollAt(page, start + (finish - start) * progress);
@@ -494,6 +508,7 @@ test("the sphere follows a selected crane and releases after the five flights", 
   t.after(() => mobile.close());
   await mobile.addInitScript(() => { Math.random = () => 0.1; });
   const { page: compact, errors: compactErrors } = await newPage(mobile, "/#viet-nam");
+  assert.equal(await compact.locator(".atlas-viewport canvas").evaluate((element) => element.clientWidth), 320);
   const [mobileStart, mobileTravel] = await pinnedRange(compact.locator(".atlas-sticky"));
   await scrollAt(compact, mobileStart + mobileTravel * 0.55);
   await compact.locator('#viet-nam[data-scene="flight"]').waitFor();

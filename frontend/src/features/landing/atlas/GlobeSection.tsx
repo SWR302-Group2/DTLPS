@@ -33,8 +33,9 @@ export function GlobeSection() {
     const chapter = section.current;
     const sticky = stage.current;
     const canvas = surface.current;
+    const viewport = canvas?.parentElement;
     const context = canvas?.getContext("2d");
-    if (!chapter || !sticky || !canvas || !context) {
+    if (!chapter || !sticky || !canvas || !viewport || !context) {
       setStatus("error");
       return;
     }
@@ -63,17 +64,22 @@ export function GlobeSection() {
       if (!painter) return;
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
-      if (!width || !height) return;
+      const viewWidth = viewport.clientWidth;
+      const viewHeight = viewport.clientHeight;
+      if (!width || !height || !viewWidth || !viewHeight) return;
+      const canvasBox = canvas.getBoundingClientRect();
+      const viewBox = viewport.getBoundingClientRect();
+      const focus = { x: viewBox.left - canvasBox.left, y: viewBox.top - canvasBox.top, width: viewWidth, height: viewHeight };
       const dpr = Math.min(window.devicePixelRatio, 1.75);
       const journey = Math.max(0, (progress - departure) / (1 - departure));
       const place = selected.current;
-      const size = `${width}/${height}/${dpr}`;
+      const size = `${width}/${height}/${viewWidth}/${viewHeight}/${dpr}`;
       if (size !== lastSize) mapFrame = undefined;
       if (nextScene !== "map" || !mapFrame || reducedMotion.matches) zoom = undefined;
       else if (place !== (zoom?.to ?? mapFrame.location)) zoom = { from: mapFrame, to: place, start: now };
       const part = zoom ? (now - zoom.start) / zoomDuration : 1;
       if (part >= 1) zoom = undefined;
-      const key = `${size}/${journey}/${place}`;
+      const key = `${size}/${focus.x}/${focus.y}/${journey}/${place}`;
       if (!zoom && key === lastFrame) return;
       const pixelsWide = Math.round(width * dpr);
       const pixelsHigh = Math.round(height * dpr);
@@ -82,10 +88,10 @@ export function GlobeSection() {
         canvas.height = pixelsHigh;
       }
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const destination: AtlasFrame = { camera: globeCamera(1, place, width, height), location: place, labels: 1 };
-      const frame = zoom ? moveAtlasFrame(zoom.from, destination, part, Math.min(width, height))
+      const destination: AtlasFrame = { camera: globeCamera(1, place, viewWidth, viewHeight), location: place, labels: 1 };
+      const frame = zoom ? moveAtlasFrame(zoom.from, destination, part, Math.min(viewWidth, viewHeight))
         : nextScene === "map" ? destination : mapFrame ?? destination;
-      painter(context, width, height, journey, frame, following);
+      painter(context, width, height, focus, journey, frame, following);
       if (nextScene === "map") mapFrame = frame;
       lastSize = size;
       lastFrame = zoom ? "" : key;
@@ -120,6 +126,7 @@ export function GlobeSection() {
     else void load();
     const resize = "ResizeObserver" in window ? new ResizeObserver(schedule) : null;
     resize?.observe(canvas);
+    resize?.observe(viewport);
     reducedMotion.addEventListener("change", schedule);
     staticView.addEventListener("change", schedule);
     window.addEventListener("scroll", schedule, { passive: true });
