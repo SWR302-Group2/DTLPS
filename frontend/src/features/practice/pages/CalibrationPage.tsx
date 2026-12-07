@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Guide } from "@/shared/components/Guide";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, AudioLines, Check, Headphones, Mic, RotateCcw, Square, Volume2 } from "lucide-react";
-import { latestCalibration, saveCalibration } from "@/lib/practiceStorage";
+import { audioInputId, getCalibration, latestCalibration, saveAudioInput, saveCalibration } from "@/lib/practiceStorage";
 import { instruments, notePitch, type Degree, type InstrumentId } from "@/features/songs/notation";
 import { analysisDelay, type Meter } from "../audio/dsp";
 import { microphoneError, type openMicrophone } from "../audio/input";
@@ -21,6 +21,8 @@ export function CalibrationPage() {
   const [instrument, setInstrument] = useState<InstrumentId>("dan-tranh");
   const [phase, setPhase] = useState<Phase>("idle");
   const [saved, setSaved] = useState(latestCalibration);
+  const [deviceId, setDeviceId] = useState(audioInputId);
+  const [inputs, setInputs] = useState<MediaDeviceInfo[]>([]);
   const [issue, setIssue] = useState("");
   const [meter, setMeter] = useState<Meter | null>(null);
   const [heard, setHeard] = useState<number | null>(null);
@@ -30,6 +32,23 @@ export function CalibrationPage() {
   const animation = useRef(0);
   const { open, stop: closeMic } = useMicrophone();
   const sample = useSample();
+  const checking = phase === "checking";
+
+  useEffect(() => {
+    const media = navigator.mediaDevices;
+    if (!media?.enumerateDevices) return;
+    let revision = 0;
+    async function refresh() {
+      const current = ++revision;
+      const devices = await media.enumerateDevices().catch(() => []);
+      if (current === revision) setInputs(devices.filter(({ kind, deviceId }) => (
+        kind === "audioinput" && deviceId && deviceId !== "default" && deviceId !== "communications"
+      )));
+    }
+    void refresh();
+    media.addEventListener("devicechange", refresh);
+    return () => { revision++; media.removeEventListener("devicechange", refresh); };
+  }, [checking]);
 
   const release = useCallback(() => {
     cancelAnimationFrame(animation.current);
@@ -46,7 +65,7 @@ export function CalibrationPage() {
     setHeard(null);
   }
 
-  async function checkMic() {
+  async function checkMic(selected = deviceId) {
     sample.stop();
     release();
     setIssue("");
@@ -75,21 +94,33 @@ export function CalibrationPage() {
             setPhase("checking");
             setIssue("Trình duyệt không lưu được hiệu chỉnh. Hãy kiểm tra quyền lưu dữ liệu rồi thử lại.");
           } else {
-            setSaved(latestCalibration());
+            setSaved(getCalibration(mic.current.key));
             stop();
           }
         }
       }, (reason) => {
         stop();
         setIssue(reason);
-      });
+      }, selected);
       if (!input) return;
       mic.current = input;
+      setSaved(getCalibration(input.key));
       setPhase("checking");
     } catch (error) {
       stop();
       setIssue(microphoneError(error));
     }
+  }
+
+  function selectInput(id: string) {
+    if (!saveAudioInput(id)) {
+      setIssue("Trình duyệt chưa lưu được nguồn thu. Kiểm tra quyền lưu dữ liệu rồi thử lại.");
+      return;
+    }
+    setDeviceId(id);
+    setSaved(latestCalibration(id));
+    setIssue("");
+    if (checking) void checkMic(id);
   }
 
   function startCalibration() {
@@ -161,7 +192,16 @@ export function CalibrationPage() {
           )}
           {!instruments[instrument].acceptsMicrophone ? <p className="notice">Cổ tranh dùng chế độ nghe mẫu. Chọn Đàn tranh để tập với micro.</p> : (
             <>
-              <p className="muted">Dùng micro tích hợp trong phòng yên. Âm thanh chỉ được xử lý trong trình duyệt.</p>
+              <label className="field">Nguồn thu
+                <select value={deviceId} disabled={phase === "opening" || phase === "calibrating"}
+                  onChange={(event) => selectInput(event.target.value)}>
+                  <option value="">Đầu vào mặc định</option>
+                  {deviceId && !inputs.some((input) => input.deviceId === deviceId) &&
+                    <option value={deviceId}>Nguồn đã chọn · Chưa thấy thiết bị</option>}
+                  {inputs.map((input, index) => <option key={input.deviceId} value={input.deviceId}>{input.label || `Thiết bị thu ${index + 1}`}</option>)}
+                </select>
+              </label>
+              <p className="muted">Cắm card thu âm USB để chọn trong danh sách. Trình duyệt có thể cần quyền micro để hiện tên thiết bị.</p>
               <ol className="mic-steps">
                 <li>Bật micro rồi chọn cho phép khi trình duyệt hỏi.</li>
                 <li>Gảy thử dây Hò. Khi app báo đã nhận nốt, bấm <strong>Hiệu chỉnh 8 nhịp</strong>.</li>
@@ -172,7 +212,7 @@ export function CalibrationPage() {
                   <div className="reading-caption"><span><AudioLines size={16} /> Tín hiệu micro</span><span>{tooLoud ? "Vỡ tiếng" : tooNoisy ? "Nhiễu" : heard === null ? "Chờ tiếng gảy" : "Đã nhận nốt"}</span></div>
                   <progress className={tooLoud || tooNoisy ? "level warning-level" : "level"} aria-label="Mức tín hiệu micro" value={Math.min(1, (meter?.rms ?? 0) * 7)} max={1} />
                   <p className="small muted">
-                    {tooLoud ? "Lùi đàn xa micro một chút." : tooNoisy ? "Giảm tiếng nền rồi bật lại micro." :
+                    {tooLoud ? "Giảm mức thu trên card USB hoặc đưa micro xa đàn hơn." : tooNoisy ? "Giảm tiếng nền hoặc kiểm tra dây nối." :
                       difference === null ? `Gảy dây ${mark.name} (${mark.pitch}) để kiểm tra.` :
                         Math.abs(difference) <= 45 ? `Đã nghe ${mark.name} ở ${heard?.toFixed(1)} Hz.` :
                           `Đo được ${heard?.toFixed(1)} Hz · ${difference > 0 ? "cao" : "thấp"} hơn dây mốc ${Math.abs(difference)} cent.`}

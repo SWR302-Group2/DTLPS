@@ -1,17 +1,21 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:dtlps_mobile/catalog.dart';
 import 'package:dtlps_mobile/practice/audio_signal.dart';
+import 'package:dtlps_mobile/practice/practice_page.dart';
 import 'package:dtlps_mobile/practice/practice_session.dart';
 import 'package:dtlps_mobile/practice/progress.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:record_platform_interface/record_platform_interface.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 void main() {
   test(
-    'Gảy thử trước khi đếm, hiệu chỉnh đủ 8 nhịp và lưu trên đúng micro',
+    'Chọn nguồn USB, hiệu chỉnh 8 nhịp và giữ đúng nguồn qua các lượt',
     () async {
       final oldMic = RecordPlatform.instance;
       final oldPrefs = SharedPreferencesAsyncPlatform.instance;
@@ -45,7 +49,13 @@ void main() {
         pcm.setRange(target + 2, target + 4, wav, i);
       }
 
-      await session.record();
+      final inputs = await session.audioInputs();
+      final usb = inputs.choices.entries
+          .singleWhere((entry) => entry.key.isNotEmpty)
+          .key;
+      expect(inputs.selected, isEmpty);
+      await session.record(audioInput: usb);
+      expect(mic.config?.device?.id, 'usb-dtlps');
       var index = 0;
       void feed(int until) {
         for (; index < until; index += 2048) {
@@ -77,20 +87,91 @@ void main() {
       });
       feed(pcm.length);
       await finished.future.timeout(const Duration(seconds: 4));
-      expect(session.message, startsWith('Đã hiệu chỉnh micro'));
-      expect(
-        (await store.offsetFor('mic-local'))!.abs(),
-        lessThanOrEqualTo(250),
-      );
-      expect(await store.offsetFor('mic-khac'), isNull);
+      expect(session.message, startsWith('Đã hiệu chỉnh nguồn thu'));
+      expect((await store.offsetFor(usb))!.abs(), lessThanOrEqualTo(250));
+      expect(await store.offsetFor('mic-local'), isNull);
+      expect(await store.audioInput(), usb);
       expect(mic.stopped, isTrue);
+
+      mic.config = null;
+      await session.record();
+      expect(mic.config?.device?.id, 'usb-dtlps');
+      mic.configChanged!(
+        mic.config!.copyWith(device: (value: _SyntheticMic.builtIn)),
+      );
+      await session.stop();
+      expect(session.message, contains('Nguồn thu bị gián đoạn'));
+
+      mic.usbConnected = false;
+      mic.config = null;
+      await session.record();
+      expect(mic.config, isNull);
+      expect(session.message, contains('USB đã chọn chưa kết nối'));
+      expect(await store.audioInput(), usb);
+
+      await session.record(audioInput: '');
+      expect(mic.config?.device?.id, 'mic-local');
+      expect(await store.audioInput(), isEmpty);
     },
   );
+
+  testWidgets('Hộp hiệu chỉnh 320px chọn và mở card USB', (tester) async {
+    final oldMic = RecordPlatform.instance;
+    final oldPrefs = SharedPreferencesAsyncPlatform.instance;
+    final mic = _SyntheticMic();
+    RecordPlatform.instance = mic;
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    SharedPreferences.setMockInitialValues({'dtlps.guide.practice.v1': true});
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(() async {
+      RecordPlatform.instance = oldMic;
+      SharedPreferencesAsyncPlatform.instance = oldPrefs;
+      await mic.audio.close();
+    });
+
+    final catalog = (await tester.runAsync(Catalog.load))!;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PracticePage(
+          song: catalog.songs.first,
+          instruments: catalog.instruments,
+          store: ProgressStore(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Hiệu chỉnh micro'));
+    await tester.tap(find.text('Hiệu chỉnh micro'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Micro tích hợp'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('USB · Card thu âm').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bật và kiểm tra nguồn thu'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    expect(mic.config?.device?.id, 'usb-dtlps');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
 }
 
 class _SyntheticMic extends RecordPlatform {
+  static const builtIn = InputDevice(
+    id: 'mic-local',
+    label: 'Micro thử nghiệm',
+    type: InputDeviceType.builtIn,
+  );
   final audio = StreamController<Uint8List>.broadcast();
   bool stopped = false;
+  bool usbConnected = true;
+  RecordConfig? config;
+  void Function(RecordConfig)? configChanged;
 
   @override
   Future<void> create(String recorderId) async {}
@@ -100,12 +181,14 @@ class _SyntheticMic extends RecordPlatform {
       true;
 
   @override
-  Future<List<InputDevice>> listInputDevices(String recorderId) async => const [
-    InputDevice(
-      id: 'mic-local',
-      label: 'Micro thử nghiệm',
-      type: InputDeviceType.builtIn,
-    ),
+  Future<List<InputDevice>> listInputDevices(String recorderId) async => [
+    builtIn,
+    if (usbConnected)
+      const InputDevice(
+        id: 'usb-dtlps',
+        label: 'Card thu âm',
+        type: InputDeviceType.usb,
+      ),
   ];
 
   @override
@@ -115,13 +198,17 @@ class _SyntheticMic extends RecordPlatform {
   void setOnConfigChanged(
     String recorderId,
     void Function(RecordConfig config)? callback,
-  ) {}
+  ) => configChanged = callback;
 
   @override
   Future<Stream<Uint8List>> startStream(
     String recorderId,
     RecordConfig config,
-  ) async => audio.stream;
+  ) async {
+    stopped = false;
+    this.config = config;
+    return audio.stream;
+  }
 
   @override
   Future<String?> stop(String recorderId) async {

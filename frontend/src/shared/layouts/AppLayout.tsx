@@ -40,7 +40,10 @@ export function AppLayout() {
           <Link to="/" className="mobile-wordmark" aria-label="Về trang giới thiệu">
             <img className="brand-icon" src={logoUrl} alt="" width={192} height={140} />
           </Link>
-          <Link to="/hieu-chinh" className="top-mic" aria-label="Mở thiết lập micro"><Mic size={16} /> Thiết lập micro</Link>
+          <div className="button-row">
+            <Link to="/hieu-chinh" className="top-mic" aria-label="Mở thiết lập micro"><Mic size={16} /> Thiết lập micro</Link>
+            <Link to="/dang-nhap" className="topbar-login">Đăng nhập</Link>
+          </div>
         </div>
         <main id="main-content" className="content" tabIndex={-1}><Outlet /></main>
       </div>

@@ -141,6 +141,40 @@ void main() {
     expect(find.text('Tập với micro'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('Màn tài khoản kiểm tra email và đổi giữa đăng nhập, đăng ký', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({'dtlps.guide.library.v1': true});
+    await tester.runAsync(() async {
+      await tester.pumpWidget(const DtlpsApp());
+      await Catalog.load();
+    });
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Đăng nhập'));
+    await tester.pumpAndSettle();
+    final email = find.byType(TextFormField);
+    await tester.enterText(email, 'email-sai');
+    await tester.tap(find.text('Gửi liên kết đăng nhập'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nhập email hợp lệ.'), findsOneWidget);
+    await tester.tap(find.text('Đăng ký'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gửi liên kết đăng ký'), findsOneWidget);
+    expect(find.text('email-sai'), findsNothing);
+    await tester.enterText(email, 'ban@example.com');
+    await tester.tap(find.text('Gửi liên kết đăng ký'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Email hợp lệ. Bản xem trước chưa gửi liên kết.'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Guide lần đầu mở bài, chỉ từng nút và có thể mở lại', (
     tester,
   ) async {

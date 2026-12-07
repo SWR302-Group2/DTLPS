@@ -99,7 +99,7 @@ function PracticeSong({ song }: { song: Song }) {
           { target: "guide-section", title: "Chọn đoạn tập", detail: "Tập một câu ngắn trước. Chọn tốc độ 75% nếu bạn cần thêm thời gian đổi dây." },
           { target: "guide-sample", title: "Nghe mẫu", detail: "Bấm Nghe mẫu. Nốt đang phát sẽ sáng lên để bạn theo dõi trên bản tập." },
           ...(gradeable ? [
-            { target: "guide-calibrate", title: "Hiệu chỉnh micro", detail: "Ở lần đầu, mở Hiệu chỉnh micro. Gảy thử để kiểm tra tín hiệu rồi gảy theo 8 nhịp trên màn hình." },
+            { target: "guide-calibrate", title: "Hiệu chỉnh micro", detail: "Chọn nguồn thu, gảy thử rồi gảy theo 8 nhịp trên màn hình." },
             { target: "guide-grade", title: "Tập với micro", detail: "Sau khi hiệu chỉnh, bấm Tập với micro. Chờ nhịp đếm rồi gảy theo nốt sáng. Kết quả chỉ rõ nốt sớm, trễ hoặc sai cao độ." },
           ] : []),
         ]} />}
@@ -203,7 +203,7 @@ function PracticeSong({ song }: { song: Song }) {
         <aside className="practice-aside">
           <section className="panel side-panel">
             <div className="panel-heading"><span className="feature-icon"><Mic size={19} /></span><h2>Micro</h2></div>
-            <p>{calibration ? "Đã lưu hiệu chỉnh cho micro trên thiết bị này." : "Hiệu chỉnh trước lần đầu tập với micro."}</p>
+            <p>{calibration ? `Đã lưu hiệu chỉnh cho ${calibration.label}.` : "Chọn nguồn thu và hiệu chỉnh trước khi tập."}</p>
             <Link id="guide-calibrate" to={calibrationPath} className="inline-link">Hiệu chỉnh micro <ChevronRight size={16} /></Link>
           </section>
           <section className="panel side-panel">

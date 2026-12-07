@@ -107,7 +107,10 @@ export function LandingPage() {
           <nav className="landing-nav" aria-label="Mục trên trang giới thiệu">
             {sections.map(({ id, label }) => <a href={`#${id}`} key={id} aria-current={activeSection === id ? "location" : undefined}>{label}</a>)}
           </nav>
-          <Link className="button primary landing-header-action" to="/thu-vien">Vào luyện <ArrowUpRight size={16} /></Link>
+          <div className="landing-header-actions">
+            <Link className="landing-login" to="/dang-nhap">Đăng nhập</Link>
+            <Link className="button primary landing-header-action" to="/thu-vien">Vào luyện <ArrowUpRight size={16} /></Link>
+          </div>
         </div>
       </header>
 

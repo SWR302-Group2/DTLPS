@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'auth_page.dart';
 import 'catalog.dart';
 import 'guide.dart';
 import 'practice/practice_page.dart';
@@ -81,9 +82,17 @@ class _HomeState extends State<_Home> {
             excludeFromSemantics: true,
           ),
           const SizedBox(width: 10),
-          const Text('DTLPS'),
+          const Flexible(child: Text('DTLPS', overflow: TextOverflow.ellipsis)),
         ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const AuthPage()),
+          ),
+          child: const Text('Đăng nhập'),
+        ),
+      ],
     ),
     bottomNavigationBar: NavigationBar(
       selectedIndex: _tab,

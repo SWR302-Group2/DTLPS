@@ -3,6 +3,7 @@ import type { Summary } from "@/features/practice/scoring";
 
 const attemptPrefix = "dtlps.attempt.v1.";
 const calibrationPrefix = "dtlps.calibration.v1.";
+const inputKey = "dtlps.audio-input.v1";
 
 type Calibration = { offset: number; savedAt: number; label: string };
 export type Attempt = Summary & {
@@ -25,7 +26,7 @@ function read(key: string): unknown {
   }
 }
 
-function write(key: string, value: Attempt | Calibration) {
+function write(key: string, value: Attempt | Calibration | string) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
     return true;
@@ -54,8 +55,18 @@ export function getCalibration(mic: string) {
   return isCalibration(stored) ? stored : null;
 }
 
-export function latestCalibration() {
-  return keysWith(calibrationPrefix).map(read).filter(isCalibration)
+export function audioInputId() {
+  const stored = read(inputKey);
+  return typeof stored === "string" ? stored : "";
+}
+
+export function saveAudioInput(id: string) {
+  return write(inputKey, id);
+}
+
+export function latestCalibration(deviceId = audioInputId()): Calibration | null {
+  const prefix = calibrationPrefix + (deviceId ? encodeURIComponent(`${deviceId}:`) : "");
+  return keysWith(prefix).map(read).filter(isCalibration)
     .sort((left, right) => right.savedAt - left.savedAt)[0] ?? null;
 }
 

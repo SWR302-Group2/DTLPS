@@ -40,12 +40,34 @@ class PracticeSession extends ChangeNotifier {
   bool heardPluck = false;
   bool needsCalibration = false;
   String message = '';
+  String? inputLabel;
   Score? score;
   PracticeSummary? result;
 
   bool get busy => mode != PracticeMode.idle;
   bool get canRetrySave => _pendingSave != null && !busy;
   bool _current(int run) => !_disposed && run == _run;
+
+  AudioRecorder get _audioRecorder => _recorder ??= AudioRecorder();
+
+  String _usbKey(InputDevice device) =>
+      'usb:${Uri.encodeComponent(device.id)}:${device.label}';
+
+  String _usbLabel(InputDevice device) =>
+      device.label.isEmpty ? 'Nguồn thu USB' : 'USB · ${device.label}';
+
+  Future<({String selected, Map<String, String> choices})> audioInputs() async {
+    final inputs = await _audioRecorder.listInputDevices();
+    return (
+      selected: await _store.audioInput(),
+      choices: {
+        '': 'Micro tích hợp',
+        for (final device in inputs)
+          if (device.type == InputDeviceType.usb)
+            _usbKey(device): _usbLabel(device),
+      },
+    );
+  }
 
   void reset() {
     elapsed = null;
@@ -97,20 +119,22 @@ class PracticeSession extends ChangeNotifier {
 
   Future<void> record({
     ({Exercise exercise, Future<void> Function(PracticeSummary) save})? attempt,
+    String? audioInput,
   }) async {
     if (busy) return;
     final exercise = attempt?.exercise;
     reset();
     final run = ++_run;
     mode = PracticeMode.openingMic;
+    inputLabel = null;
     notifyListeners();
     const interrupted =
-        'Micro bị gián đoạn. Hãy kiểm tra micro rồi bắt đầu lại.';
+        'Nguồn thu bị gián đoạn. Kết nối lại thiết bị rồi bắt đầu lại.';
     const unsupported =
-        'Không nhận được âm thanh từ micro tích hợp. Hãy kiểm tra quyền micro và rút thiết bị âm thanh ngoài.';
+        'Chưa nhận được âm thanh. Kiểm tra nguồn thu và quyền micro rồi thử lại.';
 
     try {
-      final recorder = _recorder ??= AudioRecorder();
+      final recorder = _audioRecorder;
       final permitted = await recorder.hasPermission();
       if (!_current(run)) return;
       if (!permitted) {
@@ -123,28 +147,58 @@ class PracticeSession extends ChangeNotifier {
         options: [IosAudioCategoryOptions.defaultToSpeaker],
       );
       if (!_current(run)) return;
+      final selected = audioInput ?? await _store.audioInput();
+      if (!_current(run)) return;
       final inputs = await recorder.listInputDevices();
       if (!_current(run)) return;
       final input = inputs
-          .where((device) => device.type == InputDeviceType.builtIn)
+          .where(
+            (device) => selected.isEmpty
+                ? device.type == InputDeviceType.builtIn
+                : device.type == InputDeviceType.usb &&
+                      _usbKey(device) == selected,
+          )
           .firstOrNull;
       if (input == null) {
-        await stop(unsupported);
+        needsCalibration = selected.isNotEmpty;
+        await stop(
+          selected.isEmpty ? unsupported : 'Nguồn thu USB đã chọn chưa kết nối. Cắm lại card hoặc chọn nguồn khác trong Hiệu chỉnh micro.',
+        );
         return;
       }
-      final offset = exercise == null ? null : await _store.offsetFor(input.id);
+      if (audioInput != null) {
+        try {
+          await _store.saveAudioInput(audioInput);
+        } catch (_) {
+          if (_current(run)) {
+            await stop('Chưa lưu được nguồn thu. Kiểm tra bộ nhớ rồi thử lại.');
+          }
+          return;
+        }
+        if (!_current(run)) return;
+      }
+      inputLabel = selected.isEmpty ? 'Micro tích hợp' : _usbLabel(input);
+      final calibrationKey = selected.isEmpty ? input.id : selected;
+      final offset = exercise == null
+          ? null
+          : await _store.offsetFor(calibrationKey);
       if (!_current(run)) return;
       if (exercise != null && offset == null) {
         needsCalibration = true;
-        await stop('Hiệu chỉnh micro đang dùng rồi bấm Tập với micro.');
+        await stop('Hiệu chỉnh nguồn thu đang dùng rồi bấm Tập với micro.');
         return;
       }
       await recorder.setOnConfigChanged((config) {
-        if (_current(run) &&
-            (config.sampleRate != micSampleRate ||
-                config.numChannels != 1 ||
-                config.device?.id != input.id)) {
+        if (!_current(run)) return;
+        if (config.device?.id != input.id) {
           unawaited(stop(interrupted));
+        } else if (config.sampleRate != micSampleRate ||
+            config.numChannels != 1) {
+          unawaited(
+            stop(
+              'Chọn nguồn thu hỗ trợ âm thanh mono 48 kHz trong Hiệu chỉnh micro.',
+            ),
+          );
         }
       });
       if (!_current(run)) return;
@@ -271,8 +325,8 @@ class PracticeSession extends ChangeNotifier {
                       unawaited(
                         _end(
                           persist: () async {
-                            await _store.saveOffset(input.id, measured);
-                            return 'Đã hiệu chỉnh micro ($measured ms). Bạn có thể tập với micro.';
+                            await _store.saveOffset(calibrationKey, measured);
+                            return 'Đã hiệu chỉnh nguồn thu ($measured ms). Bạn có thể tập với micro.';
                           },
                         ),
                       );
