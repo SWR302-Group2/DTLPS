@@ -58,6 +58,8 @@ svg { flex-shrink: 0; vertical-align: middle; }
 }
 .top-mic { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; }
 .top-mic:hover { color: var(--jade); background: var(--surface); }
+.topbar-login { display: inline-flex; align-items: center; min-height: 44px; color: var(--jade-deep); white-space: nowrap; }
+.topbar-login:hover { text-decoration: underline; text-underline-offset: 4px; }
 .mobile-wordmark { display: none; }
 .content { width: min(100%, 1378px); margin: 0 auto; padding: 29px clamp(22px, 3.4vw, 52px) 28px; }
 .skip-link { position: fixed; z-index: 10; top: 12px; left: 12px; transform: translateY(-150%); padding: 11px; background: var(--surface); }

@@ -44,7 +44,9 @@ html:has(.landing)::-webkit-scrollbar { display: none; }
 }
 .landing-nav a:hover, .landing-nav a[aria-current="location"] { color: var(--landing-accent); }
 .landing-nav a:hover::after, .landing-nav a[aria-current="location"]::after { transform: scaleX(1); }
-.landing-header-action { justify-self: end; }
+.landing-header-actions { display: flex; align-items: center; justify-self: end; gap: clamp(8px, 1.4vw, 16px); }
+.landing-login { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 720; white-space: nowrap; }
+.landing-login:hover { text-decoration: underline; text-underline-offset: 4px; }
 .landing .button.primary { color: #222218; background: var(--landing-accent); }
 .landing .button.primary:hover:not(:disabled) { background: #f0d3a1; }
 

@@ -20,6 +20,13 @@ class ProgressStore {
   late final _prefs = SharedPreferencesAsync();
   static const _attempt = 'dtlps.attempt.v1.';
   static const _calibration = 'dtlps.calibration.v1.';
+  static const _audioInput = 'dtlps.audio-input.v1';
+
+  Future<String> audioInput() async =>
+      await _prefs.getString(_audioInput) ?? '';
+
+  Future<void> saveAudioInput(String input) =>
+      _prefs.setString(_audioInput, input);
 
   Future<int?> offsetFor(String input) async {
     final value = await _prefs.getInt('$_calibration$input');

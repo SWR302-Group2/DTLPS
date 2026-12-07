@@ -50,8 +50,12 @@ const pinnedRange = (stage) => stage.evaluate((element) => {
   return [start, track.clientHeight - element.offsetHeight];
 });
 
-function installSyntheticMic() {
+function installSyntheticMic(initialUsb = false) {
   const tracks = [];
+  const builtIn = "synthetic-dtlps-test-mic";
+  const usb = "synthetic-dtlps-test-usb";
+  let usbConnected = initialUsb;
+  let permitted = false;
   let context;
   let receiver;
   let destination;
@@ -63,7 +67,15 @@ function installSyntheticMic() {
       receiver = audio;
     }
   };
-  navigator.mediaDevices.getUserMedia = async () => {
+  navigator.mediaDevices.enumerateDevices = async () => permitted ? [
+    { kind: "audioinput", deviceId: builtIn, label: "Micro mô phỏng" },
+    ...(usbConnected ? [{ kind: "audioinput", deviceId: usb, label: "Card thu âm USB mô phỏng" }] : []),
+  ] : [];
+  navigator.mediaDevices.getUserMedia = async ({ audio }) => {
+    const deviceId = audio.deviceId?.exact ?? builtIn;
+    if (deviceId !== builtIn && !(usbConnected && deviceId === usb)) {
+      throw new DOMException("Selected input is unavailable", "OverconstrainedError");
+    }
     if (context) await context.close();
     context = new AudioContext();
     destination = context.createMediaStreamDestination();
@@ -73,8 +85,9 @@ function installSyntheticMic() {
     floor.start();
     const track = destination.stream.getAudioTracks()[0];
     const originalSettings = track.getSettings.bind(track);
-    track.getSettings = () => ({ ...originalSettings(), deviceId: "synthetic-dtlps-test-mic" });
+    track.getSettings = () => ({ ...originalSettings(), deviceId });
     tracks.push(track);
+    permitted = true;
     await context.resume();
     return destination.stream;
   };
@@ -98,6 +111,11 @@ function installSyntheticMic() {
     pluck,
     ready: () => (receiver?.currentTime ?? 0) > 0.3,
     states: () => tracks.map((track) => track.readyState),
+    inputs: () => tracks.map((track) => track.getSettings().deviceId),
+    setUsb(connected) {
+      usbConnected = connected;
+      navigator.mediaDevices.dispatchEvent(new Event("devicechange"));
+    },
     disconnect: () => {
       const track = tracks.at(-1);
       track.stop();
@@ -564,6 +582,32 @@ test("desktop catalog, accent-insensitive search, tempo, sample and instrument p
   assert.deepEqual(errors, []);
 });
 
+test("email account screens support preview, navigation and narrow layouts", async ({ newContext }, testInfo) => {
+  const context = await newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  const { page, errors } = await newPage(context, "/thu-vien");
+  await page.getByRole("link", { name: "Đăng nhập", exact: true }).click();
+  await expect(page).toHaveURL(/\/dang-nhap$/);
+  await expect(page.getByRole("heading", { name: "Đăng nhập" })).toBeVisible();
+  await checkWidth(page);
+  await page.screenshot({ path: testInfo.outputPath("dang-nhap-web.png") });
+  const email = page.getByRole("textbox", { name: "Email" });
+  await email.fill("email-sai");
+  await page.getByRole("button", { name: "Gửi liên kết đăng nhập" }).click();
+  assert.equal(await email.evaluate((input) => input.validity.typeMismatch), true);
+  await page.getByRole("link", { name: "Đăng ký", exact: true }).click();
+  await expect(page).toHaveURL(/\/dang-ky$/);
+  await expect(email).toHaveValue("");
+  await page.setViewportSize({ width: 320, height: 720 });
+  await checkWidth(page);
+  await page.screenshot({ path: testInfo.outputPath("dang-ky-web-320.png") });
+  await email.fill("ban@example.com");
+  await email.press("Enter");
+  await expect(page.getByRole("status")).toHaveText(/chưa gửi liên kết/);
+  await page.getByRole("link", { name: "Về thư viện" }).click();
+  await expect(page).toHaveURL(/\/thu-vien$/);
+  assert.deepEqual(errors, []);
+});
+
 test("first visit spotlights the next control, traps focus and can be replayed", async ({ newContext }, testInfo) => {
   const context = await newContext({ viewport: { width: 320, height: 720 }, hasTouch: true, isMobile: true }, true);
   await context.addInitScript(installSyntheticMic);
@@ -620,12 +664,13 @@ test("microphone denial preserves navigation and allows retry", async ({ newCont
   assert.deepEqual(errors, []);
 });
 
-test("mobile practice runs through synthetic microphone, calibration, live feedback and saved history", async ({ newContext }) => {
+test("mobile practice keeps the chosen USB input through calibration and scoring", async ({ newContext }) => {
   const context = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await context.addInitScript(installSyntheticMic);
+  await context.addInitScript(installSyntheticMic, true);
   const { page, errors } = await newPage(context, "/luyen/goi-day-ho?doan=cau-1&tocdo=75");
   await page.getByRole("button", { name: "Tập với micro" }).click();
   await page.getByRole("button", { name: "Bật và kiểm tra micro" }).click();
+  await page.getByRole("combobox", { name: "Nguồn thu" }).selectOption({ label: "Card thu âm USB mô phỏng" });
   const calibrate = page.getByRole("button", { name: "Hiệu chỉnh 8 nhịp" });
   await calibrate.waitFor();
   await page.waitForFunction(() => window.testMic.ready());
@@ -634,7 +679,8 @@ test("mobile practice runs through synthetic microphone, calibration, live feedb
   await page.evaluate(() => window.testMic.follow('.beat-dots [aria-current="step"]'));
   await calibrate.click();
   await page.getByText(/Đã hiệu chỉnh ·/).waitFor({ timeout: 14000 });
-  assert.deepEqual(await page.evaluate(() => window.testMic.states()), ["ended"]);
+  assert.deepEqual(await page.evaluate(() => window.testMic.states()), ["ended", "ended"]);
+  assert.deepEqual(await page.evaluate(() => window.testMic.inputs()), ["synthetic-dtlps-test-mic", "synthetic-dtlps-test-usb"]);
   await page.getByRole("link", { name: "Quay lại bài tập" }).click();
   assert.equal(await page.getByLabel("Đoạn tập").inputValue(), "cau-1");
   assert.equal(await page.getByLabel("Tốc độ").inputValue(), "75");
@@ -659,7 +705,8 @@ test("mobile practice runs through synthetic microphone, calibration, live feedb
   await checkWidth(page);
   await page.locator(".mistakes summary").click();
   assert.ok(await page.locator(".mistakes li").count() >= 2);
-  assert.deepEqual(await page.evaluate(() => window.testMic.states()), ["ended", "ended"]);
+  assert.deepEqual(await page.evaluate(() => window.testMic.states()), ["ended", "ended", "ended"]);
+  assert.equal(await page.evaluate(() => window.testMic.inputs().at(-1)), "synthetic-dtlps-test-usb");
 
   const history = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("dtlps.attempt.v1.")).map((key) => JSON.parse(localStorage.getItem(key))));
   assert.equal(history.length, 1);
@@ -678,8 +725,16 @@ test("mobile practice runs through synthetic microphone, calibration, live feedb
   assert.equal(await page.getByLabel("Tốc độ").inputValue(), "75");
   await page.getByRole("button", { name: "Tập với micro" }).click();
   await page.getByText(/Đếm vào/).waitFor();
-  await page.evaluate(() => window.testMic.disconnect());
+  await page.evaluate(() => {
+    window.testMic.disconnect();
+    window.testMic.setUsb(false);
+  });
   await page.getByText(/Micro đã ngắt/).waitFor();
+  const openings = await page.evaluate(() => window.testMic.inputs().length);
+  await page.getByRole("button", { name: "Tập với micro" }).click();
+  await page.getByText(/Không tìm thấy nguồn thu đã chọn/).waitFor();
+  assert.equal(await page.evaluate(() => window.testMic.inputs().length), openings);
+  await page.evaluate(() => window.testMic.setUsb(true));
   await page.getByRole("button", { name: "Tập với micro" }).click();
   await page.getByText(/Đếm vào/).waitFor();
   await page.evaluate(() => {

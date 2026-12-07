@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
+import { audioInputId } from "@/lib/practiceStorage";
 import { openMicrophone } from "../audio/input";
 
 export function useMicrophone() {
@@ -11,6 +12,7 @@ export function useMicrophone() {
   const open = useCallback((
     onReading: Parameters<typeof openMicrophone>[1],
     onInterrupt: Parameters<typeof openMicrophone>[2],
+    deviceId = audioInputId(),
   ) => {
     stop();
     const controller = new AbortController();
@@ -18,7 +20,7 @@ export function useMicrophone() {
     return openMicrophone(controller.signal, onReading, (reason) => {
       stop();
       onInterrupt(reason);
-    });
+    }, deviceId);
   }, [stop]);
 
   useEffect(() => stop, [stop]);

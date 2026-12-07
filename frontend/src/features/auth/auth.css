@@ -1,0 +1,68 @@
+.auth-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+  min-height: 100dvh;
+}
+.auth-art {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-items: center;
+  overflow: hidden;
+  padding: clamp(22px, 4.5vw, 64px);
+  background: radial-gradient(ellipse at 50% 46%, #2e513e, var(--jade-deep) 72%);
+  color: #fff7e5;
+}
+.auth-brand {
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 18px;
+  font-weight: 720;
+}
+.auth-brand img { width: 48px; height: auto; }
+.auth-instrument { justify-self: center; width: min(100%, 630px); height: auto; }
+.auth-main { display: grid; place-items: center; padding: clamp(22px, 5vw, 72px); }
+.auth-content { width: min(100%, 385px); }
+.auth-content .back-link { min-height: 44px; margin-bottom: 14px; }
+.auth-content h1 { font: 650 clamp(2.2rem, 4vw, 3.4rem)/1.1 var(--serif); color: var(--jade-deep); }
+.auth-content p { margin-top: 10px; color: var(--muted); }
+.auth-content .auth-preview {
+  margin: 20px 0;
+  padding: 9px 12px;
+  border-inline-start: 2px solid var(--jade);
+  background: var(--mint);
+  color: var(--jade-deep);
+  font-size: 13px;
+}
+.auth-form { display: grid; gap: 13px; }
+.auth-form input {
+  width: 100%;
+  min-height: 48px;
+  padding: 9px 12px;
+  border: 1px solid #aab9af;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
+}
+.auth-form .button { min-height: 48px; white-space: normal; }
+.auth-content .auth-switch { margin-top: 20px; font-size: 14px; }
+.auth-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--jade-deep);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-weight: 720;
+}
+@media (max-width: 720px) {
+  .auth-page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .auth-art { min-height: 154px; display: flex; align-items: flex-start; }
+  .auth-instrument { position: absolute; bottom: -20px; right: 0; width: min(66%, 320px); }
+  .auth-main { align-items: start; }
+}

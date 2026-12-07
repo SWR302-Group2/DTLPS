@@ -7,6 +7,7 @@ export async function openMicrophone(
   signal: AbortSignal,
   onReading: (reading: InputReading) => void,
   onInterrupt: (reason: string) => void,
+  deviceId: string,
 ) {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || typeof AudioWorkletNode === "undefined") {
     throw new Error("Micro cần trình duyệt hỗ trợ Web Audio và địa chỉ HTTPS hoặc localhost.");
@@ -43,8 +44,8 @@ export async function openMicrophone(
     dispose();
     onInterrupt(reason);
   }
-  const onEnded = () => interrupt("Micro đã ngắt. Hãy kết nối lại rồi thử tiếp.");
-  const onDeviceChange = () => interrupt("Thiết bị âm thanh đã thay đổi. Hãy kiểm tra và hiệu chỉnh lại micro.");
+  const onEnded = () => interrupt("Micro đã ngắt. Kết nối lại thiết bị thu rồi thử tiếp.");
+  const onDeviceChange = () => interrupt("Thiết bị âm thanh đã thay đổi. Kiểm tra lại nguồn thu rồi bắt đầu lại.");
   const onPageHide = () => interrupt("Bạn đã rời màn hình này. Micro đã dừng.");
   const onVisibilityChange = () => {
     if (document.hidden) onPageHide();
@@ -58,7 +59,10 @@ export async function openMicrophone(
       context.resume(),
       context.audioWorklet.addModule(workletUrl),
       devices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+        audio: {
+          echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1,
+          ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
+        },
         video: false,
       }).then((media) => {
         stream = media;
@@ -68,6 +72,10 @@ export async function openMicrophone(
     if (closed || !stream) return null;
     track = stream.getAudioTracks()[0];
     if (!track || track.readyState !== "live") throw new Error("Chưa tìm thấy tín hiệu từ micro.");
+    const settings = track.getSettings();
+    if (deviceId && settings.deviceId !== deviceId) {
+      throw new Error("Trình duyệt chưa mở đúng nguồn thu. Chọn lại nguồn trong Thiết lập micro.");
+    }
     track.addEventListener("ended", onEnded, { once: true });
     source = context.createMediaStreamSource(stream);
     worklet = new AudioWorkletNode(context, "dtlps-pluck", { outputChannelCount: [1] });
@@ -79,7 +87,6 @@ export async function openMicrophone(
     };
     source.connect(worklet).connect(context.destination);
     devices.addEventListener("devicechange", onDeviceChange);
-    const settings = track.getSettings();
     return {
       context,
       key: `${settings.deviceId ?? ""}:${settings.groupId ?? ""}:${track.label}@${context.sampleRate}`,
@@ -96,7 +103,9 @@ export async function openMicrophone(
 export function microphoneError(error: unknown) {
   if (error instanceof DOMException) {
     if (error.name === "NotAllowedError") return "Chưa có quyền micro. Bật quyền ở cạnh thanh địa chỉ rồi thử lại.";
-    if (error.name === "NotFoundError") return "Không tìm thấy micro. Hãy kết nối micro rồi thử lại.";
+    if (error.name === "NotFoundError" || error.name === "OverconstrainedError") {
+      return "Không tìm thấy nguồn thu đã chọn. Kết nối lại thiết bị hoặc đổi Nguồn thu trong Thiết lập micro.";
+    }
     if (error.name === "NotReadableError") return "Micro đang bận hoặc chưa sẵn sàng. Đóng ứng dụng đang dùng micro rồi thử lại.";
     return "Không mở được micro. Hãy tải lại trang rồi thử lại.";
   }

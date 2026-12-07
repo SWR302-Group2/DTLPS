@@ -84,26 +84,81 @@ class _PracticePageState extends State<PracticePage>
   }
 
   Future<void> _openCalibration() async {
-    final accepted = await showDialog<bool>(
+    final inventory = _session.audioInputs();
+    String? selected;
+    final source = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Hiệu chỉnh micro'),
-        content: const Text(
-          'Đặt điện thoại gần đàn. Bật micro rồi gảy thử một dây. Khi app đã nhận tiếng đàn, bấm Hiệu chỉnh 8 nhịp và gảy một lần mỗi khi số đổi.',
+      builder: (context) => FutureBuilder(
+        future: inventory,
+        builder: (context, snapshot) => StatefulBuilder(
+          builder: (context, setDialogState) {
+            final choices = snapshot.data?.choices;
+            final current = selected ?? snapshot.data?.selected ?? '';
+            final connected = choices?.containsKey(current) ?? false;
+            return AlertDialog(
+              title: const Text('Hiệu chỉnh micro'),
+              scrollable: true,
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (choices == null)
+                    Text(
+                      snapshot.hasError
+                          ? 'Chưa tìm được thiết bị thu. Đóng hộp này rồi mở lại.'
+                          : 'Đang tìm nguồn thu…',
+                    )
+                  else
+                    DropdownButtonFormField<String>(
+                      initialValue: current,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Nguồn thu'),
+                      items: [
+                        for (final item in choices.entries)
+                          DropdownMenuItem(
+                            value: item.key,
+                            child: Text(
+                              item.value,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        if (!connected)
+                          DropdownMenuItem(
+                            value: current,
+                            enabled: false,
+                            child: const Text(
+                              'Nguồn USB chưa kết nối',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: (value) =>
+                          setDialogState(() => selected = value),
+                    ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Cắm card thu âm USB trước khi mở hộp này. Bật nguồn đã chọn rồi gảy thử một dây.',
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Để sau'),
+                ),
+                FilledButton(
+                  onPressed: connected
+                      ? () => Navigator.pop(context, current)
+                      : null,
+                  child: const Text('Bật và kiểm tra nguồn thu'),
+                ),
+              ],
+            );
+          },
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Để sau'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Bật và kiểm tra micro'),
-          ),
-        ],
       ),
     );
-    if (mounted && accepted == true) await _session.record();
+    if (mounted && source != null) await _session.record(audioInput: source);
   }
 
   @override
@@ -158,7 +213,7 @@ class _PracticePageState extends State<PracticePage>
                     (
                       target: _calibrationGuide,
                       title: 'Hiệu chỉnh micro',
-                      detail: 'Gảy thử để kiểm tra tín hiệu rồi gảy theo 8 nhịp trên màn hình.',
+                      detail: 'Chọn nguồn thu, gảy thử rồi gảy theo 8 nhịp trên màn hình.',
                     ),
                     (
                       target: _gradeGuide,
@@ -264,7 +319,7 @@ class _PracticePageState extends State<PracticePage>
                     const SizedBox(height: 12),
                     Text(
                       graded
-                          ? 'Trước lượt đầu, gảy một dây theo 8 nhịp trên màn hình để hiệu chỉnh micro.'
+                          ? 'Chọn nguồn thu rồi gảy một dây theo 8 nhịp để hiệu chỉnh.'
                           : 'Cổ tranh đang hỗ trợ nghe mẫu theo cấu hình dây riêng.',
                     ),
                     Wrap(
@@ -369,13 +424,14 @@ class _PracticePageState extends State<PracticePage>
     final status = switch (mode) {
       PracticeMode.idle => _session.message,
       PracticeMode.sample => _reference ? 'Đang nghe nốt mốc' : 'Đang nghe mẫu',
-      PracticeMode.openingMic => 'Đang mở micro. Cho phép khi điện thoại hỏi.',
+      PracticeMode.openingMic =>
+        'Đang mở nguồn thu. Cấp quyền micro nếu điện thoại hỏi.',
       PracticeMode.checking =>
         _session.message.isNotEmpty
             ? _session.message
             : _session.heardPluck
             ? 'Đã nhận tiếng đàn. Bạn có thể bắt đầu hiệu chỉnh.'
-            : 'Gảy thử một dây gần micro. Chờ app báo đã nhận tiếng đàn.',
+            : 'Gảy thử một dây. Chờ app báo đã nhận tiếng đàn.',
       PracticeMode.calibrating =>
         elapsed == null || elapsed < 0
             ? 'Chuẩn bị gảy theo nhịp'
@@ -403,6 +459,14 @@ class _PracticePageState extends State<PracticePage>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (_session.inputLabel case final String input
+                    when mode != PracticeMode.sample)
+                  Text(
+                    'Nguồn thu · $input',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
                 if (status.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),

@@ -103,3 +103,11 @@ rtk proxy pnpm --dir frontend dev --host 127.0.0.1 --port 4192 --strictPort
 ## App Android và iOS
 
 App Flutter nằm trong `mobile/`, gồm thư viện, nghe mẫu, luyện với micro và tiến độ trên thiết bị. [Cách chạy và kiểm thử](mobile/README.md)
+
+### Tập đàn qua card thu âm USB
+
+Nối đầu ra pickup hoặc `LINE OUT` của đàn vào đầu vào trên card thu âm USB. Laptop nhận card qua USB. Trên Android, dùng card tương thích USB Audio và điện thoại hỗ trợ USB host qua cổng dữ liệu hoặc OTG.
+
+1. Trên web, mở **Thiết lập micro** và chọn card trong **Nguồn thu**. Nếu trình duyệt chưa hiện tên card, bấm **Bật và kiểm tra micro**, cấp quyền rồi chọn card.
+2. Trên Android, mở bài tập, bấm **Hiệu chỉnh micro**, chọn card trong **Nguồn thu** rồi bấm **Bật và kiểm tra nguồn thu**. Nguồn Android cần thu được PCM mono 48 kHz.
+3. Gảy thử một dây, chọn **Hiệu chỉnh 8 nhịp** và gảy theo màn hình. App dùng lại nguồn đã chọn khi bấm **Tập với micro**. Nếu rút card, kết nối lại hoặc chọn nguồn khác rồi thử tiếp.
