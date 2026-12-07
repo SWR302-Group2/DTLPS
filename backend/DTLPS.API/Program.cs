@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using DTLPS.Repository;
+using DTLPS.Service.Catalog;
 using DTLPS.Service.PracticeSessions;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Net.Http.Headers;
@@ -9,6 +10,7 @@ builder.Services.AddControllers();
 builder.Services.AddHealthChecks();
 builder.Services.AddRepository();
 builder.Services.AddScoped<PracticeSessionService>();
+builder.Services.AddScoped<CatalogService>();
 builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>

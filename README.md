@@ -66,6 +66,40 @@ pnpm build
 
 `VITE_API_URL` trỏ đến ASP.NET Core API.
 
+## Quản trị thư viện
+
+Mở `/quan-tri` trên web và nhập access token của tài khoản có `users.role = 'admin'`. Quản trị viên nhập tên, mã, nguồn và bản tập rồi bấm **Xuất bản bài tập**. Web và app đã cấu hình địa chỉ API đọc bài đã xuất bản qua `GET /api/catalog/songs`.
+
+### Thử quản trị cục bộ
+
+Khởi động PostgreSQL và chạy migration theo các bước trên. Tạo danh tính thử nghiệm với `dotnet user-jwts` rồi cấp quyền trên cơ sở dữ liệu phát triển.
+
+```powershell
+$dtlpsAccount = [guid]::NewGuid().ToString()
+$dtlpsTokenSettings = Join-Path $env:TEMP 'dtlps-admin-local-settings.json'
+'{}' | Set-Content -LiteralPath $dtlpsTokenSettings
+rtk proxy dotnet user-jwts create --project backend/DTLPS.API/DTLPS.API.csproj --name $dtlpsAccount --issuer dtlps-local --audience dtlps-local --valid-for 8h --appsettings-file $dtlpsTokenSettings
+"INSERT INTO users (id, role) VALUES ('$dtlpsAccount', 'admin');" | rtk proxy docker compose -f docker/docker-compose.yml exec -T db psql -U dtlps -d dtlps -v ON_ERROR_STOP=1
+```
+
+Chạy API với môi trường `Development` trong một cửa sổ PowerShell.
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+$env:Auth__Audience = 'dtlps-local'
+$env:Authentication__Schemes__Bearer__ValidIssuer = 'dtlps-local'
+$env:Authentication__Schemes__Bearer__ValidAudiences__0 = 'dtlps-local'
+$env:Cors__AllowedOrigins__0 = 'http://127.0.0.1:4192'
+rtk proxy dotnet run --project backend/DTLPS.API --no-launch-profile --urls http://127.0.0.1:5180
+```
+
+Chạy web trong cửa sổ PowerShell khác rồi mở `http://127.0.0.1:4192/quan-tri`. Lấy lại token bằng `rtk proxy dotnet user-jwts print <id> --project backend/DTLPS.API/DTLPS.API.csproj --output token`.
+
+```powershell
+$env:VITE_API_URL = 'http://127.0.0.1:5180'
+rtk proxy pnpm --dir frontend dev --host 127.0.0.1 --port 4192 --strictPort
+```
+
 ## App Android và iOS
 
 App Flutter nằm trong `mobile/`, gồm thư viện, nghe mẫu, luyện với micro và tiến độ trên thiết bị. [Cách chạy và kiểm thử](mobile/README.md)

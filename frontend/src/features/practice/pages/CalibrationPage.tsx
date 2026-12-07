@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Guide } from "@/shared/components/Guide";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, AudioLines, Check, Headphones, Mic, RotateCcw, Square, Volume2 } from "lucide-react";
 import { latestCalibration, saveCalibration } from "@/lib/practiceStorage";
@@ -161,6 +162,11 @@ export function CalibrationPage() {
           {!instruments[instrument].acceptsMicrophone ? <p className="notice">Cổ tranh hiện có dây tham chiếu và chế độ nghe mẫu.</p> : (
             <>
               <p className="muted">Dùng micro tích hợp trong phòng yên. Âm thanh chỉ được xử lý trong trình duyệt.</p>
+              <ol className="mic-steps">
+                <li>Bật micro rồi chọn cho phép khi trình duyệt hỏi.</li>
+                <li>Gảy thử dây Hò. Khi app báo đã nhận nốt, bấm <strong>Hiệu chỉnh 8 nhịp</strong>.</li>
+                <li>Chờ nhịp 1 rồi gảy một lần mỗi khi một chấm sáng.</li>
+              </ol>
               {busy && (
                 <div className="mic-reading">
                   <div className="reading-caption"><span><AudioLines size={16} /> Tín hiệu micro</span><span>{tooLoud ? "Vỡ tiếng" : tooNoisy ? "Nhiễu" : heard === null ? "Chờ tiếng gảy" : "Đã nhận nốt"}</span></div>
@@ -183,7 +189,11 @@ export function CalibrationPage() {
                 </div>
               )}
               <div className="button-row">
-                {!busy && <button className="button primary" onClick={() => void checkMic()}><Mic size={17} /> {saved ? "Kiểm tra lại micro" : "Bật và kiểm tra micro"}</button>}
+                {!busy && <>
+                  <button id="guide-mic-check" className="button primary" onClick={() => void checkMic()}><Mic size={17} /> {saved ? "Kiểm tra lại micro" : "Bật và kiểm tra micro"}</button>
+                  <Guide name="microphone" steps={[{ target: "guide-mic-check", title: "Kiểm tra tín hiệu trước", detail: "Cho phép dùng micro. Gảy thử một lần dây Hò rồi đợi app nhận nốt mới bắt đầu đếm 8 nhịp." }]}
+                    finishLabel="Bật và kiểm tra micro" onFinish={() => void checkMic()} />
+                </>}
                 {phase === "checking" && <button className="button primary" onClick={startCalibration} disabled={!canCalibrate}><RotateCcw size={17} /> Hiệu chỉnh 8 nhịp</button>}
                 {busy && <button className="button secondary" onClick={stop}><Square size={15} /> {phase === "opening" ? "Hủy mở micro" : "Tắt micro"}</button>}
               </div>

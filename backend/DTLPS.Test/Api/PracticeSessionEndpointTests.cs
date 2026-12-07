@@ -287,6 +287,45 @@ public sealed class PracticeSessionEndpointTests
             Assert.Equal(1, saved.ExtraNoteCount);
         });
 
+    [PostgresFact]
+    public Task Catalog_WhenAdminPublishes_SongBecomesPlayableAndCodeStaysUnique()
+        => InTestSchemaAsync(async connectionString =>
+        {
+            using var app = CreateApp(connectionString);
+            await using var scope = app.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<DtlpsDbContext>();
+            await db.Database.MigrateAsync();
+            var adminId = Guid.NewGuid();
+            await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO users (id, role) VALUES ({adminId}, 'admin')");
+            using var admin = app.CreateClient();
+            using var learner = app.CreateClient();
+            using var guest = app.CreateClient();
+            SetToken(admin, adminId);
+            SetToken(learner, Guid.NewGuid());
+
+            const string url = "/api/catalog/songs";
+            var request = new DTLPS.Service.Catalog.PublishLessonRequest("nhip-moi", "Nhịp mới", "Bài tập kiểm thử",
+                72, 2, "Hò Xự\nNghỉ/2\nXang+ Hò");
+            using var unauthorized = await guest.PostAsJsonAsync(url, request);
+            Assert.Equal(HttpStatusCode.Unauthorized, unauthorized.StatusCode);
+            using var forbidden = await learner.PostAsJsonAsync(url, request);
+            Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+            using var invalid = await admin.PostAsJsonAsync(url, request with { Chart = "Xang" });
+            Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+            using var created = await admin.PostAsJsonAsync(url, request);
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+            using var duplicate = await admin.PostAsJsonAsync(url, request);
+            Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+            var catalog = await guest.GetFromJsonAsync<CatalogLesson[]>(url);
+            var lesson = Assert.Single(catalog!, item => item.Id == "nhip-moi");
+            Assert.True(lesson.Graded);
+            Assert.Equal(3, lesson.Bars);
+            Assert.Contains(lesson.Notes, note => note.Symbol == null && note.Bar == 2);
+            using var practice = await learner.PostAsJsonAsync(Collection, ValidStart with { SongVersion = "nhip-moi:1", Segment = "ca-bai" });
+            Assert.Equal(HttpStatusCode.Created, practice.StatusCode);
+            Assert.Equal(4, (await practice.Content.ReadFromJsonAsync<PracticeSessionStarted>())!.TargetNoteCount);
+        });
+
     private static async Task InTestSchemaAsync(Func<string, Task> test)
     {
         var schema = $"dtlps_test_{Guid.NewGuid():N}";

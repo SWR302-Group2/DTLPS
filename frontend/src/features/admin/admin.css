@@ -1,0 +1,9 @@
+.admin-form { display: grid; gap: 14px; margin: 14px 0; }
+.admin-form input, .admin-form textarea {
+  width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 16px;
+}
+.admin-form textarea { resize: vertical; }
+.admin-form button { justify-self: start; min-height: 44px; }
+.admin-score-settings { display: flex; flex-wrap: wrap; gap: 14px; }
+.admin-page .notice a { text-decoration: underline; }

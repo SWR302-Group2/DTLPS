@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'catalog.dart';
+import 'guide.dart';
 import 'practice/practice_page.dart';
 import 'practice/progress.dart';
 
@@ -60,6 +61,7 @@ class _HomeState extends State<_Home> {
   late Future<Catalog> _catalog = Catalog.load();
   final _store = ProgressStore();
   final _search = TextEditingController();
+  final _startGuide = GlobalKey();
   int _tab = 0;
 
   @override
@@ -138,6 +140,19 @@ class _HomeState extends State<_Home> {
     ),
   );
 
+  void _openLesson(Catalog catalog, Song song) {
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PracticePage(
+          song: song,
+          instruments: catalog.instruments,
+          store: _store,
+        ),
+      ),
+    );
+  }
+
   Widget _library(Catalog catalog) {
     final theme = Theme.of(context);
     final term = _searchKey(_search.text.trim());
@@ -180,14 +195,45 @@ class _HomeState extends State<_Home> {
                     excludeFromSemantics: true,
                   ),
                 ),
+                FilledButton.icon(
+                  key: _startGuide,
+                  onPressed: () => _openLesson(catalog, catalog.songs.first),
+                  icon: const Icon(Icons.play_arrow),
+                  label: const Text('Bắt đầu luyện'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xfffff7e5),
+                    foregroundColor: theme.colorScheme.primary,
+                  ),
+                ),
               ],
             ),
           ),
         ),
         const SizedBox(height: 24),
-        Semantics(
-          header: true,
-          child: Text('Bài tập gảy đơn', style: theme.textTheme.headlineSmall),
+        Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  'Bài tập gảy đơn',
+                  style: theme.textTheme.headlineSmall,
+                ),
+              ),
+            ),
+            GuideLauncher(
+              name: 'library',
+              finishLabel: 'Mở bài này',
+              onFinish: () => _openLesson(catalog, catalog.songs.first),
+              steps: [
+                (
+                  target: _startGuide,
+                  title: 'Mở bài tập đầu tiên',
+                  detail: 'Bấm Bắt đầu luyện để mở bài đầu, hoặc chọn một bài trong thư viện bên dưới.',
+                ),
+              ],
+            ),
+          ],
         ),
         const SizedBox(height: 12),
         TextField(
@@ -231,18 +277,7 @@ class _HomeState extends State<_Home> {
                 '${song.bpm} BPM  •  Nhịp ${song.beatsPerBar}/4  •  ${song.bars} ô',
               ),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                FocusScope.of(context).unfocus();
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => PracticePage(
-                      song: song,
-                      instruments: catalog.instruments,
-                      store: _store,
-                    ),
-                  ),
-                );
-              },
+              onTap: () => _openLesson(catalog, song),
             ),
           ),
       ],

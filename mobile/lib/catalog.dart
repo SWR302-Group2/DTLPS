@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 
@@ -154,6 +155,77 @@ class Catalog {
     if (songs.isEmpty || instruments.isEmpty) {
       throw const FormatException('Danh mục bài tập trống');
     }
-    return Catalog(songs, instruments);
+    final available = {for (final song in songs) song.code: song};
+    const snapshot = String.fromEnvironment('DTLPS_CATALOG_JSON');
+    if (snapshot.isNotEmpty) {
+      for (final song in _published(snapshot, instruments.first.id)) {
+        available[song.code] = song;
+      }
+    }
+    const endpoint = String.fromEnvironment('DTLPS_API_URL');
+    if (endpoint.isNotEmpty) {
+      final client = HttpClient()
+        ..connectionTimeout = const Duration(seconds: 3);
+      try {
+        final url = Uri.parse(
+          '${endpoint.replaceFirst(RegExp(r'/+$'), '')}/api/catalog/songs',
+        );
+        final request = await client.getUrl(url);
+        final response = await request.close().timeout(
+          const Duration(seconds: 3),
+        );
+        if (response.statusCode == HttpStatus.ok) {
+          final body = await response
+              .transform(utf8.decoder)
+              .join()
+              .timeout(const Duration(seconds: 3));
+          for (final song in _published(body, instruments.first.id)) {
+            available[song.code] = song;
+          }
+        }
+      } catch (_) {
+        // Mở thư viện đóng gói khi điện thoại mất kết nối tới API.
+      } finally {
+        client.close(force: true);
+      }
+    }
+    return Catalog(available.values.toList(), instruments);
   }
+
+  static List<Song> _published(String raw, String danTranh) =>
+      (jsonDecode(raw) as List).cast<_Row>().map((song) {
+        return Song(
+          code: song['id'] as String,
+          title: song['title'] as String,
+          version: song['version'] as int,
+          bpm: song['bpm'] as int,
+          beatsPerBar: song['beatsPerBar'] as int,
+          bars: song['bars'] as int,
+          gradedInstruments: {if (song['graded'] == true) danTranh},
+          sections: (song['sections'] as List)
+              .cast<_Row>()
+              .map(
+                (row) => (
+                  code: row['id'] as String,
+                  name: row['name'] as String,
+                  firstBar: row['firstBar'] as int,
+                  lastBar: row['lastBar'] as int,
+                ),
+              )
+              .toList(),
+          notes: (song['notes'] as List)
+              .cast<_Row>()
+              .map(
+                (row) => (
+                  id: row['id'] as String,
+                  bar: row['bar'] as int,
+                  beat: (row['beat'] as num).toDouble(),
+                  length: (row['length'] as num).toDouble(),
+                  symbol: row['symbol'] as String?,
+                  octave: row['octave'] as int? ?? 0,
+                ),
+              )
+              .toList(),
+        );
+      }).toList();
 }

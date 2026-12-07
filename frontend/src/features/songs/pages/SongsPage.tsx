@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AudioLines, ChevronRight, Mic, Play, Search } from "lucide-react";
-import { songs } from "../catalog";
+import { Guide } from "@/shared/components/Guide";
+import { useCatalog } from "../useCatalog";
 import { noteNames } from "../notation";
 import hero from "../assets/dan-tranh.webp";
 
@@ -10,6 +11,8 @@ function searchable(text: string) {
 }
 
 export function SongsPage() {
+  const { songs } = useCatalog();
+  const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const visible = songs.filter((song) => searchable(song.title).includes(searchable(query.trim())));
 
@@ -21,7 +24,7 @@ export function SongsPage() {
           <h1 id="hero-title">Tự luyện<br />đàn tranh</h1>
           <p>Nghe mẫu, đọc ký hiệu và gảy theo nhịp. Xem nhịp và cao độ ngay trên từng nốt.</p>
           <div className="button-row">
-            <Link className="button hero-button" to={`/luyen/${songs[0].id}`}><Play size={16} /> Bắt đầu luyện</Link>
+            <Link id="guide-open-lesson" className="button hero-button" to={`/luyen/${songs[0].id}`}><Play size={16} /> Bắt đầu luyện</Link>
             <Link className="hero-link" to="/hieu-chinh"><Mic size={15} /> Hiệu chỉnh micro</Link>
           </div>
         </div>
@@ -33,10 +36,14 @@ export function SongsPage() {
             <h2 id="library-title">Bài tập gảy đơn</h2>
             <p>{songs.length} bài để tập nhịp, đổi dây và đổi quãng.</p>
           </div>
-          <label className="search-box">
-            <Search size={18} aria-hidden="true" />
-            <input type="search" aria-label="Tìm bài tập" placeholder="Tìm bài tập…" value={query} onChange={(event) => setQuery(event.target.value)} />
-          </label>
+          <div className="button-row">
+            <Guide name="library" steps={[{ target: "guide-open-lesson", title: "Mở bài tập đầu tiên", detail: "Bấm Bắt đầu luyện để mở bài đầu, hoặc chọn một bài trong thư viện bên dưới." }]}
+              finishLabel="Mở bài này" onFinish={() => void navigate(`/luyen/${songs[0].id}`)} />
+            <label className="search-box">
+              <Search size={18} aria-hidden="true" />
+              <input type="search" aria-label="Tìm bài tập" placeholder="Tìm bài tập…" value={query} onChange={(event) => setQuery(event.target.value)} />
+            </label>
+          </div>
         </header>
         {visible.length === 0 ? <div className="panel empty"><Search size={25} /><p>Chưa tìm thấy bài tập phù hợp.</p><button className="button secondary" onClick={() => setQuery("")}>Xóa tìm kiếm</button></div> : (
           <div className="song-grid">

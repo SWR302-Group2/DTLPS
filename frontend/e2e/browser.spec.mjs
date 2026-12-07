@@ -8,8 +8,11 @@ const test = baseTest.extend({
   newContext: async ({ browser, baseURL }, use) => {
     const contexts = [];
     try {
-      await use(async (options) => {
+      await use(async (options, guide = false) => {
         const context = await browser.newContext({ baseURL, ...options });
+        if (!guide) await context.addInitScript(() => {
+          for (const name of ["library", "practice", "microphone"]) localStorage.setItem(`dtlps.guide.${name}.v1`, "done");
+        });
         contexts.push(context);
         return context;
       });
@@ -317,19 +320,22 @@ test("scroll moves the camera from the foot to the strings with room for the not
   const right = techniques.locator(".landing-technique-stage").first();
   await right.scrollIntoViewIfNeeded();
   const leftCanvas = techniques.getByRole("img", { name: /3D tay trái/ });
+  // Load both scenes before observing their one-shot animations.
+  await Promise.all([right.getByRole("img").waitFor(), leftCanvas.waitFor()]);
+  await scrollAt(page, anchor);
   const leftResting = await leftCanvas.evaluate((canvas) => canvas.toDataURL());
   const noteIsFlying = () => [...document.querySelectorAll("#cach-choi .landing-pluck-note")]
     .some((note) => Number(note.style.opacity) > 0.65);
   await Promise.all([
     page.waitForFunction(noteIsFlying),
     page.waitForFunction((restingFrame) => document.querySelector("#cach-choi figure:last-child canvas").toDataURL() !== restingFrame, leftResting),
+    right.scrollIntoViewIfNeeded(),
   ]);
   assert.equal(await techniques.getByRole("button").count(), 0);
   await scrollAt(page, anchor);
   await page.waitForFunction(() => [...document.querySelectorAll("#cach-choi .landing-pluck-note")]
     .every((note) => note.style.opacity === "0"));
-  await right.scrollIntoViewIfNeeded();
-  await page.waitForFunction(noteIsFlying);
+  await Promise.all([page.waitForFunction(noteIsFlying), right.scrollIntoViewIfNeeded()]);
 
   const compact = await newContext({ viewport: { width: 320, height: 720 }, reducedMotion: "reduce", isMobile: true });
   await compact.addInitScript(keepDrawingBuffer);
@@ -547,11 +553,51 @@ test("desktop catalog, accent-insensitive search, tempo, sample and instrument p
   assert.deepEqual(await page.evaluate(() => window.testMic.states()), []);
   await page.getByRole("button", { name: "Dừng mẫu" }).click();
   await page.getByLabel("Nhạc cụ").selectOption("co-tranh");
-  assert.equal(await page.getByRole("button", { name: "Luyện có chấm" }).isDisabled(), true);
+  assert.equal(await page.getByRole("button", { name: "Tập với micro" }).isDisabled(), true);
   await page.getByText("Hò · A3", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Nghe mẫu" }).click();
   await page.locator('.score-note[aria-current="step"]').waitFor();
   await page.getByRole("button", { name: "Dừng mẫu" }).click();
+  assert.deepEqual(errors, []);
+});
+
+test("first visit spotlights the next control, traps focus and can be replayed", async ({ newContext }, testInfo) => {
+  const context = await newContext({ viewport: { width: 320, height: 720 }, hasTouch: true, isMobile: true }, true);
+  await context.addInitScript(installSyntheticMic);
+  const { page, errors } = await newPage(context, "/thu-vien");
+  let dialog = page.getByRole("dialog");
+  await dialog.getByRole("heading", { name: "Mở bài tập đầu tiên" }).waitFor();
+  const anchor = await page.locator("#guide-open-lesson").boundingBox();
+  const hole = await dialog.locator(".guide-hole").boundingBox();
+  assert.ok(anchor && hole && Math.abs(hole.y - anchor.y) <= 5 && hole.width >= anchor.width);
+  await page.keyboard.press("Tab");
+  assert.equal(await dialog.evaluate((node) => node.contains(document.activeElement)), true);
+  await page.screenshot({ path: testInfo.outputPath("guide-library.png") });
+  await dialog.getByRole("button", { name: "Mở bài này", exact: true }).click();
+  await dialog.getByRole("heading", { name: "Chọn đoạn tập", exact: true }).waitFor();
+  await dialog.locator(".guide-hole").click();
+  await dialog.getByRole("heading", { name: "Nghe mẫu", exact: true }).waitFor();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await page.reload();
+  assert.equal(await dialog.count(), 0);
+  await page.getByRole("button", { name: "Hướng dẫn", exact: true }).click();
+  await dialog.getByRole("heading", { name: "Chọn đoạn tập", exact: true }).waitFor();
+  await dialog.getByRole("button", { name: "Bỏ qua" }).click();
+  await page.getByRole("button", { name: "Tập với micro" }).click();
+  await dialog.getByRole("heading", { name: "Kiểm tra tín hiệu trước" }).waitFor();
+  await page.waitForFunction(() => {
+    const card = document.querySelector(".guide-card")?.getBoundingClientRect();
+    const target = document.querySelector("#guide-mic-check")?.getBoundingClientRect();
+    const spotlight = document.querySelector(".guide-hole")?.getBoundingClientRect();
+    return card && target && spotlight && card.top >= 0 && card.bottom <= innerHeight
+      && target.top > 0 && target.bottom < innerHeight && Math.abs(target.top - spotlight.top) <= 5;
+  });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+  await page.screenshot({ path: testInfo.outputPath("guide-microphone.png") });
+  await dialog.getByRole("button", { name: "Bật và kiểm tra micro", exact: true }).click();
+  await page.getByRole("button", { name: "Tắt micro", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Tắt micro", exact: true }).click();
   assert.deepEqual(errors, []);
 });
 
@@ -575,7 +621,7 @@ test("mobile practice runs through synthetic microphone, calibration, live feedb
   const context = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await context.addInitScript(installSyntheticMic);
   const { page, errors } = await newPage(context, "/luyen/goi-day-ho?doan=cau-1&tocdo=75");
-  await page.getByRole("button", { name: "Luyện có chấm" }).click();
+  await page.getByRole("button", { name: "Tập với micro" }).click();
   await page.getByRole("button", { name: "Bật và kiểm tra micro" }).click();
   const calibrate = page.getByRole("button", { name: "Hiệu chỉnh 8 nhịp" });
   await calibrate.waitFor();
@@ -596,7 +642,7 @@ test("mobile practice runs through synthetic microphone, calibration, live feedb
   await page.evaluate(({ notes, extra }) => window.testMic.follow('.score-note[aria-current="step"]', notes, extra), {
     notes: tones, extra: { note: exercise.targets[0].note.id, hz: 261.625565 },
   });
-  await page.getByRole("button", { name: "Luyện có chấm" }).click();
+  await page.getByRole("button", { name: "Tập với micro" }).click();
   await page.getByText(/Đếm vào 1\/2/).waitFor();
   assert.equal(await page.evaluate(() => {
     const score = document.querySelector(".score-viewport").getBoundingClientRect();
@@ -627,11 +673,11 @@ test("mobile practice runs through synthetic microphone, calibration, live feedb
   await page.getByRole("link", { name: "Tập lại" }).click();
   assert.equal(await page.getByLabel("Đoạn tập").inputValue(), "cau-1");
   assert.equal(await page.getByLabel("Tốc độ").inputValue(), "75");
-  await page.getByRole("button", { name: "Luyện có chấm" }).click();
+  await page.getByRole("button", { name: "Tập với micro" }).click();
   await page.getByText(/Đếm vào/).waitFor();
   await page.evaluate(() => window.testMic.disconnect());
   await page.getByText(/Micro đã ngắt/).waitFor();
-  await page.getByRole("button", { name: "Luyện có chấm" }).click();
+  await page.getByRole("button", { name: "Tập với micro" }).click();
   await page.getByText(/Đếm vào/).waitFor();
   await page.evaluate(() => {
     Object.defineProperty(document, "hidden", { value: true, configurable: true });

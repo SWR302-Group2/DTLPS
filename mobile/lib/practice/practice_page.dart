@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../catalog.dart';
+import '../guide.dart';
 import 'practice_session.dart';
 import 'progress.dart';
 import 'scoring.dart';
@@ -32,6 +33,10 @@ class _PracticePageState extends State<PracticePage>
   late Exercise _exercise = Exercise(_song, _section, _instrument, _tempo);
   late final _barKeys = List.generate(_song.bars + 1, (_) => GlobalKey());
   final _resultKey = GlobalKey();
+  final _sectionGuide = GlobalKey();
+  final _sampleGuide = GlobalKey();
+  final _calibrationGuide = GlobalKey();
+  final _gradeGuide = GlobalKey();
   int _tempo = 100;
   bool _reference = false;
   int? _visibleBar;
@@ -78,6 +83,29 @@ class _PracticePageState extends State<PracticePage>
     });
   }
 
+  Future<void> _openCalibration() async {
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hiệu chỉnh micro'),
+        content: const Text(
+          'Đặt điện thoại gần đàn. Bật micro rồi gảy thử một dây. Khi app đã nhận tiếng đàn, bấm Hiệu chỉnh 8 nhịp và gảy một lần mỗi khi số đổi.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Để sau'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Bật và kiểm tra micro'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && accepted == true) await _session.record();
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _session,
@@ -109,7 +137,39 @@ class _PracticePageState extends State<PracticePage>
       }
       final theme = Theme.of(context);
       return Scaffold(
-        appBar: AppBar(title: const Text('Bài tập')),
+        appBar: AppBar(
+          title: const Text('Bài tập'),
+          actions: [
+            if (!_session.busy)
+              GuideLauncher(
+                name: 'practice',
+                steps: [
+                  (
+                    target: _sectionGuide,
+                    title: 'Chọn đoạn tập',
+                    detail: 'Tập một câu ngắn trước. Chọn tốc độ 75% nếu bạn cần thêm thời gian đổi dây.',
+                  ),
+                  (
+                    target: _sampleGuide,
+                    title: 'Nghe mẫu',
+                    detail: 'Bấm Nghe mẫu. Nốt đang phát sẽ sáng lên để bạn theo dõi trên bản tập.',
+                  ),
+                  if (graded) ...[
+                    (
+                      target: _calibrationGuide,
+                      title: 'Hiệu chỉnh micro',
+                      detail: 'Gảy thử để kiểm tra tín hiệu rồi gảy theo 8 nhịp trên màn hình.',
+                    ),
+                    (
+                      target: _gradeGuide,
+                      title: 'Tập với micro',
+                      detail: 'Chờ nhịp đếm rồi gảy theo nốt sáng. Kết quả chỉ rõ nốt sớm, trễ hoặc sai cao độ.',
+                    ),
+                  ],
+                ],
+              ),
+          ],
+        ),
         bottomNavigationBar: _transport(context, graded),
         body: SafeArea(
           top: false,
@@ -135,6 +195,7 @@ class _PracticePageState extends State<PracticePage>
                     ),
                     const SizedBox(height: 20),
                     DropdownButtonFormField<Section>(
+                      key: _sectionGuide,
                       initialValue: _section,
                       isExpanded: true,
                       decoration: const InputDecoration(
@@ -231,9 +292,8 @@ class _PracticePageState extends State<PracticePage>
                         ),
                         if (graded)
                           TextButton.icon(
-                            onPressed: _session.busy
-                                ? null
-                                : () => _session.record(),
+                            key: _calibrationGuide,
+                            onPressed: _session.busy ? null : _openCalibration,
                             icon: const Icon(Icons.tune),
                             label: const Text('Hiệu chỉnh micro'),
                           ),
@@ -310,6 +370,12 @@ class _PracticePageState extends State<PracticePage>
       PracticeMode.idle => _session.message,
       PracticeMode.sample => _reference ? 'Đang nghe nốt mốc' : 'Đang nghe mẫu',
       PracticeMode.openingMic => 'Đang mở micro. Cho phép khi điện thoại hỏi.',
+      PracticeMode.checking =>
+        _session.message.isNotEmpty
+            ? _session.message
+            : _session.heardPluck
+            ? 'Đã nhận tiếng đàn. Bạn có thể bắt đầu hiệu chỉnh.'
+            : 'Gảy thử một dây gần micro. Chờ app báo đã nhận tiếng đàn.',
       PracticeMode.calibrating =>
         elapsed == null || elapsed < 0
             ? 'Chuẩn bị gảy theo nhịp'
@@ -342,10 +408,45 @@ class _PracticePageState extends State<PracticePage>
                     padding: const EdgeInsets.only(bottom: 6),
                     child: Semantics(liveRegion: true, child: Text(status)),
                   ),
-                if (mode == PracticeMode.calibrating)
+                if (mode == PracticeMode.checking ||
+                    mode == PracticeMode.calibrating)
                   LinearProgressIndicator(
                     value: (_session.level * 8).clamp(0, 1).toDouble(),
                     semanticsLabel: 'Mức tín hiệu micro',
+                  ),
+                if (mode == PracticeMode.calibrating)
+                  Wrap(
+                    spacing: 5,
+                    runSpacing: 5,
+                    children: [
+                      for (var beat = 0; beat < 8; beat++)
+                        Semantics(
+                          selected:
+                              elapsed != null &&
+                              elapsed >= 0 &&
+                              elapsed.floor() == beat,
+                          child: Container(
+                            constraints: const BoxConstraints(
+                              minWidth: 27,
+                              minHeight: 27,
+                            ),
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color:
+                                  elapsed != null &&
+                                      elapsed >= 0 &&
+                                      elapsed.floor() == beat
+                                  ? theme.colorScheme.primaryContainer
+                                  : theme.colorScheme.surfaceContainer,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Text(
+                              '${beat + 1}',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 if (elapsed != null &&
                     (mode == PracticeMode.grading ||
@@ -363,6 +464,7 @@ class _PracticePageState extends State<PracticePage>
                   children: [
                     if (mode == PracticeMode.idle) ...[
                       OutlinedButton.icon(
+                        key: _sampleGuide,
                         onPressed: () {
                           _reference = false;
                           _session.play(
@@ -377,6 +479,7 @@ class _PracticePageState extends State<PracticePage>
                       ),
                       if (graded)
                         FilledButton.icon(
+                          key: _gradeGuide,
                           onPressed: () => _session.record(
                             attempt: (
                               exercise: _exercise,
@@ -400,12 +503,30 @@ class _PracticePageState extends State<PracticePage>
                           onPressed: _session.retrySave,
                           child: const Text('Lưu lại'),
                         ),
-                    ] else if (mode != PracticeMode.closing)
-                      FilledButton.icon(
+                      if (_session.needsCalibration)
+                        TextButton(
+                          onPressed: _openCalibration,
+                          child: const Text('Mở hiệu chỉnh'),
+                        ),
+                    ] else if (mode != PracticeMode.closing) ...[
+                      if (mode == PracticeMode.checking)
+                        FilledButton(
+                          onPressed: _session.heardPluck
+                              ? _session.startCalibration
+                              : null,
+                          child: const Text('Hiệu chỉnh 8 nhịp'),
+                        ),
+                      OutlinedButton.icon(
                         onPressed: () => _session.stop('Đã dừng.'),
                         icon: const Icon(Icons.stop),
-                        label: const Text('Dừng'),
+                        label: Text(
+                          mode == PracticeMode.checking ||
+                                  mode == PracticeMode.calibrating
+                              ? 'Tắt micro'
+                              : 'Dừng',
+                        ),
                       ),
+                    ],
                   ],
                 ),
               ],

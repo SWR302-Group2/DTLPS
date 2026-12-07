@@ -9,7 +9,15 @@ import 'audio_signal.dart';
 import 'progress.dart';
 import 'scoring.dart';
 
-enum PracticeMode { idle, sample, openingMic, calibrating, grading, closing }
+enum PracticeMode {
+  idle,
+  sample,
+  openingMic,
+  checking,
+  calibrating,
+  grading,
+  closing,
+}
 
 class PracticeSession extends ChangeNotifier {
   PracticeSession(this._store);
@@ -24,10 +32,13 @@ class PracticeSession extends ChangeNotifier {
   bool _disposed = false;
   bool _recording = false;
   Future<String> Function()? _pendingSave;
+  VoidCallback? _beginCalibration;
 
   PracticeMode mode = PracticeMode.idle;
   double? elapsed;
   double level = 0;
+  bool heardPluck = false;
+  bool needsCalibration = false;
   String message = '';
   Score? score;
   PracticeSummary? result;
@@ -39,6 +50,8 @@ class PracticeSession extends ChangeNotifier {
   void reset() {
     elapsed = null;
     level = 0;
+    heardPluck = false;
+    needsCalibration = false;
     message = '';
     score = null;
     result = null;
@@ -122,6 +135,7 @@ class PracticeSession extends ChangeNotifier {
       final offset = exercise == null ? null : await _store.offsetFor(input.id);
       if (!_current(run)) return;
       if (exercise != null && offset == null) {
+        needsCalibration = true;
         await stop('Hiệu chỉnh micro đang dùng trước khi luyện có chấm.');
         return;
       }
@@ -165,6 +179,13 @@ class PracticeSession extends ChangeNotifier {
       final onsets = <double>[];
       final grading = exercise == null ? null : Score(exercise);
       score = grading;
+      _beginCalibration = () {
+        startAt = now() + 1.2;
+        onsets.clear();
+        elapsed = -1.2;
+        mode = PracticeMode.calibrating;
+        notifyListeners();
+      };
       _listeners.add(
         recorder.onStateChanged().listen(
           (state) {
@@ -185,21 +206,29 @@ class PracticeSession extends ChangeNotifier {
             // shortcut: Neo vào gói PCM đầu, dùng timestamp phần cứng nếu sai số vượt ngưỡng nghiệm thu.
             final firstSample = origin ??=
                 lastChunk - bytes.length / (2 * micSampleRate);
-            final first = startAt ??=
-                lastChunk + (exercise?.countIn ?? 1.15) + 0.12;
-            mode = exercise == null
-                ? PracticeMode.calibrating
-                : PracticeMode.grading;
+            if (mode == PracticeMode.openingMic) {
+              mode = exercise == null
+                  ? PracticeMode.checking
+                  : PracticeMode.grading;
+              if (exercise != null) {
+                startAt = lastChunk + exercise.countIn + 0.12;
+              }
+            }
+            final first = startAt;
             try {
               detector.read(
                 bytes,
                 (at, hz) {
                   if (!_current(run)) return;
                   final time = firstSample + at;
-                  if (grading != null) {
+                  if (grading != null && first != null) {
                     grading.add(time - first - offset! / 1000, hz);
                   } else if (hz != null) {
-                    onsets.add(time);
+                    if (first == null) {
+                      heardPluck = true;
+                    } else {
+                      onsets.add(time);
+                    }
                   }
                 },
                 (at, rms, peak, noise) {
@@ -216,6 +245,7 @@ class PracticeSession extends ChangeNotifier {
                     );
                     return;
                   }
+                  if (first == null) return;
                   final through = firstSample + at - analysisDelay;
                   if (grading != null) {
                     final processed = through - first - offset! / 1000;
@@ -233,11 +263,10 @@ class PracticeSession extends ChangeNotifier {
                   } else if (through > first + 7.3) {
                     final measured = calculateOffset(onsets, first);
                     if (measured == null) {
-                      unawaited(
-                        stop(
-                          'Chưa đo được độ trễ ổn định. Gảy một lần theo mỗi nhịp rồi thử lại.',
-                        ),
-                      );
+                      startAt = null;
+                      elapsed = null;
+                      mode = PracticeMode.checking;
+                      message = 'Chưa đo được độ trễ ổn định. Bấm Hiệu chỉnh 8 nhịp để gảy lại.';
                     } else {
                       unawaited(
                         _end(
@@ -272,8 +301,8 @@ class PracticeSession extends ChangeNotifier {
         }
         if (startAt case final double first) {
           elapsed = math.min(current - first, exercise?.duration ?? 7.0);
-          notifyListeners();
         }
+        notifyListeners();
       });
     } catch (_) {
       if (_current(run)) await stop(unsupported);
@@ -281,6 +310,13 @@ class PracticeSession extends ChangeNotifier {
   }
 
   Future<void> stop([String? notice]) => _end(notice: notice);
+
+  void startCalibration() {
+    if (mode == PracticeMode.checking && heardPluck) {
+      message = '';
+      _beginCalibration?.call();
+    }
+  }
 
   Future<void> retrySave() async {
     if (!canRetrySave) return;
@@ -311,6 +347,7 @@ class PracticeSession extends ChangeNotifier {
     final playing = mode == PracticeMode.sample;
     mode = PracticeMode.closing;
     _timer?.cancel();
+    _beginCalibration = null;
     elapsed = null;
     level = 0;
     _closing = _release(playing).then((released) async {

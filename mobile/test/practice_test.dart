@@ -6,6 +6,7 @@ import 'package:dtlps_mobile/practice/audio_signal.dart';
 import 'package:dtlps_mobile/practice/scoring.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -98,6 +99,10 @@ void main() {
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 700);
+    SharedPreferences.setMockInitialValues({
+      'dtlps.guide.library.v1': true,
+      'dtlps.guide.practice.v1': true,
+    });
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -109,6 +114,8 @@ void main() {
     await tester.enterText(find.byType(TextField), 'goi day ho');
     await tester.pumpAndSettle();
     expect(find.text('Qua nhịp cầu'), findsNothing);
+    await tester.ensureVisible(find.text('Gọi dây Hò'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Gọi dây Hò'));
     await tester.pumpAndSettle();
     expect(find.text('Tập với micro'), findsOneWidget);
@@ -132,6 +139,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nghe mẫu'), findsOneWidget);
     expect(find.text('Tập với micro'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('Guide lần đầu mở bài, chỉ từng nút và có thể mở lại', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    await tester.runAsync(() async {
+      await tester.pumpWidget(const DtlpsApp());
+      await Catalog.load();
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Mở bài tập đầu tiên'), findsOneWidget);
+    await tester.tap(find.text('Mở bài này'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chọn đoạn tập'), findsOneWidget);
+    await tester.tap(find.text('Tiếp theo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bước 2/4'), findsOneWidget);
+    await tester.tap(find.text('Bỏ qua'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bước 2/4'), findsNothing);
+    await tester.tap(find.byTooltip('Hướng dẫn'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bước 1/4'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

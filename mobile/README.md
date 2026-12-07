@@ -2,7 +2,9 @@
 
 App Flutter cho Android và iOS. Danh mục 5 bài tập, các đoạn và tần số dây lấy từ `backend/DTLPS.Repository/Catalog/PrototypeV1.json`.
 
-App phát âm mẫu ở tốc độ 75% hoặc 100%. Với đàn tranh, chọn **Hiệu chỉnh micro**, gảy một dây theo 8 nhịp trên màn hình, rồi chọn **Tập với micro**. App báo nhịp và cao độ theo từng nốt và lưu kết quả tại mục **Tiến độ** trên điện thoại. Cổ tranh hỗ trợ nghe mẫu theo cấu hình riêng. Âm thanh từ micro được xử lý trong bộ nhớ.
+Lần đầu mở thư viện và bài tập, app làm nổi các nút cần dùng. Bấm **Hướng dẫn** để xem lại. App phát âm mẫu ở tốc độ 75% hoặc 100%.
+
+Với đàn tranh, chọn **Hiệu chỉnh micro**, bấm **Bật và kiểm tra micro** rồi gảy thử một dây. Khi app nhận tiếng đàn, bấm **Hiệu chỉnh 8 nhịp**, chờ nhịp 1 và gảy một lần mỗi khi số đổi. Sau khi lưu hiệu chỉnh, bấm **Tập với micro**. App báo nhịp và cao độ từng nốt, rồi lưu kết quả tại **Tiến độ** trên điện thoại. Cổ tranh hỗ trợ nghe mẫu theo cấu hình riêng. Âm thanh thu từ micro được xử lý trong bộ nhớ.
 
 ## Chạy và kiểm tra
 
@@ -19,6 +21,8 @@ rtk proxy flutter run
 ```
 
 `rtk proxy flutter build apk --debug` tạo `build/app/outputs/flutter-apk/app-debug.apk`. Trên macOS, dùng `rtk proxy flutter build ios --no-codesign` để kiểm tra bản build iOS. Chọn thiết bị bằng `flutter devices` và `flutter run -d <device>` nếu có nhiều thiết bị.
+
+App đọc bài mới đã xuất bản khi có `--dart-define=DTLPS_API_URL=<địa-chỉ-API>`. Máy ảo Android dùng `http://10.0.2.2:5180` để gọi API trên máy tính. Khi cần đóng gói bài mới để học ngoại tuyến, truyền mảng JSON từ `GET /api/catalog/songs` qua tùy chọn `DTLPS_CATALOG_JSON` trong file dùng với `--dart-define-from-file`.
 
 Ngưỡng chấm lấy từ bản thử nghiệm DTLPS. Kiểm tra trên đàn, micro và điện thoại thật trước khi công bố độ chính xác. Lịch sử của bản này lưu theo thiết bị.
 
