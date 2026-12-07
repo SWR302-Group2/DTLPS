@@ -65,3 +65,7 @@ pnpm build
 ```
 
 `VITE_API_URL` trỏ đến ASP.NET Core API.
+
+## App Android và iOS
+
+App Flutter nằm trong `mobile/`, gồm thư viện, nghe mẫu, luyện với micro và tiến độ trên thiết bị. [Cách chạy và kiểm thử](mobile/README.md)
