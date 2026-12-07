@@ -121,7 +121,7 @@ html:has(.landing)::-webkit-scrollbar { display: none; }
 .landing-instrument-stage canvas, .landing-instrument-stage img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .landing-instrument-stage img { object-fit: contain; }
 .landing-instrument-grid:is([data-instrument="waiting"], [data-instrument="fallback"]) canvas { visibility: hidden; }
-.landing-pluck-notes { position: absolute; inset: 0; pointer-events: none; }
+.landing-pluck-notes { position: absolute; inset: 0; pointer-events: none; overflow: clip; }
 .landing-instrument-grid:not([data-instrument="ready"]) .landing-pluck-notes { visibility: hidden; }
 .landing-pluck-note {
   position: absolute;

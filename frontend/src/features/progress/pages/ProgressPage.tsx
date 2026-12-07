@@ -34,7 +34,7 @@ export function ProgressPage() {
           <div className="empty">
             <span className="empty-icon"><AudioLines size={28} /></span>
             <h3>Chưa có lượt luyện</h3>
-            <p>Hoàn thành một lượt có chấm để xem nhịp và cao độ tại đây.</p>
+            <p>Chọn bài và hoàn thành một lượt Tập với micro để xem kết quả ở đây.</p>
             <Link className="button primary" to="/thu-vien">Chọn bài tập <ArrowRight size={17} /></Link>
           </div>
         ) : (

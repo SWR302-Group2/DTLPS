@@ -1,0 +1,29 @@
+# DTLPS Mobile
+
+App Flutter cho Android và iOS. Danh mục 5 bài tập, các đoạn và tần số dây lấy từ `backend/DTLPS.Repository/Catalog/PrototypeV1.json`.
+
+Lần đầu mở thư viện và bài tập, app làm nổi các nút cần dùng. Bấm **Hướng dẫn** để xem lại. App phát âm mẫu ở tốc độ 75% hoặc 100%.
+
+Với đàn tranh, chọn **Hiệu chỉnh micro**, bấm **Bật và kiểm tra micro** rồi gảy thử một dây. Khi app nhận tiếng đàn, bấm **Hiệu chỉnh 8 nhịp**, chờ nhịp 1 và gảy một lần mỗi khi số đổi. Sau khi lưu hiệu chỉnh, bấm **Tập với micro**. App báo nhịp và cao độ từng nốt, rồi lưu kết quả tại **Tiến độ** trên điện thoại. Cổ tranh hỗ trợ nghe mẫu theo cấu hình riêng. Âm thanh thu từ micro được xử lý trong bộ nhớ.
+
+## Chạy và kiểm tra
+
+Cần Flutter 3.50.2 trở lên, Android SDK 36 và JDK 17 trở lên cho Android. Cần macOS và Xcode để chạy iOS.
+
+Thêm thư mục `flutter/bin` vào `PATH`. Nếu Android SDK nằm ngoài vị trí mặc định, đặt `ANDROID_HOME` trỏ đến thư mục SDK.
+
+```powershell
+cd mobile
+rtk proxy flutter pub get
+rtk proxy flutter analyze
+rtk proxy flutter test
+rtk proxy flutter run
+```
+
+`rtk proxy flutter build apk --debug` tạo `build/app/outputs/flutter-apk/app-debug.apk`. Trên macOS, dùng `rtk proxy flutter build ios --no-codesign` để kiểm tra bản build iOS. Chọn thiết bị bằng `flutter devices` và `flutter run -d <device>` nếu có nhiều thiết bị.
+
+App đọc bài mới đã xuất bản khi có `--dart-define=DTLPS_API_URL=<địa-chỉ-API>`. Máy ảo Android dùng `http://10.0.2.2:5180` để gọi API trên máy tính. Khi cần đóng gói bài mới để học ngoại tuyến, truyền mảng JSON từ `GET /api/catalog/songs` qua tùy chọn `DTLPS_CATALOG_JSON` trong file dùng với `--dart-define-from-file`.
+
+Ngưỡng chấm lấy từ bản thử nghiệm DTLPS. Kiểm tra trên đàn, micro và điện thoại thật trước khi công bố độ chính xác. Lịch sử của bản này lưu theo thiết bị.
+
+Ảnh đàn và biểu tượng dây đàn lấy từ frontend DTLPS. Playfair Display dùng SIL Open Font License, kèm `assets/Playfair-OFL.txt`. [Nguồn phông chữ](https://github.com/google/fonts/tree/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/playfairdisplay)

@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from "reac
 import { ArrowLeft, ArrowRight, AudioLines, Check, ChevronRight, Headphones, Mic, Music2, Play, RotateCcw, Square, Timer } from "lucide-react";
 import { NotFound } from "@/shared/components/NotFound";
 import { latestCalibration, percent, saveAttempt } from "@/lib/practiceStorage";
-import { songs } from "@/features/songs/catalog";
+import { useCatalog } from "@/features/songs/useCatalog";
+import { Guide } from "@/shared/components/Guide";
 import { instruments, noteNames, notePitch, type InstrumentId, type Song, type Speed } from "@/features/songs/notation";
 import { ScoreBoard } from "../components/ScoreBoard";
 import { useGrading } from "../hooks/useGrading";
@@ -12,7 +13,9 @@ import { feedbackLabels, makeExercise, type Summary } from "../scoring";
 
 export function PracticePage() {
   const { songId } = useParams();
+  const { songs, loading } = useCatalog();
   const song = songs.find((item) => item.id === songId);
+  if (!song && loading) return <p role="status">Đang mở bài tập…</p>;
   return song ? <PracticeSong key={song.id} song={song} /> : <NotFound />;
 }
 
@@ -70,7 +73,7 @@ function PracticeSong({ song }: { song: Song }) {
   const count = Math.min(song.beatsPerBar, Math.floor((view.elapsed + exercise.countIn) / exercise.beatSeconds) + 1);
   const time = Math.max(0, cursor ?? (view.result ? exercise.duration : 0));
   const pitch = notePitch(1, 0, instrument);
-  const gradeable = instruments[instrument].acceptsMicrophone;
+  const gradeable = instruments[instrument].acceptsMicrophone && song.graded !== false;
   const mistakes = view.result ? exercise.targets.filter(({ note }) => {
     const feedback = view.feedback[note.id];
     return feedback?.rhythm !== "on" || feedback?.pitch !== "right";
@@ -92,6 +95,14 @@ function PracticeSong({ song }: { song: Song }) {
         <span className="eyebrow"><Music2 size={16} /> {song.focus.toLocaleUpperCase("vi-VN")}</span>
         <h1>{song.title}</h1>
         <p>{song.description}</p>
+        {!gradingBusy && !listening && <Guide name="practice" steps={[
+          { target: "guide-section", title: "Chọn đoạn tập", detail: "Tập một câu ngắn trước. Chọn tốc độ 75% nếu bạn cần thêm thời gian đổi dây." },
+          { target: "guide-sample", title: "Nghe mẫu", detail: "Bấm Nghe mẫu. Nốt đang phát sẽ sáng lên để bạn theo dõi trên bản tập." },
+          ...(gradeable ? [
+            { target: "guide-calibrate", title: "Hiệu chỉnh micro", detail: "Ở lần đầu, mở Hiệu chỉnh micro. Gảy thử để kiểm tra tín hiệu rồi gảy theo 8 nhịp trên màn hình." },
+            { target: "guide-grade", title: "Tập với micro", detail: "Sau khi hiệu chỉnh, bấm Tập với micro. Chờ nhịp đếm rồi gảy theo nốt sáng. Kết quả chỉ rõ nốt sớm, trễ hoặc sai cao độ." },
+          ] : []),
+        ]} />}
       </header>
 
       <div className="practice-layout">
@@ -99,7 +110,7 @@ function PracticeSong({ song }: { song: Song }) {
           <section className="panel transport" ref={transport} aria-label="Điều khiển bài tập">
             <div className="practice-fields">
               <label className="field">Đoạn tập
-                <select value={section.id} disabled={gradingBusy || listening} onChange={(event) => change("doan", event.target.value)}>
+                <select id="guide-section" value={section.id} disabled={gradingBusy || listening} onChange={(event) => change("doan", event.target.value)}>
                   {song.sections.map((item) => <option key={item.id} value={item.id}>{item.name} · Ô {item.firstBar}–{item.lastBar}</option>)}
                 </select>
               </label>
@@ -117,7 +128,7 @@ function PracticeSong({ song }: { song: Song }) {
               </label>
             </div>
             <div className="button-row">
-              <button className="button secondary" disabled={gradingBusy} onClick={() => {
+              <button id="guide-sample" className="button secondary" disabled={gradingBusy} onClick={() => {
                 if (listening) stopSample();
                 else {
                   clear();
@@ -125,12 +136,12 @@ function PracticeSong({ song }: { song: Song }) {
                 }
               }}>{listening ? <Square size={15} /> : <Headphones size={18} />}{listening ? "Dừng mẫu" : "Nghe mẫu"}</button>
               {gradingBusy ? <button className="button primary" onClick={() => grading.stop()}><Square size={15} /> {view.phase === "opening" ? "Hủy mở micro" : "Dừng luyện"}</button> :
-                <button className="button primary" disabled={!gradeable} onClick={() => void startGraded()}>
+                <button id="guide-grade" className="button primary" disabled={!gradeable} onClick={() => void startGraded()}>
                   {view.result ? <RotateCcw size={17} /> : <Play size={16} />}
-                  {view.result ? "Tập lại đoạn này" : "Luyện có chấm"}
+                  {view.result ? "Tập lại đoạn này" : "Tập với micro"}
                 </button>}
             </div>
-            {!gradeable && <p className="small muted">Hãy chọn đàn tranh để luyện có chấm bằng micro.</p>}
+            {!gradeable && <p className="small muted">{instrument === "co-tranh" ? "Chọn đàn tranh để tập với micro." : "Bài này chỉ có chế độ Nghe mẫu."}</p>}
             {view.phase === "opening" && <p className="small muted" role="status">Đang mở micro…</p>}
             {(view.message || sample.error) && (
               <div className="notice warning" role="status">
@@ -183,7 +194,7 @@ function PracticeSong({ song }: { song: Song }) {
             <progress className="play-progress" value={time} max={exercise.duration} aria-label="Tiến độ đoạn đang phát" />
             <ScoreBoard exercise={exercise} beats={song.beatsPerBar} cursor={cursor} feedback={view.feedback} />
             <div className="score-footer">
-              <span><AudioLines size={16} /> {view.phase === "active" ? (counting ? "Chuẩn bị gảy theo ký hiệu." : "Đang chấm qua micro") : listening ? "Đang nghe âm mẫu" : "↑ Cao · ↓ Thấp · Nghỉ giữ phách"}</span>
+              <span><AudioLines size={16} /> {view.phase === "active" ? (counting ? "Chờ hết nhịp đếm rồi gảy." : "Gảy theo nốt sáng") : listening ? "Đang phát mẫu" : "↑ Cao · ↓ Thấp · Nghỉ giữ phách"}</span>
               <span role="status">{view.latest && <strong>{view.latest}</strong>}{view.extras > 0 && <> · Thừa {view.extras}</>}</span>
             </div>
           </section>
@@ -192,8 +203,8 @@ function PracticeSong({ song }: { song: Song }) {
         <aside className="practice-aside">
           <section className="panel side-panel">
             <div className="panel-heading"><span className="feature-icon"><Mic size={19} /></span><h2>Micro</h2></div>
-            <p>{calibration ? "Đã lưu hiệu chỉnh cho micro trên thiết bị này." : "Hiệu chỉnh một lần trước khi luyện với đàn."}</p>
-            <Link to={calibrationPath} className="inline-link">Thiết lập micro <ChevronRight size={16} /></Link>
+            <p>{calibration ? "Đã lưu hiệu chỉnh cho micro trên thiết bị này." : "Hiệu chỉnh trước lần đầu tập với micro."}</p>
+            <Link id="guide-calibrate" to={calibrationPath} className="inline-link">Hiệu chỉnh micro <ChevronRight size={16} /></Link>
           </section>
           <section className="panel side-panel">
             <div className="panel-heading"><span className="feature-icon"><Music2 size={19} /></span><h2>Cách đọc</h2></div>

@@ -30,6 +30,7 @@ export type Song = {
   description: string;
   bpm: number;
   beatsPerBar: 2 | 4;
+  graded?: boolean;
   measures: readonly (readonly Note[])[];
   sections: readonly Section[];
 };

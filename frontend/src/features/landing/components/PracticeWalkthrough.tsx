@@ -7,9 +7,9 @@ import { percent } from "@/lib/practiceStorage";
 const song = songs[0];
 const reference = notePitch(1, 0, "dan-tranh");
 const steps = [
-  { title: "Nghe mẫu", description: "Chọn đoạn và tốc độ. Nốt đang phát sẽ sáng theo phách.", preview: song.title, icon: Headphones },
-  { title: "Hiệu chỉnh micro", description: "Gảy dây mốc theo 8 nhịp nhìn để căn độ trễ.", preview: "Tín hiệu micro", icon: Mic },
-  { title: "Gảy và xem điểm", description: "Xem nhịp, cao độ và những chỗ cần tập lại.", preview: "Kết quả lượt tập", icon: Target },
+  { title: "Nghe mẫu", description: "Chọn đoạn và tốc độ rồi bấm Nghe mẫu. Nốt đang phát sẽ sáng trên bản tập.", preview: song.title, icon: Headphones },
+  { title: "Hiệu chỉnh micro", description: "Bật micro và gảy thử. Khi thấy Đã nhận nốt, bấm Hiệu chỉnh 8 nhịp.", preview: "Tín hiệu micro", icon: Mic },
+  { title: "Tập với micro", description: "Gảy theo nốt sáng. Cuối lượt, xem nốt nào gảy sớm, trễ hoặc lệch cao độ.", preview: "Kết quả lượt tập", icon: Target },
 ];
 const wave = [12, 18, 30, 22, 42, 60, 48, 72, 98, 63, 86, 50, 66, 36, 45, 28, 19, 32, 17, 22, 11, 15, 8, 11];
 const exampleResults = [

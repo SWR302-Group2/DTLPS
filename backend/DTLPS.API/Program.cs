@@ -1,11 +1,43 @@
+using System.Security.Claims;
 using DTLPS.Repository;
+using DTLPS.Service.Catalog;
+using DTLPS.Service.PracticeSessions;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Net.Http.Headers;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddHealthChecks();
-builder.Services.AddRepository(builder.Configuration.GetConnectionString("Default"));
+builder.Services.AddRepository();
+builder.Services.AddScoped<PracticeSessionService>();
+builder.Services.AddScoped<CatalogService>();
+builder.Services.AddSingleton(TimeProvider.System);
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+{
+    options.Authority = builder.Configuration["Auth:Authority"];
+    options.Audience = builder.Configuration["Auth:Audience"];
+    options.MapInboundClaims = false;
+    options.Events.OnTokenValidated = context =>
+    {
+        if (!Guid.TryParse(context.Principal?.FindFirstValue("sub"), out var userId) || userId == Guid.Empty)
+            context.Fail("Invalid account subject.");
+
+        return Task.CompletedTask;
+    };
+});
+builder.Services.AddAuthorization();
+
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+    .WithOrigins(allowedOrigins)
+    .WithHeaders(HeaderNames.Authorization, HeaderNames.ContentType)
+    .WithMethods("GET", "POST", "PUT")));
 
 var app = builder.Build();
+app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
 app.Run();

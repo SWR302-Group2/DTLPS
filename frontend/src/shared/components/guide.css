@@ -1,0 +1,43 @@
+.guide-layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  overflow: hidden;
+}
+.guide-layer::backdrop { background: rgba(10, 23, 18, 0.66); }
+.guide-layer:has(.guide-hole:not([hidden]))::backdrop { background: transparent; }
+.guide-hole {
+  position: absolute;
+  padding: 0;
+  border: 2px solid #f5f8df;
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: 0 0 0 200vmax rgba(10, 23, 18, 0.66);
+}
+.guide-card {
+  position: absolute;
+  width: min(360px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 10px 32px rgb(10 23 18 / 28%);
+}
+.guide-card h2 { margin: 2px 0 6px; font: 650 22px/1.2 var(--serif); }
+.guide-card h2:focus { outline: none; }
+.guide-position { color: var(--muted); font-size: 13px; }
+.guide-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.guide-actions .button, .guide-launch { min-height: 44px; }
+.page-intro .guide-launch { margin-top: 12px; }
+.mic-steps { padding-inline-start: 1.35rem; line-height: 1.5; }
+.mic-steps li + li { margin-top: 4px; }

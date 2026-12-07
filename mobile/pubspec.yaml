@@ -1,0 +1,36 @@
+name: dtlps_mobile
+description: App luyện đàn tranh DTLPS cho Android và iOS.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  dtlps_catalog:
+    path: ../backend/DTLPS.Repository/Catalog
+  audioplayers: ^6.8.1
+  record: ^7.2.0
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  record_platform_interface: ^2.2.0
+  shared_preferences_platform_interface: ^2.4.2
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/instrument.webp
+    - assets/bridges.png
+    - assets/Playfair-OFL.txt
+  fonts:
+    - family: Playfair Display
+      fonts:
+        - asset: assets/PlayfairDisplay.ttf
+          weight: 600

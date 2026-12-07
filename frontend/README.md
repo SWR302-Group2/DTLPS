@@ -13,12 +13,22 @@ Mục **Việt Nam** có địa cầu xoay và zoom theo cuộn cùng chế đ�
 
 Micro hoạt động ở localhost hoặc HTTPS. Chọn bài, bấm **Luyện có chấm**, hiệu chỉnh micro nếu được yêu cầu rồi quay lại đoạn đang tập. Lượt hoàn thành và độ lệch của từng micro được lưu trên trình duyệt.
 
+## Kiểm thử
+
 ```powershell
+pnpm --dir frontend exec playwright install chromium
 pnpm --dir frontend test
 pnpm --dir frontend test:e2e
 ```
 
-Kiểm thử E2E dùng Edge cài sẵn trên Windows. Trên hệ điều hành khác, cài Chromium bằng `pnpm --dir frontend exec playwright install chromium`. Bài kiểm chạy bản production với tín hiệu gảy tổng hợp đưa qua MediaStream và AudioWorklet, đi qua hiệu chỉnh, chấm, ngắt micro và tải lại lịch sử.
+Playwright tự build và mở Vite preview tại `http://127.0.0.1:4173`. Khi cổng bận, đặt `$env:E2E_PORT = '4174'` trước khi chạy. Các bài kiểm trong `e2e/` dùng Chromium với tín hiệu gảy tổng hợp qua MediaStream và AudioWorklet để kiểm hiệu chỉnh, chấm, ngắt micro và tải lại lịch sử.
+
+```powershell
+pnpm --dir frontend test:e2e:ui
+pnpm --dir frontend test:e2e:report
+```
+
+Dùng `pnpm --dir frontend test:e2e --headed` để xem trình duyệt chạy. Report HTML nằm trong `frontend/e2e/.output/report`. GitHub Actions cài Chromium, chạy E2E và tải report cùng trace lên khi thất bại.
 
 Thư viện hiện có năm bài gảy đơn soạn để thử luồng. Bản ký hiệu dân ca, cấu hình dây và ngưỡng chấm cần được duyệt trên đàn thật. Âm mẫu phát bằng Web Audio. Cổ tranh có cấu hình nghe mẫu, chờ kiểm thử đàn thật trước khi mở chấm.
 

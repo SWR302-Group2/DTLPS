@@ -95,7 +95,7 @@ export function useGrading(exercise: Exercise, onComplete: (summary: Summary) =>
         release();
         setView({
           ...initial, needsCalibration: true,
-          message: "Cần hiệu chỉnh micro đang dùng trước khi luyện có chấm.",
+          message: "Hiệu chỉnh micro đang dùng rồi bấm Tập với micro.",
         });
         return;
       }

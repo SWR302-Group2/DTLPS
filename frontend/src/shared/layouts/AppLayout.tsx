@@ -14,7 +14,7 @@ export function AppLayout() {
   const library = pathname === "/thu-vien" || pathname.startsWith("/luyen/");
   const current = library ? "Thư viện bài tập" : navigation.find(({ to }) => to === pathname)?.label ?? "Phòng luyện";
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (!document.querySelector("dialog.guide-layer[open]")) window.scrollTo(0, 0);
   }, [pathname]);
 
   return (
