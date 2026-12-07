@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test as baseTest } from "@playwright/test";
+import { expect, test as baseTest } from "@playwright/test";
 import { continentDestinations, followCrane, globeCamera, projectPoint } from "../src/features/landing/atlas/globe.ts";
 import { songs } from "../src/features/songs/catalog.ts";
 import { makeExercise } from "../src/features/practice/scoring.ts";
@@ -125,7 +125,7 @@ function installSyntheticMic() {
 test("landing anchors scroll smoothly, respect reduced motion and open the library", async ({ newContext }) => {
   const context = await newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
   const { page, errors } = await newPage(context);
-  await page.getByRole("heading", { name: "Luyện đàn tranh có chấm từng nốt" }).waitFor();
+  await page.getByRole("heading", { name: "Tự tập đàn tranh" }).waitFor();
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth), "none");
   const heroImage = page.getByRole("img", { name: "Mô hình đàn tranh 3D với nốt nhạc bay trên dây" });
   assert.ok(await heroImage.evaluate(async (image) => { await image.decode(); return image.naturalWidth > 0; }));
@@ -210,7 +210,7 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   await walkthrough.getByText("Hiệu chỉnh micro", { exact: true }).click();
   await preview.getByText("Nhịp 1 / 8", { exact: true }).waitFor();
   await walkthrough.getByRole("radio", { name: "Hiệu chỉnh micro" }).press("ArrowDown");
-  assert.equal(await walkthrough.getByRole("radio", { name: "Gảy và xem điểm" }).isChecked(), true);
+  assert.equal(await walkthrough.getByRole("radio", { name: "Tập với micro" }).isChecked(), true);
   await preview.getByText("Tập lại ô 2 · Nốt Xang", { exact: true }).waitFor();
 
   await navigation.getByRole("link", { name: "Đàn tranh", exact: true }).click();
@@ -241,9 +241,9 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   await checkWidth(page);
   await navigation.getByRole("link", { name: "Câu hỏi" }).click();
   assert.equal(new URL(page.url()).hash, "#cau-hoi");
-  await page.getByRole("heading", { name: "Kiểm tra trước lượt chấm" }).waitFor();
+  await page.getByRole("heading", { name: "Chuẩn bị micro" }).waitFor();
   await page.getByText("Cổ tranh dùng được không?", { exact: true }).click();
-  await page.getByText(/Cổ tranh có cấu hình dây tham chiếu/).waitFor();
+  await page.getByText(/Tính năng Tập với micro dành cho đàn tranh/).waitFor();
   const footer = page.getByRole("contentinfo");
   await footer.getByRole("link", { name: "Cách chơi", exact: true }).click();
   assert.equal(new URL(page.url()).hash, "#cach-choi");
@@ -293,8 +293,11 @@ test("scroll moves the camera from the foot to the strings with room for the not
   await scrollAt(page, anchor);
   const initial = await canvasFrame(page);
   assert.ok(await grid.locator(".landing-pluck-note").evaluateAll((notes) => notes.every((note) => !note.style.transform)));
-  await scrollAt(page, anchor + travel - 10);
-  await page.waitForFunction(() => [...document.querySelectorAll(".landing-pluck-note")].some((note) => Number(note.style.opacity) > 0.7));
+  await Promise.all([
+    page.waitForFunction(() => [...document.querySelectorAll(".landing-instrument-stage .landing-pluck-note")]
+      .some((note) => Number(note.style.opacity) > 0.7)),
+    scrollAt(page, anchor + travel - 10),
+  ]);
   assert.notEqual(await canvasFrame(page), initial, "Scrolling down moves the camera into the strings");
   assert.ok(await grid.locator(".landing-instrument-stage").evaluate((stage) => {
     const bounds = stage.getBoundingClientRect();
@@ -535,7 +538,7 @@ test("desktop catalog, accent-insensitive search, tempo, sample and instrument p
   const context = await newContext({ viewport: { width: 1440, height: 900 } });
   await context.addInitScript(installSyntheticMic);
   const { page, errors } = await newPage(context, "/thu-vien");
-  await page.getByRole("heading", { name: "Tự luyện đàn tranh" }).waitFor();
+  await page.getByRole("heading", { name: "Bài tập đàn tranh" }).waitFor();
   assert.equal(await page.locator(".song-card").count(), 5);
   await checkWidth(page);
   const search = page.getByRole("searchbox", { name: "Tìm bài tập" });
@@ -649,7 +652,7 @@ test("mobile practice runs through synthetic microphone, calibration, live feedb
     const navigation = document.querySelector(".sidebar").getBoundingClientRect();
     return score.top >= 0 && score.bottom <= navigation.top;
   }), true);
-  await page.getByText("Đang chấm qua micro", { exact: true }).waitFor();
+  await page.getByText("Gảy theo nốt sáng", { exact: true }).waitFor();
   await context.setOffline(true);
   await page.locator(".score-note.needs-review").first().waitFor();
   await page.getByRole("heading", { name: "Kết quả lượt tập" }).waitFor({ timeout: 15000 });
@@ -667,9 +670,9 @@ test("mobile practice runs through synthetic microphone, calibration, live feedb
   assert.equal(history[0].rhythmCorrect, exercise.targets.length - 1);
   await context.setOffline(false);
   await page.getByRole("link", { name: "Xem tiến độ" }).click();
-  await page.locator(".history-row").waitFor();
+  await expect(page.locator(".history-row")).toHaveCount(1);
   await page.reload();
-  assert.equal(await page.locator(".history-row").count(), 1);
+  await expect(page.locator(".history-row")).toHaveCount(1);
   await page.getByRole("link", { name: "Tập lại" }).click();
   assert.equal(await page.getByLabel("Đoạn tập").inputValue(), "cau-1");
   assert.equal(await page.getByLabel("Tốc độ").inputValue(), "75");
@@ -687,7 +690,7 @@ test("mobile practice runs through synthetic microphone, calibration, live feedb
   await page.getByText(/Micro đã dừng/).waitFor();
   assert.ok(await page.evaluate(() => window.testMic.states().every((state) => state === "ended")));
   await page.getByRole("navigation", { name: "Điều hướng chính" }).getByRole("link", { name: "Tiến độ" }).click();
-  assert.equal(await page.locator(".history-row").count(), 1);
+  await expect(page.locator(".history-row")).toHaveCount(1);
   await checkWidth(page);
   assert.deepEqual(errors, []);
 });

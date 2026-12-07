@@ -70,7 +70,7 @@ export function CalibrationPage() {
           cancelAnimationFrame(animation.current);
           if (offset === null) {
             setPhase("checking");
-            setIssue("Chưa đủ 5 lần gảy đúng nhịp hoặc độ lệch chưa ổn định. Hãy gảy lại theo nhịp nhìn.");
+            setIssue("Chưa đo được độ trễ. Bấm Hiệu chỉnh 8 nhịp rồi gảy một lần mỗi khi chấm sáng.");
           } else if (!saveCalibration(mic.current.key, mic.current.label, offset)) {
             setPhase("checking");
             setIssue("Trình duyệt không lưu được hiệu chỉnh. Hãy kiểm tra quyền lưu dữ liệu rồi thử lại.");
@@ -120,13 +120,13 @@ export function CalibrationPage() {
       <Link to={back} className="back-link"><ArrowLeft size={16} /> {requestedReturn ? "Về bài tập" : "Thư viện"}</Link>
       <header className="page-intro">
         <span className="eyebrow"><Mic size={15} /> THIẾT LẬP MICRO</span>
-        <h1>Chuẩn bị trước khi gảy</h1>
-        <p>Nghe dây mốc, kiểm tra tín hiệu rồi gảy theo 8 nhịp nhìn để căn độ trễ.</p>
+        <h1>Kiểm tra micro và dây đàn</h1>
+        <p>Nghe tiếng mẫu rồi so với tiếng dây đàn của bạn. Trước khi tập với micro, gảy thử rồi hiệu chỉnh theo 8 nhịp trên màn hình.</p>
       </header>
 
       <div className="setup-grid">
         <section className="panel setup-panel" aria-labelledby="tuning-title">
-          <div className="panel-heading"><span className="feature-icon"><Headphones size={20} /></span><h2 id="tuning-title">Dây tham chiếu</h2></div>
+          <div className="panel-heading"><span className="feature-icon"><Headphones size={20} /></span><h2 id="tuning-title">Nghe dây mẫu</h2></div>
           <label className="field">Nhạc cụ
             <select value={instrument} disabled={busy} onChange={(event) => {
               sample.stop();
@@ -136,7 +136,7 @@ export function CalibrationPage() {
               <option value="co-tranh">Cổ tranh · nghe mẫu</option>
             </select>
           </label>
-          <p className="muted">Cấu hình tập thử ở quãng giữa. Nghe từng nốt rồi đối chiếu dây trên đàn.</p>
+          <p className="muted">Chọn một nốt để nghe tiếng mẫu ở quãng giữa và so với dây tương ứng trên đàn.</p>
           <div className="reference-notes">
             {degrees.map((degree) => {
               const pitch = notePitch(degree, 0, instrument);
@@ -159,7 +159,7 @@ export function CalibrationPage() {
               <Check size={18} /> <span>Đã hiệu chỉnh · <strong>{saved.offset > 0 ? "+" : ""}{saved.offset} ms</strong><br /><small>{saved.label}</small></span>
             </p>
           )}
-          {!instruments[instrument].acceptsMicrophone ? <p className="notice">Cổ tranh hiện có dây tham chiếu và chế độ nghe mẫu.</p> : (
+          {!instruments[instrument].acceptsMicrophone ? <p className="notice">Cổ tranh dùng chế độ nghe mẫu. Chọn Đàn tranh để tập với micro.</p> : (
             <>
               <p className="muted">Dùng micro tích hợp trong phòng yên. Âm thanh chỉ được xử lý trong trình duyệt.</p>
               <ol className="mic-steps">
@@ -191,7 +191,7 @@ export function CalibrationPage() {
               <div className="button-row">
                 {!busy && <>
                   <button id="guide-mic-check" className="button primary" onClick={() => void checkMic()}><Mic size={17} /> {saved ? "Kiểm tra lại micro" : "Bật và kiểm tra micro"}</button>
-                  <Guide name="microphone" steps={[{ target: "guide-mic-check", title: "Kiểm tra tín hiệu trước", detail: "Cho phép dùng micro. Gảy thử một lần dây Hò rồi đợi app nhận nốt mới bắt đầu đếm 8 nhịp." }]}
+                  <Guide name="microphone" steps={[{ target: "guide-mic-check", title: "Kiểm tra tín hiệu trước", detail: "Cho phép dùng micro rồi gảy thử dây Hò. Khi thấy Đã nhận nốt, bấm Hiệu chỉnh 8 nhịp." }]}
                     finishLabel="Bật và kiểm tra micro" onFinish={() => void checkMic()} />
                 </>}
                 {phase === "checking" && <button className="button primary" onClick={startCalibration} disabled={!canCalibrate}><RotateCcw size={17} /> Hiệu chỉnh 8 nhịp</button>}

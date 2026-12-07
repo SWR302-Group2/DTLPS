@@ -506,7 +506,7 @@ class _PracticePageState extends State<PracticePage>
                       if (_session.needsCalibration)
                         TextButton(
                           onPressed: _openCalibration,
-                          child: const Text('Mở hiệu chỉnh'),
+                          child: const Text('Hiệu chỉnh micro'),
                         ),
                     ] else if (mode != PracticeMode.closing) ...[
                       if (mode == PracticeMode.checking)

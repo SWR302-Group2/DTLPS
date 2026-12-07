@@ -141,7 +141,7 @@ function PracticeSong({ song }: { song: Song }) {
                   {view.result ? "Tập lại đoạn này" : "Tập với micro"}
                 </button>}
             </div>
-            {!gradeable && <p className="small muted">{instrument === "co-tranh" ? "Chọn đàn tranh để tập với micro." : "Bài này đang mở nghe mẫu."}</p>}
+            {!gradeable && <p className="small muted">{instrument === "co-tranh" ? "Chọn đàn tranh để tập với micro." : "Bài này chỉ có chế độ Nghe mẫu."}</p>}
             {view.phase === "opening" && <p className="small muted" role="status">Đang mở micro…</p>}
             {(view.message || sample.error) && (
               <div className="notice warning" role="status">
@@ -194,7 +194,7 @@ function PracticeSong({ song }: { song: Song }) {
             <progress className="play-progress" value={time} max={exercise.duration} aria-label="Tiến độ đoạn đang phát" />
             <ScoreBoard exercise={exercise} beats={song.beatsPerBar} cursor={cursor} feedback={view.feedback} />
             <div className="score-footer">
-              <span><AudioLines size={16} /> {view.phase === "active" ? (counting ? "Chuẩn bị gảy theo ký hiệu." : "Đang chấm qua micro") : listening ? "Đang nghe âm mẫu" : "↑ Cao · ↓ Thấp · Nghỉ giữ phách"}</span>
+              <span><AudioLines size={16} /> {view.phase === "active" ? (counting ? "Chờ hết nhịp đếm rồi gảy." : "Gảy theo nốt sáng") : listening ? "Đang phát mẫu" : "↑ Cao · ↓ Thấp · Nghỉ giữ phách"}</span>
               <span role="status">{view.latest && <strong>{view.latest}</strong>}{view.extras > 0 && <> · Thừa {view.extras}</>}</span>
             </div>
           </section>
@@ -203,7 +203,7 @@ function PracticeSong({ song }: { song: Song }) {
         <aside className="practice-aside">
           <section className="panel side-panel">
             <div className="panel-heading"><span className="feature-icon"><Mic size={19} /></span><h2>Micro</h2></div>
-            <p>{calibration ? "Đã lưu hiệu chỉnh cho micro trên thiết bị này." : "Hiệu chỉnh một lần trước khi luyện với đàn."}</p>
+            <p>{calibration ? "Đã lưu hiệu chỉnh cho micro trên thiết bị này." : "Hiệu chỉnh trước lần đầu tập với micro."}</p>
             <Link id="guide-calibrate" to={calibrationPath} className="inline-link">Hiệu chỉnh micro <ChevronRight size={16} /></Link>
           </section>
           <section className="panel side-panel">

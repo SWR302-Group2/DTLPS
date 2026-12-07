@@ -21,8 +21,8 @@ export function SongsPage() {
       <section className="hero" aria-labelledby="hero-title">
         <img className="hero-image" src={hero} alt="" width={1000} height={667} fetchPriority="high" />
         <div className="hero-copy">
-          <h1 id="hero-title">Tự luyện<br />đàn tranh</h1>
-          <p>Nghe mẫu, đọc ký hiệu và gảy theo nhịp. Xem nhịp và cao độ ngay trên từng nốt.</p>
+          <h1 id="hero-title">Bài tập đàn tranh</h1>
+          <p>Mở một bài để chọn đoạn, chỉnh tốc độ và nghe mẫu trước khi gảy.</p>
           <div className="button-row">
             <Link id="guide-open-lesson" className="button hero-button" to={`/luyen/${songs[0].id}`}><Play size={16} /> Bắt đầu luyện</Link>
             <Link className="hero-link" to="/hieu-chinh"><Mic size={15} /> Hiệu chỉnh micro</Link>

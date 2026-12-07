@@ -136,7 +136,7 @@ class PracticeSession extends ChangeNotifier {
       if (!_current(run)) return;
       if (exercise != null && offset == null) {
         needsCalibration = true;
-        await stop('Hiệu chỉnh micro đang dùng trước khi luyện có chấm.');
+        await stop('Hiệu chỉnh micro đang dùng rồi bấm Tập với micro.');
         return;
       }
       await recorder.setOnConfigChanged((config) {

@@ -176,7 +176,7 @@ class _HomeState extends State<_Home> {
                 Semantics(
                   header: true,
                   child: Text(
-                    'Tự luyện đàn tranh',
+                    'Tự tập đàn tranh',
                     style: theme.textTheme.headlineMedium!.copyWith(
                       color: const Color(0xfffff7e5),
                     ),
@@ -184,7 +184,7 @@ class _HomeState extends State<_Home> {
                 ),
                 const SizedBox(height: 7),
                 const Text(
-                  'Nghe mẫu, gảy theo nhịp và xem nốt sai trên bản tập.',
+                  'Chọn bài, nghe mẫu rồi gảy theo từng đoạn. Tập với micro để biết nốt nào cần tập lại.',
                   style: TextStyle(color: Color(0xffe4ebd9)),
                 ),
                 const SizedBox(height: 8),
