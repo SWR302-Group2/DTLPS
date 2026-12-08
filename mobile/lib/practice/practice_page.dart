@@ -333,7 +333,7 @@ class _PracticePageState extends State<PracticePage>
                         const SizedBox(height: 12),
                         Text(
                           graded
-                              ? 'Chọn nguồn thu rồi gảy một dây theo 8 nhịp để hiệu chỉnh.'
+                              ? 'Bấm Tập với micro để tập ngay. Nếu app báo sớm hoặc trễ nhịp, hãy Hiệu chỉnh micro.'
                               : 'Cổ tranh đang hỗ trợ nghe mẫu theo cấu hình dây riêng.',
                         ),
                         Wrap(
