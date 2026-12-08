@@ -348,7 +348,7 @@ class _HomeState extends State<_Home> {
                 borderRadius: BorderRadius.circular(8),
                 child: Image.asset(
                   _songArt.contains(song.code)
-                      ? 'assets/songs/${song.code.replaceFirst(RegExp(r'-\d$'), '')}.png'
+                      ? 'assets/songs/${song.code}.png'
                       : 'assets/web/lesson-rhythm.webp',
                   width: 101,
                   height: 48,
@@ -377,8 +377,7 @@ const _songArt = {
   'tieng-trong-lang',
   'som-mai-ben-song',
   'hoi-mua-gat',
-  'ly-cay-da-3',
-  'ly-cay-da-4',
+  'ly-cay-da',
 };
 
 String _searchKey(String value) {

@@ -91,12 +91,19 @@ class _BoardPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     // Dây trầm ở trên, giống nhìn đàn từ phía người gảy.
-    final strings = instrument.pitches.entries.toList()
-      ..sort((a, b) => a.value.compareTo(b.value));
+    final strings =
+        instrument.pitches.entries
+            .where((string) => string.key.$1 != 'fa')
+            .toList()
+          ..sort((a, b) => a.value.compareTo(b.value));
     if (strings.isEmpty) return;
     final row = size.height / strings.length;
     double rowOf((String, int) key) =>
-        row * (strings.indexWhere((s) => s.key == key) + 0.5);
+        row *
+        (strings.indexWhere(
+              (s) => s.key == (key.$1 == 'fa' ? ('cong', -1) : key),
+            ) +
+            0.5);
     final sounding = {
       for (final event in exercise.events)
         if (event.note.symbol != null &&
@@ -121,15 +128,22 @@ class _BoardPainter extends CustomPainter {
         topRight: const Radius.circular(12),
         bottomRight: const Radius.circular(12),
       );
-      canvas.drawRRect(
-        pad,
-        Paint()..color = on ? gold : cream.withValues(alpha: 0.13),
-      );
+      canvas.drawRRect(pad, Paint()..color = noteColor(solfege(string.value)));
+      // Dây đang tới lượt: viền vàng đậm quanh ô.
+      if (on) {
+        canvas.drawRRect(
+          pad,
+          Paint()
+            ..color = gold
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3.5,
+        );
+      }
       _text(
         canvas,
-        '${solfege(string.value)} ${letterName(string.value)}',
+        '${stringNumber(instrument, string.value)}  ${solfege(string.value)}',
         Offset(_padWidth / 2, y),
-        on ? jadeDeep : cream,
+        jadeDeep,
         (row * 0.38).clamp(9, 15).toDouble(),
       );
     }
@@ -145,7 +159,7 @@ class _BoardPainter extends CustomPainter {
       final y = rowOf((symbol, event.note.octave));
       final mark = feedback?[event.note.id];
       final color = mark == null
-          ? cream
+          ? noteColor(solfege(instrument.pitches[(symbol, event.note.octave)]!))
           : mark.rhythm == Rhythm.on && mark.pitch == Pitch.right
           ? _right
           : _wrong;
