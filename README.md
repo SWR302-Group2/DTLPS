@@ -41,7 +41,7 @@ Kiểm tra nhanh: `GET /health`.
 
 ### API tiến độ luyện tập
 
-Dùng access token `Authorization: Bearer <token>` của dịch vụ OIDC đăng nhập bằng liên kết email. Cấu hình `Auth__Authority` (URL HTTPS của dịch vụ), `Auth__Audience` (audience của API) và `Cors__AllowedOrigins__0` (origin FE khi triển khai). Token cần `sub` là UUID. BE tạo dòng `users` từ `sub` lúc cấp lượt đầu tiên.
+Dùng access token `Authorization: Bearer <token>` của nhà cung cấp OIDC. Cấu hình `Auth__Authority` (URL HTTPS của dịch vụ), `Auth__Audience` (audience của API) và `Cors__AllowedOrigins__0` (origin FE khi triển khai). Token cần `sub` là UUID. BE tạo dòng `public.users` từ `sub` lúc cấp lượt đầu tiên.
 
 | API | Dữ liệu |
 | --- | --- |
@@ -65,6 +65,28 @@ pnpm build
 ```
 
 `VITE_API_URL` trỏ đến ASP.NET Core API.
+
+### Đăng nhập trước khi luyện
+
+Có thể xem thư viện trước khi đăng nhập. Để mở bài tập trên web hoặc Android, đăng nhập bằng địa chỉ email và mật khẩu DTLPS. Đăng ký cần tên người dùng, nhập lại mật khẩu và xác nhận email bằng mã 6 chữ số. Tài khoản từng dùng mã email có thể tạo mật khẩu qua **Đặt lại mật khẩu**. GoTrue quản lý tài khoản và phiên trong schema `auth` của PostgreSQL.
+
+Chạy bản cục bộ bằng Docker. Hộp thư Mailpit giữ email thử trên máy.
+
+```powershell
+$dtlpsAuthEnv = Join-Path $env:LOCALAPPDATA 'DTLPS-auth.env'
+if (!(Test-Path -LiteralPath $dtlpsAuthEnv)) {
+    $authSecretBytes = New-Object byte[] 32
+    $authRandom = [Security.Cryptography.RandomNumberGenerator]::Create()
+    $authRandom.GetBytes($authSecretBytes)
+    $authRandom.Dispose()
+    ('DTLPS_AUTH_JWT_SECRET=' + [BitConverter]::ToString($authSecretBytes).Replace('-', '')) | Set-Content -LiteralPath $dtlpsAuthEnv -Encoding Ascii
+}
+rtk proxy docker compose --env-file $dtlpsAuthEnv -f docker/docker-compose.yml -f docker/docker-compose.auth.yml up -d auth
+```
+
+Đặt `VITE_AUTH_URL=http://127.0.0.1:9999` trong `frontend/.env.local` rồi chạy lại Vite. Dùng email thử để đăng ký và lấy mã xác nhận hoặc mã đặt lại mật khẩu tại `http://127.0.0.1:8025`.
+
+Với APK debug cục bộ, build thêm `--dart-define=DTLPS_AUTH_URL=http://127.0.0.1:9999` rồi chạy `adb reverse tcp:9999 tcp:9999` trên thiết bị kiểm thử đã kết nối. Khi dùng dịch vụ triển khai, trỏ `VITE_AUTH_URL` và `DTLPS_AUTH_URL` tới URL Auth HTTPS. Nếu dùng Supabase có gateway, dùng đường dẫn `/auth/v1`, cấu hình `VITE_AUTH_PUBLIC_KEY` và `DTLPS_AUTH_PUBLIC_KEY` bằng publishable key. Mẫu thư xác nhận đăng ký và khôi phục mật khẩu cần hiển thị mã `{{ .Token }}`.
 
 ## Quản trị thư viện
 

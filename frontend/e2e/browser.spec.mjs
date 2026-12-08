@@ -8,8 +8,9 @@ const test = baseTest.extend({
   newContext: async ({ browser, baseURL }, use) => {
     const contexts = [];
     try {
-      await use(async (options, guide = false) => {
+      await use(async (options, guide = false, signedIn = true) => {
         const context = await browser.newContext({ baseURL, ...options });
+        await stubAuth(context, signedIn);
         if (!guide) await context.addInitScript(() => {
           for (const name of ["library", "practice", "microphone"]) localStorage.setItem(`dtlps.guide.${name}.v1`, "done");
         });
@@ -21,6 +22,38 @@ const test = baseTest.extend({
     }
   },
 });
+
+async function stubAuth(context, signedIn) {
+  const user = { id: "be16220a-21c1-4ca6-b7a9-c6e70e9e47d7", aud: "authenticated", email: "ban@example.com",
+    app_metadata: {}, user_metadata: {}, created_at: "2026-12-08T00:00:00.000Z" };
+  const session = { access_token: "verified-test-token", refresh_token: "test-refresh-token", token_type: "bearer",
+    expires_at: Math.floor(Date.now() / 1000) + 3600, expires_in: 3600, user };
+  let password;
+  await context.route("**/__test-auth/**", async (route) => {
+    const request = route.request();
+    const endpoint = new URL(request.url()).pathname.split("/").at(-1);
+    if (endpoint === "signup") {
+      const data = request.postDataJSON();
+      user.user_metadata = data.data;
+      password = data.password;
+      return route.fulfill({ json: user });
+    }
+    if (endpoint === "recover" || endpoint === "resend") return route.fulfill({ json: {} });
+    if (endpoint === "token") return request.postDataJSON().password === password
+      ? route.fulfill({ json: session }) : route.fulfill({ status: 400, json: { code: "invalid_credentials" } });
+    if (endpoint === "verify") return request.postDataJSON().token === "123456"
+      ? route.fulfill({ json: session }) : route.fulfill({ status: 403, json: { msg: "Invalid code" } });
+    if (endpoint === "logout") return route.fulfill({ status: 204 });
+    if (endpoint === "user" && request.headers().authorization === `Bearer ${session.access_token}`) {
+      if (request.method() === "PUT") password = request.postDataJSON().password;
+      return route.fulfill({ json: user });
+    }
+    return route.fulfill({ status: 401, json: { msg: "Sign in first" } });
+  });
+  if (signedIn) await context.addInitScript((session) => {
+    localStorage.setItem("dtlps.auth.session", JSON.stringify(session));
+  }, session);
+}
 
 async function newPage(context, path = "/") {
   const page = await context.newPage();
@@ -582,30 +615,74 @@ test("desktop catalog, accent-insensitive search, tempo, sample and instrument p
   assert.deepEqual(errors, []);
 });
 
-test("email account screens support preview, navigation and narrow layouts", async ({ newContext }, testInfo) => {
-  const context = await newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
-  const { page, errors } = await newPage(context, "/thu-vien");
-  await page.getByRole("link", { name: "Đăng nhập", exact: true }).click();
-  await expect(page).toHaveURL(/\/dang-nhap$/);
+test("practice requires verified email and returns to the requested lesson", async ({ newContext }) => {
+  const context = await newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" }, false, false);
+  const lesson = "/luyen/goi-day-ho?doan=cau-1&tocdo=75";
+  const { page, errors } = await newPage(context, lesson);
+  await expect(page).toHaveURL(/\/dang-nhap\?/);
   await expect(page.getByRole("heading", { name: "Đăng nhập" })).toBeVisible();
   await checkWidth(page);
-  await page.screenshot({ path: testInfo.outputPath("dang-nhap-web.png") });
   const email = page.getByRole("textbox", { name: "Email" });
   await email.fill("email-sai");
-  await page.getByRole("button", { name: "Gửi liên kết đăng nhập" }).click();
+  const signIn = page.getByRole("button", { name: "Đăng nhập", exact: true });
+  await signIn.click();
   assert.equal(await email.evaluate((input) => input.validity.typeMismatch), true);
   await page.getByRole("link", { name: "Đăng ký", exact: true }).click();
-  await expect(page).toHaveURL(/\/dang-ky$/);
+  await expect(page).toHaveURL(/\/dang-ky\?/);
   await expect(email).toHaveValue("");
+  await page.setViewportSize({ width: 1536, height: 704 });
+  await expect(page.getByRole("link", { name: "Đăng nhập", exact: true })).toBeInViewport({ ratio: 1 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), 704);
   await page.setViewportSize({ width: 320, height: 720 });
   await checkWidth(page);
-  await page.screenshot({ path: testInfo.outputPath("dang-ky-web-320.png") });
   await email.fill("ban@example.com");
-  await email.press("Enter");
-  await expect(page.getByRole("status")).toHaveText(/chưa gửi liên kết/);
-  await page.getByRole("link", { name: "Về thư viện" }).click();
-  await expect(page).toHaveURL(/\/thu-vien$/);
-  assert.deepEqual(errors, []);
+  await page.getByRole("textbox", { name: "Tên người dùng" }).fill("Bạn tập đàn");
+  const password = page.getByLabel("Mật khẩu DTLPS", { exact: true });
+  const confirm = page.getByLabel("Nhập lại mật khẩu", { exact: true });
+  await password.fill("DTLPS-test-original");
+  await page.getByRole("button", { name: "Hiện mật khẩu dtlps" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(confirm).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Ẩn mật khẩu dtlps" }).click();
+  await page.getByRole("button", { name: "Hiện mật khẩu nhập lại" }).click();
+  await expect(confirm).toHaveAttribute("type", "text");
+  await expect(password).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Ẩn mật khẩu nhập lại" }).click();
+  await confirm.fill("wrong password");
+  await confirm.press("Enter");
+  await expect(page.getByRole("alert")).toHaveText("Mật khẩu nhập lại chưa khớp.");
+  await confirm.fill("DTLPS-test-original");
+  await confirm.press("Enter");
+  const code = page.getByRole("textbox", { name: "Mã xác nhận" });
+  await code.fill("000000");
+  await code.press("Enter");
+  await expect(page.getByRole("alert")).toHaveText(/Không xác nhận được mã/);
+  await expect(page.getByRole("button", { name: "Nghe mẫu" })).toHaveCount(0);
+  await code.fill("123456");
+  await code.press("Enter");
+  await expect(page).toHaveURL(`${new URL(page.url()).origin}${lesson}`);
+  await expect(page.getByRole("button", { name: "Nghe mẫu" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Nghe mẫu" })).toBeVisible();
+  await page.getByRole("button", { name: "Đăng xuất", exact: true }).click();
+  await expect(page).toHaveURL(/\/dang-nhap\?/);
+  await email.fill("ban@example.com");
+  await password.fill("wrong password");
+  await signIn.click();
+  await expect(page.getByRole("alert")).toHaveText(/Chưa đăng nhập được/);
+  await page.getByRole("button", { name: "Đặt lại mật khẩu" }).click();
+  await email.fill("ban@example.com");
+  await page.getByRole("button", { name: "Gửi mã xác nhận" }).click();
+  await code.fill("123456");
+  await page.getByLabel("Mật khẩu mới", { exact: true }).fill("DTLPS-test-updated");
+  await page.getByRole("button", { name: "Lưu mật khẩu" }).click();
+  await expect(page.getByRole("status")).toHaveText(/Đã đặt mật khẩu/);
+  await email.fill("ban@example.com");
+  await password.fill("DTLPS-test-updated");
+  await signIn.click();
+  await expect(page).toHaveURL(`${new URL(page.url()).origin}${lesson}`);
+  await expect(page.getByRole("button", { name: "Nghe mẫu" })).toBeVisible();
+  assert.deepEqual(errors.filter((error) => !/40[03] \((Forbidden|Bad Request)\)/.test(error)), []);
 });
 
 test("first visit spotlights the next control, traps focus and can be replayed", async ({ newContext }, testInfo) => {

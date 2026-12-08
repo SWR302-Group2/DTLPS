@@ -1,15 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'account_session.dart';
 import 'auth_page.dart';
 import 'catalog.dart';
 import 'guide.dart';
 import 'practice/practice_page.dart';
 import 'practice/progress.dart';
 
-void main() => runApp(const DtlpsApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final account = AccountSession.fromEnvironment();
+  await account.restore();
+  runApp(DtlpsApp(account: account));
+}
 
 class DtlpsApp extends StatelessWidget {
-  const DtlpsApp({super.key});
+  const DtlpsApp({super.key, required this.account});
+
+  final AccountSession account;
 
   @override
   Widget build(BuildContext context) {
@@ -46,13 +54,15 @@ class DtlpsApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const _Home(),
+      home: _Home(account: account),
     );
   }
 }
 
 class _Home extends StatefulWidget {
-  const _Home();
+  const _Home({required this.account});
+
+  final AccountSession account;
 
   @override
   State<_Home> createState() => _HomeState();
@@ -86,11 +96,14 @@ class _HomeState extends State<_Home> {
         ],
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const AuthPage()),
+        ListenableBuilder(
+          listenable: widget.account,
+          builder: (context, _) => TextButton(
+            onPressed: widget.account.user == null ? _signIn : _signOut,
+            child: Text(
+              widget.account.user == null ? 'Đăng nhập' : 'Đăng xuất',
+            ),
           ),
-          child: const Text('Đăng nhập'),
         ),
       ],
     ),
@@ -149,9 +162,27 @@ class _HomeState extends State<_Home> {
     ),
   );
 
-  void _openLesson(Catalog catalog, Song song) {
+  Future<void> _signIn() => Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(builder: (_) => AuthPage(account: widget.account)),
+  );
+
+  Future<void> _signOut() async {
+    try {
+      await widget.account.signOut();
+    } catch (_) {
+      if (mounted && widget.account.user != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Chưa đăng xuất được. Hãy thử lại.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _openLesson(Catalog catalog, Song song) async {
     FocusScope.of(context).unfocus();
-    Navigator.of(context).push(
+    if (widget.account.user == null) await _signIn();
+    if (!mounted || widget.account.user == null) return;
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PracticePage(
           song: song,

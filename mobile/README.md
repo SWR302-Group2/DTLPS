@@ -12,15 +12,17 @@ Cần Flutter 3.50.2 trở lên, Android SDK 36 và JDK 17 trở lên cho Androi
 
 Thêm thư mục `flutter/bin` vào `PATH`. Nếu Android SDK nằm ngoài vị trí mặc định, đặt `ANDROID_HOME` trỏ đến thư mục SDK.
 
+Khởi động [dịch vụ xác thực cục bộ](../README.md#đăng-nhập-trước-khi-luyện) để đăng nhập trước khi mở bài. Chạy `adb reverse tcp:9999 tcp:9999` trên thiết bị Android đã kết nối.
+
 ```powershell
 cd mobile
 rtk proxy flutter pub get
 rtk proxy flutter analyze
 rtk proxy flutter test
-rtk proxy flutter run
+rtk proxy flutter run --dart-define=DTLPS_AUTH_URL=http://127.0.0.1:9999
 ```
 
-`rtk proxy flutter build apk --debug` tạo `build/app/outputs/flutter-apk/app-debug.apk`. Trên macOS, dùng `rtk proxy flutter build ios --no-codesign` để kiểm tra bản build iOS. Chọn thiết bị bằng `flutter devices` và `flutter run -d <device>` nếu có nhiều thiết bị.
+`rtk proxy flutter build apk --debug --dart-define=DTLPS_AUTH_URL=http://127.0.0.1:9999` tạo `build/app/outputs/flutter-apk/app-debug.apk`. Trên macOS, dùng `rtk proxy flutter build ios --no-codesign` để kiểm tra bản build iOS. Chọn thiết bị bằng `flutter devices` và `flutter run -d <device>` nếu có nhiều thiết bị.
 
 App đọc bài mới đã xuất bản khi có `--dart-define=DTLPS_API_URL=<địa-chỉ-API>`. Máy ảo Android dùng `http://10.0.2.2:5180` để gọi API trên máy tính. Khi cần đóng gói bài mới để học ngoại tuyến, truyền mảng JSON từ `GET /api/catalog/songs` qua tùy chọn `DTLPS_CATALOG_JSON` trong file dùng với `--dart-define-from-file`.
 

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { BookOpen, ChartNoAxesCombined, LaptopMinimal, Mic } from "lucide-react";
+import { AccountLink } from "@/features/auth/AccountLink";
 
 const logoUrl = `${import.meta.env.BASE_URL}bridges-logo.png`;
 const navigation = [
@@ -42,7 +43,7 @@ export function AppLayout() {
           </Link>
           <div className="button-row">
             <Link to="/hieu-chinh" className="top-mic" aria-label="Mở thiết lập micro"><Mic size={16} /> Thiết lập micro</Link>
-            <Link to="/dang-nhap" className="topbar-login">Đăng nhập</Link>
+            <AccountLink className="topbar-login" />
           </div>
         </div>
         <main id="main-content" className="content" tabIndex={-1}><Outlet /></main>

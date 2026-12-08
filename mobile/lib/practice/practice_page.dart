@@ -137,7 +137,7 @@ class _PracticePageState extends State<PracticePage>
                     ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Cắm card thu âm USB trước khi mở hộp này. Bật nguồn đã chọn rồi gảy thử một dây.',
+                    'Đặt điện thoại gần đàn để dùng Micro tích hợp. Nếu dùng card USB, cắm card vào điện thoại rồi mở lại mục này.',
                   ),
                 ],
               ),
