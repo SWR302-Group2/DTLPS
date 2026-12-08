@@ -34,6 +34,6 @@ void main() {
     );
     score.add(sweep.tone.start + 0.3, 500);
     expect(score.extras, 0);
-    expect(sampleTones(exercise, tranh).length, exercise.events.length + 4 + 8);
+    expect(sampleTones(exercise, tranh).length, exercise.events.length + 4 + 9);
   });
 }

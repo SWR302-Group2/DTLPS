@@ -5,6 +5,10 @@ import '../ly_cay_da.dart';
 
 typedef Tone = ({double start, double duration, double? hz});
 
+/// Khoảng tốc độ người học chọn được, tính theo % tốc độ gốc.
+const minTempo = 50;
+const maxTempo = 150;
+
 class Exercise {
   Exercise(Song song, Section section, Instrument instrument, int tempoPercent)
     : beatSeconds = 60 / (song.bpm * tempoPercent / 100),

@@ -1,5 +1,7 @@
 // Lý cây đa (dân ca Quan họ Bắc Ninh), chép theo giáo trình đàn tranh: 20 ô nhịp 4/4.
 // Bài nằm trong app vì API chỉ nhận 16 ô và chưa có nốt Fa nhấn, song thanh, vuốt á.
+import 'dart:math' as math;
+
 import 'catalog.dart';
 import 'practice/scoring.dart';
 
@@ -103,13 +105,29 @@ Song lyCayDa(String danTranh) => Song(
 
 /// Tiếng mẫu, thêm nốt trầm khi song thanh và lướt dây khi vuốt á.
 List<Tone> sampleTones(Exercise exercise, Instrument instrument) {
-  // Vuốt á: lướt tám dây từ cao xuống trong một phách.
-  final sweep =
-      instrument.pitches.entries
-          .where((string) => string.key.$1 != 'fa' && string.value <= 800)
-          .map((string) => string.value)
-          .toList()
-        ..sort((a, b) => b.compareTo(a));
+  // Vuốt á: lướt nhanh các dây từ cao xuống rồi đáp vào nốt kế tiếp.
+  List<Tone> sweep(int index) {
+    final rest = exercise.events[index].tone;
+    final landing = exercise.events
+        .skip(index + 1)
+        .map((event) => event.tone.hz)
+        .whereType<double>()
+        .firstOrNull;
+    final strings = [
+      for (final string in instrument.pitches.entries)
+        if (string.key.$1 != 'fa' && string.value > (landing ?? 0) + 1)
+          string.value,
+    ]..sort((a, b) => b.compareTo(a));
+    if (strings.isEmpty) return const [];
+    // Mỗi dây cách nhau 45 ms, dồn về cuối phách để liền với nốt sau.
+    final gap = math.min(0.045, rest.duration / strings.length);
+    final start = rest.start + rest.duration - gap * strings.length;
+    return [
+      for (final (step, hz) in strings.indexed)
+        (start: start + step * gap, duration: 0.1, hz: hz),
+    ];
+  }
+
   // Dấu nối kéo dài tiếng của nốt trước.
   double held(int index) {
     final next = index + 1;
@@ -134,12 +152,7 @@ List<Tone> sampleTones(Exercise exercise, Instrument instrument) {
           hz: event.tone.hz! / 2,
         ),
       if (bookMarks[event.note.id]?.technique == Technique.sweep)
-        for (final (index, hz) in sweep.take(8).indexed)
-          (
-            start: event.tone.start + index * event.tone.duration / 8,
-            duration: 0.3,
-            hz: hz,
-          ),
+        ...sweep(index),
     ],
   ];
 }
