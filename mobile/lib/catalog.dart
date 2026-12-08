@@ -1,16 +1,71 @@
 import 'dart:convert';
-import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 
 typedef _Row = Map<String, Object?>;
 
-const noteNames = {
-  'ho': 'Hò',
-  'xu': 'Xự',
-  'xang': 'Xang',
-  'xe': 'Xê',
-  'cong': 'Cống',
+const _solfege = [
+  'Đô',
+  'Đô#',
+  'Rê',
+  'Rê#',
+  'Mi',
+  'Fa',
+  'Fa#',
+  'Sol',
+  'Sol#',
+  'La',
+  'La#',
+  'Si',
+];
+const _letters = [
+  'C',
+  'C#',
+  'D',
+  'D#',
+  'E',
+  'F',
+  'F#',
+  'G',
+  'G#',
+  'A',
+  'A#',
+  'B',
+];
+
+int _midi(double hz) => (69 + 12 * math.log(hz / 440) / math.ln2).round();
+
+/// Tên nốt Đô Rê Mi theo cao độ thật của dây.
+String solfege(double hz) => _solfege[_midi(hz) % 12];
+
+/// Ký hiệu quốc tế kèm quãng, ví dụ G4.
+String letterName(double hz) {
+  final midi = _midi(hz);
+  return '${_letters[midi % 12]}${midi ~/ 12 - 1}';
+}
+
+/// 17 dây Sol La Đô Rê Mi (Hò Xự Xang Xê Cống), từ Sol3 đến La6.
+/// Danh mục backend còn ghi 15 dây Đô Rê Fa Sol La.
+const danTranh17 = {
+  ('ho', -1): 195.998,
+  ('xu', -1): 220.0,
+  ('xang', -1): 261.626,
+  ('xe', -1): 293.665,
+  ('cong', -1): 329.628,
+  ('ho', 0): 391.995,
+  ('xu', 0): 440.0,
+  ('xang', 0): 523.251,
+  ('xe', 0): 587.33,
+  ('cong', 0): 659.255,
+  ('ho', 1): 783.991,
+  ('xu', 1): 880.0,
+  ('xang', 1): 1046.502,
+  ('xe', 1): 1174.659,
+  ('cong', 1): 1318.51,
+  ('ho', 2): 1567.982,
+  ('xu', 2): 1760.0,
 };
 
 typedef Note = ({
@@ -141,14 +196,17 @@ class Catalog {
       final reference = strings.singleWhere(
         (entry) => entry['is_reference'] == true,
       );
+      final name = row['name'] as String;
       return Instrument(
         id,
-        row['name'] as String,
-        {
-          for (final entry in strings)
-            (entry['symbol'] as String, entry['octave'] as int):
-                (entry['target_hz'] as num).toDouble(),
-        },
+        name,
+        name == 'Đàn tranh'
+            ? danTranh17
+            : {
+                for (final entry in strings)
+                  (entry['symbol'] as String, entry['octave'] as int):
+                      (entry['target_hz'] as num).toDouble(),
+              },
         (reference['symbol'] as String, reference['octave'] as int),
       );
     }).toList();
@@ -164,29 +222,21 @@ class Catalog {
     }
     const endpoint = String.fromEnvironment('DTLPS_API_URL');
     if (endpoint.isNotEmpty) {
-      final client = HttpClient()
-        ..connectionTimeout = const Duration(seconds: 3);
       try {
         final url = Uri.parse(
           '${endpoint.replaceFirst(RegExp(r'/+$'), '')}/api/catalog/songs',
         );
-        final request = await client.getUrl(url);
-        final response = await request.close().timeout(
-          const Duration(seconds: 3),
-        );
-        if (response.statusCode == HttpStatus.ok) {
-          final body = await response
-              .transform(utf8.decoder)
-              .join()
-              .timeout(const Duration(seconds: 3));
+        final response = await http
+            .get(url)
+            .timeout(const Duration(seconds: 3));
+        if (response.statusCode == 200) {
+          final body = utf8.decode(response.bodyBytes);
           for (final song in _published(body, instruments.first.id)) {
             available[song.code] = song;
           }
         }
       } catch (_) {
         // Mở thư viện đóng gói khi điện thoại mất kết nối tới API.
-      } finally {
-        client.close(force: true);
       }
     }
     return Catalog(available.values.toList(), instruments);

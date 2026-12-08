@@ -16,6 +16,7 @@ dependencies:
   record: ^7.2.0
   shared_preferences: ^2.5.6
   gotrue: ^2.27.3
+  http: ^1.6.0
   flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
@@ -24,7 +25,6 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   record_platform_interface: ^2.2.0
   shared_preferences_platform_interface: ^2.4.2
-  http: ^1.6.0
 
 flutter:
   uses-material-design: true
@@ -32,6 +32,8 @@ flutter:
     - assets/instrument.webp
     - assets/bridges.png
     - assets/Playfair-OFL.txt
+    - assets/web/
+    - assets/songs/
   fonts:
     - family: Playfair Display
       fonts:

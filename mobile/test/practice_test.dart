@@ -31,7 +31,7 @@ void main() {
       final slow = Exercise(song, firstPhrase, tranh, 75);
       expect(fullSpeed.events.length, 8);
       expect(fullSpeed.targets.length, 7);
-      expect(slow.targets.first.tone.hz, 261.626);
+      expect(slow.targets.first.tone.hz, 391.995);
       expect(slow.duration, greaterThan(fullSpeed.duration));
       expect(
         Exercise(song, firstPhrase, coTranh, 75).targets.first.tone.hz,
