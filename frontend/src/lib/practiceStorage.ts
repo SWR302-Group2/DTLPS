@@ -1,9 +1,9 @@
 import type { InstrumentId, Speed } from "@/features/songs/notation";
 import type { Summary } from "@/features/practice/scoring";
 
-const attemptPrefix = "dtlps.attempt.v1.";
-const calibrationPrefix = "dtlps.calibration.v1.";
-const inputKey = "dtlps.audio-input.v1";
+const attemptPrefix = "luyen-tranh.attempt.v1.";
+const calibrationPrefix = "luyen-tranh.calibration.v1.";
+const inputKey = "luyen-tranh.audio-input.v1";
 
 type Calibration = { offset: number; savedAt: number; label: string };
 export type Attempt = Summary & {

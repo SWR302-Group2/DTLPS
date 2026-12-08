@@ -19,4 +19,4 @@ class PluckProcessor extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor("dtlps-pluck", PluckProcessor);
+registerProcessor("luyen-tranh-pluck", PluckProcessor);

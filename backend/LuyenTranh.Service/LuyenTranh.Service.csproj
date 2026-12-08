@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../LuyenTranh.Repository/LuyenTranh.Repository.csproj" />
+    <InternalsVisibleTo Include="LuyenTranh.Test" />
+  </ItemGroup>
+</Project>

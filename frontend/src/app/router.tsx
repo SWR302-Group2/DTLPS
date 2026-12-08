@@ -8,6 +8,7 @@ import { CalibrationPage } from "@/features/practice/pages/CalibrationPage";
 import { ProgressPage } from "@/features/progress/pages/ProgressPage";
 import { AdminPage } from "@/features/admin/AdminPage";
 import { AuthPage } from "@/features/auth/AuthPage";
+import { AccountPage } from "@/features/auth/AccountPage";
 import { RequireAccount } from "@/features/auth/RequireAccount";
 
 export const router = createBrowserRouter([
@@ -22,6 +23,7 @@ export const router = createBrowserRouter([
         children: [
           { path: "thu-vien", Component: SongsPage },
           { path: "luyen/:songId", Component: PracticePage },
+          { path: "tai-khoan", Component: AccountPage },
         ],
       },
       { path: "hieu-chinh", Component: CalibrationPage },

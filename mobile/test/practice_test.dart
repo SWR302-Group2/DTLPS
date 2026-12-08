@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
-import 'package:dtlps_mobile/catalog.dart';
-import 'package:dtlps_mobile/main.dart';
-import 'package:dtlps_mobile/practice/audio_signal.dart';
-import 'package:dtlps_mobile/practice/scoring.dart';
+import 'package:luyen_tranh_mobile/catalog.dart';
+import 'package:luyen_tranh_mobile/main.dart';
+import 'package:luyen_tranh_mobile/practice/audio_signal.dart';
+import 'package:luyen_tranh_mobile/practice/scoring.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -102,15 +102,15 @@ void main() {
   ) async {
     tester.view.physicalSize = const Size(320, 700);
     SharedPreferences.setMockInitialValues({
-      'dtlps.guide.library.v1': true,
-      'dtlps.guide.practice.v1': true,
+      'luyen-tranh.guide.library.v1': true,
+      'luyen-tranh.guide.practice.v1': true,
     });
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final account = await testAccount(signedIn: true);
     await tester.runAsync(() async {
-      await tester.pumpWidget(DtlpsApp(account: account));
+      await tester.pumpWidget(LuyenTranhApp(account: account));
       await Catalog.load();
     });
     await tester.pumpAndSettle();
@@ -157,11 +157,11 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     SharedPreferences.setMockInitialValues({
-      'dtlps.guide.library.v1': true,
-      'dtlps.guide.practice.v1': true,
+      'luyen-tranh.guide.library.v1': true,
+      'luyen-tranh.guide.practice.v1': true,
     });
     final account = await testAccount(signedIn: false);
-    await tester.pumpWidget(DtlpsApp(account: account));
+    await tester.pumpWidget(LuyenTranhApp(account: account));
     await tester.pumpAndSettle();
     final library = find.text('Thư viện');
     final signIn = find.widgetWithText(FilledButton, 'Đăng nhập');
@@ -169,7 +169,7 @@ void main() {
     expect(library, findsNothing);
     expect(find.text('Tập với micro'), findsNothing);
     final email = find.widgetWithText(TextFormField, 'Email');
-    final password = find.widgetWithText(TextFormField, 'Mật khẩu DTLPS');
+    final password = find.widgetWithText(TextFormField, 'Mật khẩu');
     await tester.enterText(email, 'email-sai');
     await tester.tap(signIn);
     await tester.pumpAndSettle();
@@ -184,7 +184,7 @@ void main() {
       'Bạn tập đàn',
     );
     await tester.enterText(email, 'ban@example.com');
-    await tester.enterText(password, 'DTLPS-test-original');
+    await tester.enterText(password, 'LuyenTranh-test-original');
     await tester.ensureVisible(find.byTooltip('Hiện mật khẩu'));
     await tester.tap(find.byTooltip('Hiện mật khẩu'));
     await tester.pumpAndSettle();
@@ -206,7 +206,7 @@ void main() {
     await tester.tap(submitRegistration);
     await tester.pumpAndSettle();
     expect(find.textContaining('Mật khẩu nhập lại chưa khớp'), findsOneWidget);
-    await tester.enterText(confirmation, 'DTLPS-test-original');
+    await tester.enterText(confirmation, 'LuyenTranh-test-original');
     await tester.ensureVisible(submitRegistration);
     await tester.tap(submitRegistration);
     await tester.pumpAndSettle();
@@ -232,7 +232,7 @@ void main() {
     expect(library, findsOneWidget);
     expect(signIn, findsNothing);
     expect(account.user?.userMetadata?['display_name'], 'Bạn tập đàn');
-    await tester.tap(find.text('Đăng xuất'));
+    await account.signOut();
     await tester.pumpAndSettle();
     expect(signIn, findsOneWidget);
     expect(library, findsNothing);
@@ -255,13 +255,13 @@ void main() {
     );
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Mật khẩu mới'),
-      'DTLPS-test-updated',
+      'LuyenTranh-test-updated',
     );
     await tester.tap(find.text('Lưu mật khẩu'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Đã đặt mật khẩu'), findsOneWidget);
     expect(library, findsNothing);
-    await tester.enterText(password, 'DTLPS-test-updated');
+    await tester.enterText(password, 'LuyenTranh-test-updated');
     await tester.ensureVisible(signIn);
     await tester.tap(signIn);
     await tester.pump();
@@ -281,7 +281,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final account = await testAccount(signedIn: true);
     await tester.runAsync(() async {
-      await tester.pumpWidget(DtlpsApp(account: account));
+      await tester.pumpWidget(LuyenTranhApp(account: account));
       await Catalog.load();
     });
     await tester.pumpAndSettle();

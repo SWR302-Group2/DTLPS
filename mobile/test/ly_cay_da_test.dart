@@ -1,6 +1,6 @@
-import 'package:dtlps_mobile/catalog.dart';
-import 'package:dtlps_mobile/ly_cay_da.dart';
-import 'package:dtlps_mobile/practice/scoring.dart';
+import 'package:luyen_tranh_mobile/catalog.dart';
+import 'package:luyen_tranh_mobile/ly_cay_da.dart';
+import 'package:luyen_tranh_mobile/practice/scoring.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

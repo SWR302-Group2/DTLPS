@@ -1,0 +1,7 @@
+name: luyen_tranh_catalog
+publish_to: none
+environment:
+  sdk: ^3.12.0
+flutter:
+  assets:
+    - PrototypeV1.json

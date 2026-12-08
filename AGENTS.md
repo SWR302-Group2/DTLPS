@@ -1,8 +1,8 @@
-# DTLPS
+# luyen-tranh
 
 @RTK.md
 
-- Theo [quy ??c ph?t tri?n](CODING_CONVENTION.md) c?a DTLPS khi s?a m? ho?c thao t?c Git.
+- Theo [quy ??c ph?t tri?n](CODING_CONVENTION.md) c?a luyen-tranh khi s?a m? ho?c thao t?c Git.
 - D?ng `rtk <l?nh>` trong terminal. D?ng `rtk proxy <l?nh>` khi c?n ??u ra nguy?n b?n.
 - Kh?i ??ng CLI qua [Headroom](HEADROOM.md) b?ng `.\start-agent.ps1`.
 - D?ng ch? ?? `ultra` c?a [Caveman](CAVEMAN.md). Gi? nguy?n chi ti?t k? thu?t, l?nh, ???ng d?n v? th?ng b?o l?i.

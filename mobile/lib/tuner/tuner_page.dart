@@ -8,7 +8,7 @@ import 'mic.dart';
 import '../widgets.dart';
 import 'tuning.dart';
 
-const _rootKey = 'dtlps.root';
+const _rootKey = 'luyen-tranh.root';
 
 class DetectorPage extends StatefulWidget {
   const DetectorPage({super.key});

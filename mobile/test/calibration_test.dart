@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:dtlps_mobile/catalog.dart';
-import 'package:dtlps_mobile/practice/audio_signal.dart';
-import 'package:dtlps_mobile/practice/practice_page.dart';
-import 'package:dtlps_mobile/practice/practice_session.dart';
-import 'package:dtlps_mobile/practice/progress.dart';
+import 'package:luyen_tranh_mobile/catalog.dart';
+import 'package:luyen_tranh_mobile/practice/audio_signal.dart';
+import 'package:luyen_tranh_mobile/practice/practice_page.dart';
+import 'package:luyen_tranh_mobile/practice/practice_session.dart';
+import 'package:luyen_tranh_mobile/practice/progress.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:record_platform_interface/record_platform_interface.dart';
@@ -55,7 +55,7 @@ void main() {
           .key;
       expect(inputs.selected, isEmpty);
       await session.record(audioInput: usb);
-      expect(mic.config?.device?.id, 'usb-dtlps');
+      expect(mic.config?.device?.id, 'usb-luyen_tranh');
       var index = 0;
       void feed(int until) {
         for (; index < until; index += 2048) {
@@ -95,7 +95,7 @@ void main() {
 
       mic.config = null;
       await session.record();
-      expect(mic.config?.device?.id, 'usb-dtlps');
+      expect(mic.config?.device?.id, 'usb-luyen_tranh');
       mic.configChanged!(
         mic.config!.copyWith(device: (value: _SyntheticMic.builtIn)),
       );
@@ -122,7 +122,7 @@ void main() {
     RecordPlatform.instance = mic;
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
-    SharedPreferences.setMockInitialValues({'dtlps.guide.practice.v1': true});
+    SharedPreferences.setMockInitialValues({'luyen-tranh.guide.practice.v1': true});
     tester.view.physicalSize = const Size(320, 700);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -154,7 +154,7 @@ void main() {
     await tester.tap(find.text('Bật và kiểm tra nguồn thu'));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump();
-    expect(mic.config?.device?.id, 'usb-dtlps');
+    expect(mic.config?.device?.id, 'usb-luyen_tranh');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
@@ -185,7 +185,7 @@ class _SyntheticMic extends RecordPlatform {
     builtIn,
     if (usbConnected)
       const InputDevice(
-        id: 'usb-dtlps',
+        id: 'usb-luyen_tranh',
         label: 'Card thu âm',
         type: InputDeviceType.usb,
       ),

@@ -1,4 +1,4 @@
-# DTLPS
+# luyen-tranh
 
 Web tự luyện đàn tranh và cổ tranh cho người Việt. Đặc tả: [documents/PROJECT_SPEC.md](documents/PROJECT_SPEC.md). Báo cáo rà soát: [documents/PROJECT_REVIEW.md](documents/PROJECT_REVIEW.md).
 
@@ -16,25 +16,27 @@ Cần Docker. Compose nằm trong thư mục `docker/`.
 docker compose -f docker/docker-compose.yml up -d
 ```
 
-Chuỗi kết nối phát triển nằm trong `backend/DTLPS.API/appsettings.Development.json`.
+Chuỗi kết nối phát triển nằm trong `backend/LuyenTranh.API/appsettings.Development.json`.
+
+Khi nâng cấp stack Docker đã có dữ liệu, dừng Auth và PostgreSQL rồi sao lưu volume cũ. Dùng bản sao với volume `docker_luyen-tranh-pgdata`. Từ một role quản trị khác trên bản sao, đổi tên database và role ứng dụng sang `luyen_tranh` rồi đặt mật khẩu theo Compose. Giữ khóa ký Auth cũ trong `luyen-tranh-auth.env` dưới tên `LUYEN_TRANH_AUTH_JWT_SECRET` để duy trì các phiên hiện tại. Nếu dùng .NET user secrets, chép `secrets.json` sang thư mục của `UserSecretsId` mới trong `LuyenTranh.API.csproj`.
 
 Áp dụng migration trên cơ sở dữ liệu mới hoặc đã có dữ liệu:
 
 ```bash
 cd backend
 dotnet tool restore
-dotnet ef database update --project DTLPS.Repository
+dotnet ef database update --project LuyenTranh.Repository
 ```
 
-Migration `VersionPracticeCatalog` giữ lượt cũ, đối chiếu UUID cho mã bài và đoạn đã biết, rồi nạp 5 bài thử nghiệm từ `backend/DTLPS.Repository/Catalog/PrototypeV1.json`. Khi cần quay lại schema cũ, phục hồi từ bản sao lưu. Schema cũ thiếu dữ liệu kết quả ô nhịp và phiên bản thư viện.
+Migration `VersionPracticeCatalog` giữ lượt cũ, đối chiếu UUID cho mã bài và đoạn đã biết, rồi nạp 5 bài thử nghiệm từ `backend/LuyenTranh.Repository/Catalog/PrototypeV1.json`. Khi cần quay lại schema cũ, phục hồi từ bản sao lưu. Schema cũ thiếu dữ liệu kết quả ô nhịp và phiên bản thư viện.
 
 ## Backend
 
 ```powershell
 cd backend
-dotnet test DTLPS.slnx
+dotnet test LuyenTranh.slnx
 $env:ASPNETCORE_ENVIRONMENT = "Development"
-dotnet run --project DTLPS.API
+dotnet run --project LuyenTranh.API
 ```
 
 Kiểm tra nhanh: `GET /health`.
@@ -52,7 +54,7 @@ Dùng access token `Authorization: Bearer <token>` của nhà cung cấp OIDC. C
 
 Mỗi phần tử `measures` cần `measure`, `targetNoteCount`, `onTimeNoteCount`, `earlyNoteCount`, `lateNoteCount`, `inPitchNoteCount`, `highNoteCount`, `lowNoteCount`, `missedNoteCount`, `unclearPitchNoteCount` và `extraNoteCount`. Ô nhịp toàn phách nghỉ có `targetNoteCount` bằng 0. Lượt đã cấp trước migration vẫn nhận payload tổng kết cũ để đồng bộ hàng đợi.
 
-Đặt `DTLPS_TEST_CONNECTION_STRING` tới DB PostgreSQL kiểm thử để chạy ca tích hợp nâng schema, lưu đồng thời và phân quyền. Test tạo schema riêng rồi dọn sau khi chạy.
+Đặt `LUYEN_TRANH_TEST_CONNECTION_STRING` tới DB PostgreSQL kiểm thử để chạy ca tích hợp nâng schema, lưu đồng thời và phân quyền. Test tạo schema riêng rồi dọn sau khi chạy.
 
 ## Frontend
 
@@ -68,25 +70,27 @@ pnpm build
 
 ### Đăng nhập trước khi luyện
 
-Đăng nhập bằng địa chỉ email và mật khẩu DTLPS trước khi mở thư viện hoặc bài tập trên web và Android. Đăng ký cần tên người dùng, nhập lại mật khẩu và xác nhận email bằng mã 6 chữ số. Tài khoản từng dùng mã email có thể tạo mật khẩu qua **Đặt lại mật khẩu**. GoTrue quản lý tài khoản và phiên trong schema `auth` của PostgreSQL.
+Đăng nhập bằng email và mật khẩu trước khi mở thư viện hoặc bài tập trên web và Android. Đăng ký cần tên người dùng, nhập lại mật khẩu và xác nhận email bằng mã 6 chữ số. Tài khoản từng dùng mã email có thể tạo mật khẩu qua **Đặt lại mật khẩu**. GoTrue quản lý tài khoản và phiên trong schema `auth` của PostgreSQL.
 
 Chạy bản cục bộ bằng Docker. Hộp thư Mailpit giữ email thử trên máy.
 
 ```powershell
-$dtlpsAuthEnv = Join-Path $env:LOCALAPPDATA 'DTLPS-auth.env'
-if (!(Test-Path -LiteralPath $dtlpsAuthEnv)) {
+$luyenTranhAuthEnv = Join-Path $env:LOCALAPPDATA 'luyen-tranh-auth.env'
+if (!(Test-Path -LiteralPath $luyenTranhAuthEnv)) {
     $authSecretBytes = New-Object byte[] 32
     $authRandom = [Security.Cryptography.RandomNumberGenerator]::Create()
     $authRandom.GetBytes($authSecretBytes)
     $authRandom.Dispose()
-    ('DTLPS_AUTH_JWT_SECRET=' + [BitConverter]::ToString($authSecretBytes).Replace('-', '')) | Set-Content -LiteralPath $dtlpsAuthEnv -Encoding Ascii
+    ('LUYEN_TRANH_AUTH_JWT_SECRET=' + [BitConverter]::ToString($authSecretBytes).Replace('-', '')) | Set-Content -LiteralPath $luyenTranhAuthEnv -Encoding Ascii
 }
-rtk proxy docker compose --env-file $dtlpsAuthEnv -f docker/docker-compose.yml -f docker/docker-compose.auth.yml up -d auth
+rtk proxy docker compose --env-file $luyenTranhAuthEnv -f docker/docker-compose.yml -f docker/docker-compose.auth.yml up -d auth
 ```
 
 Đặt `VITE_AUTH_URL=http://127.0.0.1:9999` trong `frontend/.env.local` rồi chạy lại Vite. Dùng email thử để đăng ký và lấy mã xác nhận hoặc mã đặt lại mật khẩu tại `http://127.0.0.1:8025`.
 
-Với APK debug cục bộ, build thêm `--dart-define=DTLPS_AUTH_URL=http://127.0.0.1:9999` rồi chạy `adb reverse tcp:9999 tcp:9999` trên thiết bị kiểm thử đã kết nối. Khi dùng dịch vụ triển khai, trỏ `VITE_AUTH_URL` và `DTLPS_AUTH_URL` tới URL Auth HTTPS. Nếu dùng Supabase có gateway, dùng đường dẫn `/auth/v1`, cấu hình `VITE_AUTH_PUBLIC_KEY` và `DTLPS_AUTH_PUBLIC_KEY` bằng publishable key. Mẫu thư xác nhận đăng ký và khôi phục mật khẩu cần hiển thị mã `{{ .Token }}`.
+Mở **Tài khoản** trên web hoặc nút **Cài đặt tài khoản** trên Android để sửa tên, giới thiệu bản thân và đổi mật khẩu. GoTrue lưu hồ sơ cùng tài khoản trong PostgreSQL. Cấu hình `GOTRUE_SECURITY_UPDATE_PASSWORD_REQUIRE_CURRENT_PASSWORD=true` trên GoTrue triển khai để xác minh mật khẩu hiện tại khi đổi.
+
+Với APK debug cục bộ, build thêm `--dart-define=LUYEN_TRANH_AUTH_URL=http://127.0.0.1:9999` rồi chạy `adb reverse tcp:9999 tcp:9999` trên thiết bị kiểm thử đã kết nối. Khi dùng dịch vụ triển khai, trỏ `VITE_AUTH_URL` và `LUYEN_TRANH_AUTH_URL` tới URL Auth HTTPS. Nếu dùng Supabase có gateway, dùng đường dẫn `/auth/v1`, cấu hình `VITE_AUTH_PUBLIC_KEY` và `LUYEN_TRANH_AUTH_PUBLIC_KEY` bằng publishable key. Mẫu thư xác nhận đăng ký và khôi phục mật khẩu cần hiển thị mã `{{ .Token }}`.
 
 ## Quản trị thư viện
 
@@ -97,25 +101,25 @@ Mở `/quan-tri` trên web và nhập access token của tài khoản có `users
 Khởi động PostgreSQL và chạy migration theo các bước trên. Tạo danh tính thử nghiệm với `dotnet user-jwts` rồi cấp quyền trên cơ sở dữ liệu phát triển.
 
 ```powershell
-$dtlpsAccount = [guid]::NewGuid().ToString()
-$dtlpsTokenSettings = Join-Path $env:TEMP 'dtlps-admin-local-settings.json'
-'{}' | Set-Content -LiteralPath $dtlpsTokenSettings
-rtk proxy dotnet user-jwts create --project backend/DTLPS.API/DTLPS.API.csproj --name $dtlpsAccount --issuer dtlps-local --audience dtlps-local --valid-for 8h --appsettings-file $dtlpsTokenSettings
-"INSERT INTO users (id, role) VALUES ('$dtlpsAccount', 'admin');" | rtk proxy docker compose -f docker/docker-compose.yml exec -T db psql -U dtlps -d dtlps -v ON_ERROR_STOP=1
+$luyenTranhAccount = [guid]::NewGuid().ToString()
+$luyenTranhTokenSettings = Join-Path $env:TEMP 'luyen-tranh-admin-local-settings.json'
+'{}' | Set-Content -LiteralPath $luyenTranhTokenSettings
+rtk proxy dotnet user-jwts create --project backend/LuyenTranh.API/LuyenTranh.API.csproj --name $luyenTranhAccount --issuer luyen-tranh-local --audience luyen-tranh-local --valid-for 8h --appsettings-file $luyenTranhTokenSettings
+"INSERT INTO users (id, role) VALUES ('$luyenTranhAccount', 'admin');" | rtk proxy docker compose -f docker/docker-compose.yml exec -T db psql -U luyen_tranh -d luyen_tranh -v ON_ERROR_STOP=1
 ```
 
 Chạy API với môi trường `Development` trong một cửa sổ PowerShell.
 
 ```powershell
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
-$env:Auth__Audience = 'dtlps-local'
-$env:Authentication__Schemes__Bearer__ValidIssuer = 'dtlps-local'
-$env:Authentication__Schemes__Bearer__ValidAudiences__0 = 'dtlps-local'
+$env:Auth__Audience = 'luyen-tranh-local'
+$env:Authentication__Schemes__Bearer__ValidIssuer = 'luyen-tranh-local'
+$env:Authentication__Schemes__Bearer__ValidAudiences__0 = 'luyen-tranh-local'
 $env:Cors__AllowedOrigins__0 = 'http://127.0.0.1:4192'
-rtk proxy dotnet run --project backend/DTLPS.API --no-launch-profile --urls http://127.0.0.1:5180
+rtk proxy dotnet run --project backend/LuyenTranh.API --no-launch-profile --urls http://127.0.0.1:5180
 ```
 
-Chạy web trong cửa sổ PowerShell khác rồi mở `http://127.0.0.1:4192/quan-tri`. Lấy lại token bằng `rtk proxy dotnet user-jwts print <id> --project backend/DTLPS.API/DTLPS.API.csproj --output token`.
+Chạy web trong cửa sổ PowerShell khác rồi mở `http://127.0.0.1:4192/quan-tri`. Lấy lại token bằng `rtk proxy dotnet user-jwts print <id> --project backend/LuyenTranh.API/LuyenTranh.API.csproj --output token`.
 
 ```powershell
 $env:VITE_API_URL = 'http://127.0.0.1:5180'

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'account_page.dart';
 import 'account_session.dart';
 import 'admin_page.dart';
 import 'auth_page.dart';
@@ -17,11 +18,11 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final account = AccountSession.fromEnvironment();
   await account.restore();
-  runApp(DtlpsApp(account: account));
+  runApp(LuyenTranhApp(account: account));
 }
 
-class DtlpsApp extends StatelessWidget {
-  const DtlpsApp({super.key, required this.account});
+class LuyenTranhApp extends StatelessWidget {
+  const LuyenTranhApp({super.key, required this.account});
 
   final AccountSession account;
 
@@ -62,7 +63,7 @@ class DtlpsApp extends StatelessWidget {
         return MaterialApp(
           // Reset the navigator when the session ends so old lessons close too.
           key: ValueKey(signedIn),
-          title: 'DTLPS',
+          title: 'Tiếng Tranh',
           debugShowCheckedModeBanner: false,
           locale: const Locale('vi'),
           supportedLocales: const [Locale('vi')],
@@ -109,11 +110,26 @@ class _HomeState extends State<_Home> {
             excludeFromSemantics: true,
           ),
           const SizedBox(width: 10),
-          const Flexible(child: Text('DTLPS', overflow: TextOverflow.ellipsis)),
+          Flexible(
+            child: Text(
+              'Tiếng Tranh',
+              style: serif(22),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
       actions: [
-        TextButton(onPressed: _signOut, child: const Text('Đăng xuất')),
+        IconButton(
+          tooltip: 'Cài đặt tài khoản',
+          icon: const Icon(Icons.settings_outlined),
+          onPressed: () => Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => AccountPage(account: widget.account),
+            ),
+          ),
+        ),
       ],
     ),
     bottomNavigationBar: NavigationBar(
@@ -185,18 +201,6 @@ class _HomeState extends State<_Home> {
   );
 
   void _showLibrary() => setState(() => _tab = 0);
-
-  Future<void> _signOut() async {
-    try {
-      await widget.account.signOut();
-    } catch (_) {
-      if (mounted && widget.account.user != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Chưa đăng xuất được. Hãy thử lại.')),
-        );
-      }
-    }
-  }
 
   void _openLesson(Catalog catalog, Song song) {
     if (!mounted || widget.account.user == null) return;

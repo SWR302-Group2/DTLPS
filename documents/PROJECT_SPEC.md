@@ -1,4 +1,4 @@
-# Đặc tả dự án DTLPS
+# Đặc tả dự án luyen-tranh
 
 Web tự luyện đàn tranh và cổ tranh cho người Việt.
 
@@ -44,7 +44,7 @@ Người mới có đàn thật có thể mở web trên điện thoại hoặc 
 | F04 | Hiệu chỉnh độ trễ | Người học gảy theo nhịp nhìn trên màn hình. App lưu độ lệch, báo khi mẫu thiếu ổn định và cho làm lại. Mỗi thiết bị có hiệu chỉnh riêng. |
 | F05 | Luyện có chấm | Chọn tốc độ, cả bài hoặc đoạn đã soạn. App đếm vào một ô nhịp, chạy con trỏ phách và trả phản hồi nhịp lẫn cao độ theo từng nốt. Có thể dừng và tập lại đoạn. |
 | F06 | Kết quả lượt tập | Hiện tỉ lệ đúng nhịp, tỉ lệ đúng cao độ, nốt bỏ lỡ, nốt thừa và nốt chưa rõ cao độ. Tô vị trí lỗi kèm nhãn chữ để người học biết chỗ cần tập lại. |
-| F07 | Tài khoản và tiến độ | Đăng nhập bằng email và mật khẩu DTLPS. Tên người dùng được lưu khi đăng ký. Mã email xác nhận tài khoản mới hoặc cho phép đặt lại mật khẩu. Lịch sử hiển thị bài, đoạn, nhạc cụ, tốc độ, thời điểm và hai tỉ lệ. Mở lại trên thiết bị khác thấy kết quả đã đồng bộ. |
+| F07 | Tài khoản và tiến độ | Đăng nhập bằng email và mật khẩu. Tên người dùng được lưu khi đăng ký. Mã email xác nhận tài khoản mới hoặc cho phép đặt lại mật khẩu. Lịch sử hiển thị bài, đoạn, nhạc cụ, tốc độ, thời điểm và hai tỉ lệ. Mở lại trên thiết bị khác thấy kết quả đã đồng bộ. |
 | F08 | Dùng thử và đăng ký | Áp dụng khi phát hành thu phí. Người học thấy thời gian dùng thử còn lại, có thể đăng ký một gói tháng và xem trạng thái gia hạn hoặc hủy. |
 
 ## 4. Luồng người học
@@ -103,21 +103,21 @@ Bản web dùng **React, TypeScript và Vite**. Backend dùng **ASP.NET Core Web
 
 ```text
 backend/
-├── DTLPS.slnx
-├── DTLPS.API/
-├── DTLPS.Service/
-├── DTLPS.Repository/
-└── DTLPS.Test/
+├── LuyenTranh.slnx
+├── LuyenTranh.API/
+├── LuyenTranh.Service/
+├── LuyenTranh.Repository/
+└── LuyenTranh.Test/
 ```
 
 | Project | Trách nhiệm |
 | --- | --- |
-| `DTLPS.API` | Controller, xác thực HTTP, DTO request/response và đăng ký dependency. Gọi Service để mở lượt tập, lưu kết quả và xem tiến độ. Bản thu phí thêm endpoint đăng ký và webhook. |
-| `DTLPS.Service` | Quy tắc nghiệp vụ về quyền tập, kiểm kết quả theo phiên bản bài, đoạn và tempo, lưu theo mã lượt và tính tiến độ. Bản thu phí thêm quy tắc dùng thử, hết hạn và cập nhật quyền. |
-| `DTLPS.Repository` | Đọc và ghi dữ liệu, truy vấn lịch sử theo tài khoản, thực thi giao dịch và ràng buộc mã lượt duy nhất. Hệ quản trị cơ sở dữ liệu là PostgreSQL. |
-| `DTLPS.Test` | Project xUnit riêng trong solution. Kiểm thử quy tắc Service và tích hợp API, Repository cho các luồng cần kiểm tra quyền hoặc tính toàn vẹn dữ liệu. |
+| `LuyenTranh.API` | Controller, xác thực HTTP, DTO request/response và đăng ký dependency. Gọi Service để mở lượt tập, lưu kết quả và xem tiến độ. Bản thu phí thêm endpoint đăng ký và webhook. |
+| `LuyenTranh.Service` | Quy tắc nghiệp vụ về quyền tập, kiểm kết quả theo phiên bản bài, đoạn và tempo, lưu theo mã lượt và tính tiến độ. Bản thu phí thêm quy tắc dùng thử, hết hạn và cập nhật quyền. |
+| `LuyenTranh.Repository` | Đọc và ghi dữ liệu, truy vấn lịch sử theo tài khoản, thực thi giao dịch và ràng buộc mã lượt duy nhất. Hệ quản trị cơ sở dữ liệu là PostgreSQL. |
+| `LuyenTranh.Test` | Project xUnit riêng trong solution. Kiểm thử quy tắc Service và tích hợp API, Repository cho các luồng cần kiểm tra quyền hoặc tính toàn vẹn dữ liệu. |
 
-Controller gọi Service. Service dùng Repository để truy cập dữ liệu. `DTLPS.Test` tham chiếu các project cần kiểm thử.
+Controller gọi Service. Service dùng Repository để truy cập dữ liệu. `LuyenTranh.Test` tham chiếu các project cần kiểm thử.
 
 ### 7.2. Frontend theo cấu trúc Pegaxus FE
 
@@ -220,7 +220,7 @@ Ma trận đề xuất gồm **Android Chrome**, **iPhone Safari** và **laptop 
 
 ### Luồng người dùng và phát hành
 
-- Chạy xUnit bằng `dotnet test backend/DTLPS.slnx` với PostgreSQL thật. Kiểm tra nâng schema có dữ liệu, quyền theo tài khoản, số nốt từng ô, gửi đồng thời cùng lượt, HTTP 409 khi đổi điểm và lịch sử theo giờ bắt đầu. Bản thu phí thêm ca kích hoạt thử qua hai thiết bị, hết hạn và webhook trùng.
+- Chạy xUnit bằng `dotnet test backend/LuyenTranh.slnx` với PostgreSQL thật. Kiểm tra nâng schema có dữ liệu, quyền theo tài khoản, số nốt từng ô, gửi đồng thời cùng lượt, HTTP 409 khi đổi điểm và lịch sử theo giờ bắt đầu. Bản thu phí thêm ca kích hoạt thử qua hai thiết bị, hết hạn và webhook trùng.
 - Kiểm trường hợp đúng/sớm/trễ, cao/thấp, sai quãng, bỏ một nốt rồi bắt đúng nốt sau, gảy thừa, hai nốt giống nhau liền nhau, đổi tempo và chơi theo từng đoạn.
 - Kiểm từ chối mic, hiệu chỉnh không đủ mẫu, đổi thiết bị, ẩn tab, mất mạng khi kết thúc, đồng bộ lại và xem kết quả ở máy thứ hai. Mỗi lượt hoàn thành có đúng một bản ghi.
 - Thử với tối thiểu 5 người mới. Đề xuất ít nhất 4 người tự mở bài, hoàn thành đoạn đầu và giải thích được một lỗi nhịp hoặc cao độ mà không cần người hướng dẫn.

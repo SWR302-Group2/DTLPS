@@ -1,27 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import { ArrowLeft, LockKeyhole, Mail } from "lucide-react";
 import instrument from "@/features/landing/assets/3d/instrument-hero.webp";
 import { auth, resetPassword, useAccount } from "./account";
+import { PasswordField } from "./PasswordField";
 import "./auth.css";
-
-function PasswordField({ name, label, newPassword, busy }: { name: string; label: string; newPassword: boolean; busy: boolean }) {
-  const [visible, setVisible] = useState(false);
-  const purpose = name === "confirmPassword" ? "mật khẩu nhập lại" : label.toLocaleLowerCase("vi");
-  return <div className="field">
-    <label htmlFor={name}>{label}</label>
-    <div className="auth-password-control">
-      <input id={name} name={name} type={visible ? "text" : "password"}
-        autoComplete={newPassword ? "new-password" : "current-password"}
-        spellCheck={false} autoCapitalize="none" autoCorrect="off"
-        minLength={newPassword ? 8 : undefined} required readOnly={busy} />
-      <button type="button" aria-label={`${visible ? "Ẩn" : "Hiện"} ${purpose}`}
-        onClick={() => setVisible(!visible)}>
-        {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
-      </button>
-    </div>
-  </div>;
-}
 
 export function AuthPage({ register = false }: { register?: boolean }) {
   const [params] = useSearchParams();
@@ -35,11 +18,11 @@ export function AuthPage({ register = false }: { register?: boolean }) {
   const showPassword = recovering ? Boolean(sentTo) : !sentTo;
   const newPassword = register || recovering;
   const destination = params.get("ve") ?? "";
-  const back = /^\/(?:thu-vien|luyen\/[a-z0-9-]+)(?:[?#]|$)/.test(destination) ? destination : "/thu-vien";
+  const back = /^\/(?:thu-vien|tai-khoan|luyen\/[a-z0-9-]+)(?:[?#]|$)/.test(destination) ? destination : "/thu-vien";
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = `${title} | DTLPS`;
+    document.title = `${title} | Tiếng Tranh`;
     window.scrollTo({ top: 0, behavior: "instant" });
     return () => { document.title = previousTitle; };
   }, [title]);
@@ -121,9 +104,9 @@ export function AuthPage({ register = false }: { register?: boolean }) {
   return (
     <div className="auth-page">
       <div className="auth-art">
-        <Link className="auth-brand" to="/" aria-label="DTLPS, về trang giới thiệu">
+        <Link className="auth-brand" to="/" aria-label="Tiếng Tranh, về trang giới thiệu">
           <img src={`${import.meta.env.BASE_URL}bridges-logo.png`} width={192} height={140} alt="" />
-          DTLPS
+          Tiếng Tranh
         </Link>
         <img className="auth-instrument" src={instrument} width={1200} height={900} alt="" />
       </div>
@@ -133,7 +116,7 @@ export function AuthPage({ register = false }: { register?: boolean }) {
           <h1>{title}</h1>
           <p>{sentTo ? `Nhập mã 6 chữ số gửi đến ${sentTo}.`
             : recovering ? "Nhập email để nhận mã đặt lại mật khẩu."
-              : register ? "Tạo tài khoản, sau đó xác nhận email." : "Dùng email và mật khẩu DTLPS để mở thư viện."}</p>
+              : register ? "Tạo tài khoản, sau đó xác nhận email." : "Dùng email và mật khẩu để mở thư viện."}</p>
           {(!auth || notice || issue) && <p className="auth-preview" role={issue ? "alert" : "status"}>
             {issue || notice || "Dịch vụ đăng nhập chưa được cấu hình."}
           </p>}
@@ -149,7 +132,7 @@ export function AuthPage({ register = false }: { register?: boolean }) {
               <input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
                 pattern="[0-9]{6}" required readOnly={busy} />
             </label>}
-            {showPassword && <PasswordField name="password" label={recovering ? "Mật khẩu mới" : "Mật khẩu DTLPS"}
+            {showPassword && <PasswordField name="password" label={recovering ? "Mật khẩu mới" : "Mật khẩu"}
               newPassword={newPassword} busy={busy} />}
             {register && !sentTo && <PasswordField name="confirmPassword" label="Nhập lại mật khẩu" newPassword busy={busy} />}
             <button type="submit" className="button primary" disabled={!auth || busy}>

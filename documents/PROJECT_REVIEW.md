@@ -1,4 +1,4 @@
-# Báo cáo rà soát dự án DTLPS
+# Báo cáo rà soát dự án luyen-tranh
 
 Ngày rà soát: 02/12/2026 · Nhánh `main` · Commit mới nhất: `e89f55a`
 
@@ -6,7 +6,7 @@ Phạm vi: đọc toàn bộ 32 file đang được git theo dõi, chạy thử 
 
 ## 1. Tóm tắt
 
-- DTLPS là web tự luyện đàn tranh/cổ tranh cho người Việt (chi tiết ở `documents/PROJECT_SPEC.md`, bản đề xuất v0.2).
+- luyen-tranh là web tự luyện đàn tranh/cổ tranh cho người Việt (chi tiết ở `documents/PROJECT_SPEC.md`, bản đề xuất v0.2).
 - Hiện trạng: **mới ở mức khung dự án (scaffold)**. Chưa có chức năng nghiệp vụ nào trong F01–F08.
 - Frontend build thành công. Backend build và test qua (1/1) sau khi cài .NET SDK 10.0.404.
 - Sau lần rà soát đầu, đã bổ sung `backend/global.json`, `frontend/.env.example`, `.github/workflows/ci.yml` và viết lại `README.md`. CI chưa chạy vì chưa push lên GitHub.
@@ -14,18 +14,18 @@ Phạm vi: đọc toàn bộ 32 file đang được git theo dõi, chạy thử 
 ## 2. Cấu trúc dự án
 
 ```
-DTLPS/
+luyen-tranh/
 ├── README.md                  (yêu cầu môi trường, lệnh chạy/test/build)
 ├── .github/workflows/ci.yml   (CI: dotnet test + pnpm build)
 ├── .gitignore
 ├── documents/PROJECT_SPEC.md  (đặc tả 221 dòng, tiếng Việt)
-├── backend/                   (.NET, giải pháp DTLPS.slnx)
+├── backend/                   (.NET, giải pháp LuyenTranh.slnx)
 │   ├── Directory.Build.props  (net10.0, ImplicitUsings, Nullable)
 │   ├── global.json            (ghim .NET SDK 10.0.100, rollForward latestFeature)
-│   ├── DTLPS.API/             (Program.cs, Controllers/.gitkeep)
-│   ├── DTLPS.Service/         (chỉ có .csproj)
-│   ├── DTLPS.Repository/      (.csproj, Configurations/ và Entities/ chỉ có .gitkeep)
-│   └── DTLPS.Test/            (1 test: HealthEndpointTests)
+│   ├── LuyenTranh.API/             (Program.cs, Controllers/.gitkeep)
+│   ├── LuyenTranh.Service/         (chỉ có .csproj)
+│   ├── LuyenTranh.Repository/      (.csproj, Configurations/ và Entities/ chỉ có .gitkeep)
+│   └── LuyenTranh.Test/            (1 test: HealthEndpointTests)
 └── frontend/                  (React + Vite + TypeScript, pnpm)
     └── src/ app/, features/, shared/, lib/, main.tsx
 ```
@@ -45,10 +45,10 @@ Lịch sử git có 3 commit: `Initial commit`, thêm đặc tả và `.gitkeep`
 
 ### Kết quả chạy thực tế
 
-Lệnh: `dotnet test backend/DTLPS.slnx`
+Lệnh: `dotnet test backend/LuyenTranh.slnx`
 
 - Lần chạy đầu (SDK 8.0.411 và 9.0.305): thất bại ở bước restore với `NETSDK1045` vì không hỗ trợ `net10.0`. Đây là vấn đề môi trường.
-- Sau khi cài .NET SDK 10.0.404 (winget, `Microsoft.DotNet.SDK.10`): build cả 4 project thành công, test `Health_ReturnsOk` **qua (1/1, 0 lỗi)**. Các gói NuGet khai báo trong `DTLPS.Test.csproj` đều restore được.
+- Sau khi cài .NET SDK 10.0.404 (winget, `Microsoft.DotNet.SDK.10`): build cả 4 project thành công, test `Health_ReturnsOk` **qua (1/1, 0 lỗi)**. Các gói NuGet khai báo trong `LuyenTranh.Test.csproj` đều restore được.
 
 ## 4. Frontend
 
@@ -73,7 +73,7 @@ Lệnh: `dotnet test backend/DTLPS.slnx`
 
 | Hạng mục trong spec | Trạng thái |
 | --- | --- |
-| Cấu trúc backend ba tầng + `DTLPS.Test` (mục 7.1) | Có khung, khớp spec |
+| Cấu trúc backend ba tầng + `LuyenTranh.Test` (mục 7.1) | Có khung, khớp spec |
 | Cấu trúc frontend `app/features/shared/lib` (mục 7.2) | Có khung, khớp spec; chưa có `routes.tsx`, `services.ts`, `types.ts` (spec nói "theo nhu cầu") |
 | F01 Thư viện bài | Chưa làm (mới có trang tiêu đề) |
 | F02–F06 Ký hiệu, nghe mẫu, mic, hiệu chỉnh, chấm, kết quả | Chưa làm |
@@ -94,7 +94,7 @@ Xếp theo mức ưu tiên giảm dần.
 5. ~~Chưa có cấu hình môi trường mẫu~~ **Đã xử lý:** thêm `frontend/.env.example` (`VITE_API_URL`). Frontend chưa đọc biến này vì `lib/` còn rỗng.
 6. **Chưa có CORS và cấu hình API cho frontend.** Backend chưa bật CORS; frontend chạy ở origin khác (Vite dev) sẽ bị chặn khi bắt đầu gọi API.
 7. ~~README gần như trống~~ **Đã xử lý:** README có yêu cầu môi trường và lệnh chạy/test/build.
-8. **`DTLPS.Test` chỉ tham chiếu `DTLPS.API`.** Hiện đủ dùng vì tham chiếu bắc cầu, nhưng spec nói test sẽ kiểm thử cả Service và Repository; khi có mã ở hai tầng đó nên thêm tham chiếu trực tiếp.
+8. **`LuyenTranh.Test` chỉ tham chiếu `LuyenTranh.API`.** Hiện đủ dùng vì tham chiếu bắc cầu, nhưng spec nói test sẽ kiểm thử cả Service và Repository; khi có mã ở hai tầng đó nên thêm tham chiếu trực tiếp.
 9. **Chênh lệch nhỏ về công cụ:** pnpm cục bộ (10.33.0) khác `packageManager` (11.8.0). Không gây lỗi hiện tại, chỉ cần lưu ý để đồng nhất.
 
 ## 7. Về chính đặc tả (`PROJECT_SPEC.md`)

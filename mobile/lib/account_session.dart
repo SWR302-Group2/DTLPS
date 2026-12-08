@@ -6,7 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:gotrue/gotrue.dart';
 
 class AccountSession extends ChangeNotifier {
-  AccountSession(this._client, {this._storageKey = 'dtlps.auth.session'}) {
+  AccountSession(this._client, {this._storageKey = 'luyen-tranh.auth.session'}) {
     _changes = _client?.onAuthStateChange.listen((state) {
       if (state.event == AuthChangeEvent.signedOut) {
         _verified = null;
@@ -21,8 +21,8 @@ class AccountSession extends ChangeNotifier {
   }
 
   factory AccountSession.fromEnvironment() {
-    const url = String.fromEnvironment('DTLPS_AUTH_URL');
-    const key = String.fromEnvironment('DTLPS_AUTH_PUBLIC_KEY');
+    const url = String.fromEnvironment('LUYEN_TRANH_AUTH_URL');
+    const key = String.fromEnvironment('LUYEN_TRANH_AUTH_PUBLIC_KEY');
     return AccountSession(
       url.isEmpty
           ? null
@@ -31,7 +31,7 @@ class AccountSession extends ChangeNotifier {
               headers: {if (key.isNotEmpty) 'apikey': key},
               flowType: AuthFlowType.implicit,
             ),
-      storageKey: 'dtlps.auth.session.$url',
+      storageKey: 'luyen-tranh.auth.session.$url',
     );
   }
 
@@ -101,6 +101,29 @@ class AccountSession extends ChangeNotifier {
       type: OtpType.email,
     );
     _accept(response.session);
+  }
+
+  Future<void> updateProfile(String displayName, String bio) => _updateUser(
+    UserAttributes(data: {'display_name': displayName, 'bio': bio}),
+  );
+
+  Future<void> changePassword(String currentPassword, String newPassword) =>
+      _updateUser(
+        UserAttributes(currentPassword: currentPassword, password: newPassword),
+      );
+
+  Future<void> _updateUser(UserAttributes attributes) async {
+    final userId = user?.id;
+    if (userId == null) throw AuthSessionMissingException();
+    final client = _client!;
+    final response = await client.updateUser(attributes);
+    final session = client.currentSession;
+    if (response.user?.id != userId ||
+        session?.user.id != userId ||
+        _verified?.id != userId) {
+      throw AuthSessionMissingException();
+    }
+    _accept(session);
   }
 
   Future<void> resetPassword(String email, String code, String password) async {

@@ -78,7 +78,7 @@ export async function openMicrophone(
     }
     track.addEventListener("ended", onEnded, { once: true });
     source = context.createMediaStreamSource(stream);
-    worklet = new AudioWorkletNode(context, "dtlps-pluck", { outputChannelCount: [1] });
+    worklet = new AudioWorkletNode(context, "luyen-tranh-pluck", { outputChannelCount: [1] });
     worklet.port.onmessage = ({ data }: MessageEvent<DetectorReading>) => {
       if (closed) return;
       onReading(data.kind === "meter" ? data : {
