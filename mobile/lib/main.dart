@@ -1,15 +1,28 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'account_session.dart';
+import 'admin_page.dart';
 import 'auth_page.dart';
 import 'catalog.dart';
 import 'guide.dart';
+import 'intro_page.dart';
 import 'practice/practice_page.dart';
 import 'practice/progress.dart';
+import 'progress_page.dart';
+import 'tuner/tuner_page.dart';
+import 'widgets.dart';
 
-void main() => runApp(const DtlpsApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final account = AccountSession.fromEnvironment();
+  await account.restore();
+  runApp(DtlpsApp(account: account));
+}
 
 class DtlpsApp extends StatelessWidget {
-  const DtlpsApp({super.key});
+  const DtlpsApp({super.key, required this.account});
+
+  final AccountSession account;
 
   @override
   Widget build(BuildContext context) {
@@ -28,31 +41,42 @@ class DtlpsApp extends StatelessWidget {
       scaffoldBackgroundColor: const Color(0xfff7f6f0),
     );
     const display = 'Playfair Display';
-    return MaterialApp(
-      title: 'DTLPS',
-      debugShowCheckedModeBanner: false,
-      locale: const Locale('vi'),
-      supportedLocales: const [Locale('vi')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: theme.copyWith(
-        textTheme: theme.textTheme.copyWith(
-          headlineMedium: theme.textTheme.headlineMedium!.copyWith(
-            fontFamily: display,
-            fontWeight: FontWeight.w600,
-          ),
-          headlineSmall: theme.textTheme.headlineSmall!.copyWith(
-            fontFamily: display,
-            fontWeight: FontWeight.w600,
-          ),
+    final appTheme = theme.copyWith(
+      textTheme: theme.textTheme.copyWith(
+        headlineMedium: theme.textTheme.headlineMedium!.copyWith(
+          fontFamily: display,
+          fontWeight: FontWeight.w600,
+        ),
+        headlineSmall: theme.textTheme.headlineSmall!.copyWith(
+          fontFamily: display,
+          fontWeight: FontWeight.w600,
         ),
       ),
-      home: const _Home(),
+    );
+    return ListenableBuilder(
+      listenable: account,
+      builder: (context, _) {
+        final signedIn = account.user != null;
+        return MaterialApp(
+          // Reset the navigator when the session ends so old lessons close too.
+          key: ValueKey(signedIn),
+          title: 'DTLPS',
+          debugShowCheckedModeBanner: false,
+          locale: const Locale('vi'),
+          supportedLocales: const [Locale('vi')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          theme: appTheme,
+          home: signedIn ? _Home(account: account) : AuthPage(account: account),
+        );
+      },
     );
   }
 }
 
 class _Home extends StatefulWidget {
-  const _Home();
+  const _Home({required this.account});
+
+  final AccountSession account;
 
   @override
   State<_Home> createState() => _HomeState();
@@ -64,6 +88,7 @@ class _HomeState extends State<_Home> {
   final _search = TextEditingController();
   final _startGuide = GlobalKey();
   int _tab = 0;
+  int _length = 0;
 
   @override
   void dispose() {
@@ -86,12 +111,7 @@ class _HomeState extends State<_Home> {
         ],
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const AuthPage()),
-          ),
-          child: const Text('Đăng nhập'),
-        ),
+        TextButton(onPressed: _signOut, child: const Text('Đăng xuất')),
       ],
     ),
     bottomNavigationBar: NavigationBar(
@@ -106,6 +126,11 @@ class _HomeState extends State<_Home> {
           icon: Icon(Icons.insights_outlined),
           label: 'Tiến độ',
         ),
+        NavigationDestination(icon: Icon(Icons.tune), label: 'Lên dây'),
+        NavigationDestination(
+          icon: Icon(Icons.auto_stories_outlined),
+          label: 'Giới thiệu',
+        ),
       ],
     ),
     body: SafeArea(
@@ -114,42 +139,65 @@ class _HomeState extends State<_Home> {
       child: Center(
         child: SizedBox(
           width: 700,
-          child: _tab == 1
-              ? _History(store: _store)
-              : FutureBuilder<Catalog>(
-                  future: _catalog,
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text('Chưa mở được thư viện bài tập.'),
-                            TextButton(
-                              onPressed: () =>
-                                  setState(() => _catalog = Catalog.load()),
-                              child: const Text('Thử lại'),
-                            ),
-                          ],
+          child: switch (_tab) {
+            1 => ProgressPage(store: _store, onChoose: _showLibrary),
+            2 => const DetectorPage(),
+            3 => IntroPage(
+              onChoose: _showLibrary,
+              onAdmin: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(builder: (_) => const AdminPage()),
+              ),
+            ),
+            _ => FutureBuilder<Catalog>(
+              future: _catalog,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('Chưa mở được thư viện bài tập.'),
+                        TextButton(
+                          onPressed: () =>
+                              setState(() => _catalog = Catalog.load()),
+                          child: const Text('Thử lại'),
                         ),
-                      );
-                    }
-                    if (!snapshot.hasData) {
-                      return const Center(
-                        child: CircularProgressIndicator(
-                          semanticsLabel: 'Đang mở thư viện',
-                        ),
-                      );
-                    }
-                    return _library(snapshot.data!);
-                  },
-                ),
+                      ],
+                    ),
+                  );
+                }
+                if (!snapshot.hasData) {
+                  return const Center(
+                    child: CircularProgressIndicator(
+                      semanticsLabel: 'Đang mở thư viện',
+                    ),
+                  );
+                }
+                return _library(snapshot.data!);
+              },
+            ),
+          },
         ),
       ),
     ),
   );
 
+  void _showLibrary() => setState(() => _tab = 0);
+
+  Future<void> _signOut() async {
+    try {
+      await widget.account.signOut();
+    } catch (_) {
+      if (mounted && widget.account.user != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Chưa đăng xuất được. Hãy thử lại.')),
+        );
+      }
+    }
+  }
+
   void _openLesson(Catalog catalog, Song song) {
+    if (!mounted || widget.account.user == null) return;
     FocusScope.of(context).unfocus();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -166,7 +214,11 @@ class _HomeState extends State<_Home> {
     final theme = Theme.of(context);
     final term = _searchKey(_search.text.trim());
     final songs = catalog.songs.where(
-      (song) => _searchKey(song.title).contains(term),
+      (song) =>
+          _searchKey(song.title).contains(term) &&
+          (term.isNotEmpty ||
+              _length == 0 ||
+              (song.bars > 8) == (_length == 2)),
     );
     return ListView(
       key: const PageStorageKey('library'),
@@ -200,7 +252,7 @@ class _HomeState extends State<_Home> {
                 Center(
                   child: Image.asset(
                     'assets/instrument.webp',
-                    height: 125,
+                    height: 100,
                     excludeFromSemantics: true,
                   ),
                 ),
@@ -262,37 +314,67 @@ class _HomeState extends State<_Home> {
           ),
         ),
         const SizedBox(height: 12),
+        if (term.isEmpty) ...[
+          SegmentedButton<int>(
+            segments: const [
+              ButtonSegment(value: 0, label: Text('Tất cả')),
+              ButtonSegment(value: 1, label: Text('Bài ngắn')),
+              ButtonSegment(value: 2, label: Text('Bài dài')),
+            ],
+            selected: {_length},
+            showSelectedIcon: false,
+            onSelectionChanged: (value) =>
+                setState(() => _length = value.single),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (songs.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 20),
             child: Text('Chưa tìm thấy bài tập phù hợp.'),
           ),
         for (final song in songs)
-          Card(
-            color: theme.colorScheme.surface,
-            elevation: 0,
-            margin: const EdgeInsets.only(bottom: 8),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: theme.colorScheme.outlineVariant),
-            ),
+          Panel(
+            padding: 0,
             child: ListTile(
-              leading: Icon(
-                Icons.music_note_outlined,
-                color: theme.colorScheme.primary,
+              onTap: () => _openLesson(catalog, song),
+              contentPadding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
+              // Khung đúng tỉ lệ ảnh 480×228 để không bị cắt.
+              leading: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.asset(
+                  _songArt.contains(song.code)
+                      ? 'assets/songs/${song.code}.png'
+                      : 'assets/web/lesson-rhythm.webp',
+                  width: 101,
+                  height: 48,
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
+                ),
               ),
-              title: Text(song.title),
+              title: Text(song.title, style: serif(17)),
               subtitle: Text(
                 '${song.bpm} BPM  •  Nhịp ${song.beatsPerBar}/4  •  ${song.bars} ô',
               ),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => _openLesson(catalog, song),
             ),
           ),
       ],
     );
   }
 }
+
+// Mỗi bài thử nghiệm có minh họa theo tên; bài thêm sau dùng ảnh cây đàn.
+const _songArt = {
+  'goi-day-ho',
+  'qua-nhip-cau',
+  'cau-hat-dong-que',
+  'nhip-mai-cheo',
+  'tieng-trong-lang',
+  'som-mai-ben-song',
+  'hoi-mua-gat',
+  'ly-cay-da',
+};
 
 String _searchKey(String value) {
   var key = value.toLowerCase().replaceAll(RegExp('[\u0300-\u036f]'), '');
@@ -309,65 +391,4 @@ String _searchKey(String value) {
     key = key.replaceAll(RegExp('[${entry.value}]'), entry.key);
   }
   return key;
-}
-
-class _History extends StatefulWidget {
-  const _History({required this.store});
-
-  final ProgressStore store;
-
-  @override
-  State<_History> createState() => _HistoryState();
-}
-
-class _HistoryState extends State<_History> {
-  late Future<List<Attempt>> _attempts = widget.store.history();
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder<List<Attempt>>(
-    future: _attempts,
-    builder: (context, snapshot) => ListView(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            'Tiến độ luyện tập',
-            style: Theme.of(context).textTheme.headlineMedium,
-          ),
-        ),
-        const SizedBox(height: 8),
-        const Text('Kết quả các lượt tập đã lưu trên điện thoại này.'),
-        const SizedBox(height: 16),
-        if (snapshot.hasError) ...[
-          const Text('Chưa đọc được lịch sử luyện tập.'),
-          TextButton(
-            onPressed: () => setState(() => _attempts = widget.store.history()),
-            child: const Text('Thử lại'),
-          ),
-        ] else if (!snapshot.hasData)
-          const Center(
-            child: CircularProgressIndicator(
-              semanticsLabel: 'Đang đọc tiến độ',
-            ),
-          )
-        else if (snapshot.data!.isEmpty)
-          const Text('Chưa có lượt tập. Mở một bài trong thư viện để bắt đầu.')
-        else
-          for (final attempt in snapshot.data!) ...[
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(attempt.title),
-              subtitle: Text(
-                '${attempt.section}  •  ${attempt.instrument}  •  ${attempt.tempo}%\n'
-                '${MaterialLocalizations.of(context).formatShortDate(attempt.at)}  '
-                '${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(attempt.at))}\n'
-                'Đúng nhịp ${attempt.rhythm}%  •  Đúng cao độ ${attempt.pitch}%',
-              ),
-            ),
-            const Divider(height: 1),
-          ],
-      ],
-    ),
-  );
 }

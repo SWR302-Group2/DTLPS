@@ -4,9 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../catalog.dart';
 import '../guide.dart';
+import '../ly_cay_da.dart';
 import 'practice_session.dart';
 import 'progress.dart';
 import 'scoring.dart';
+import 'staff.dart';
+import '../widgets.dart';
+import 'string_board.dart';
 
 class PracticePage extends StatefulWidget {
   const PracticePage({
@@ -31,6 +35,7 @@ class _PracticePageState extends State<PracticePage>
   late Instrument _instrument = widget.instruments.first;
   late Section _section = _song.sections.first;
   late Exercise _exercise = Exercise(_song, _section, _instrument, _tempo);
+  bool _staff = false;
   late final _barKeys = List.generate(_song.bars + 1, (_) => GlobalKey());
   final _resultKey = GlobalKey();
   final _sectionGuide = GlobalKey();
@@ -137,7 +142,7 @@ class _PracticePageState extends State<PracticePage>
                     ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Cắm card thu âm USB trước khi mở hộp này. Bật nguồn đã chọn rồi gảy thử một dây.',
+                    'Đặt điện thoại gần đàn để dùng Micro tích hợp. Nếu dùng card USB, cắm card vào điện thoại rồi mở lại mục này.',
                   ),
                 ],
               ),
@@ -229,189 +234,241 @@ class _PracticePageState extends State<PracticePage>
         body: SafeArea(
           top: false,
           bottom: false,
-          child: SingleChildScrollView(
-            child: Center(
-              child: Container(
-                width: 700,
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        _song.title,
-                        style: theme.textTheme.headlineMedium,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Nhịp ${_song.beatsPerBar}/4  •  ${_song.bpm} BPM gốc',
-                    ),
-                    const SizedBox(height: 20),
-                    DropdownButtonFormField<Section>(
-                      key: _sectionGuide,
-                      initialValue: _section,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Đoạn tập',
-                        border: OutlineInputBorder(),
-                      ),
-                      items: [
-                        for (final section in _song.sections)
-                          DropdownMenuItem(
-                            value: section,
-                            child: Text(section.name),
-                          ),
-                      ],
-                      onChanged: _session.busy
-                          ? null
-                          : (section) {
-                              if (section != null) {
-                                _change(() => _section = section);
-                              }
-                            },
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<Instrument>(
-                      initialValue: _instrument,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Nhạc cụ',
-                        border: OutlineInputBorder(),
-                      ),
-                      items: [
-                        for (final instrument in widget.instruments)
-                          DropdownMenuItem(
-                            value: instrument,
-                            child: Text(instrument.name),
-                          ),
-                      ],
-                      onChanged: _session.busy
-                          ? null
-                          : (instrument) {
-                              if (instrument != null) {
-                                _change(() => _instrument = instrument);
-                              }
-                            },
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 14,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+          child: Stack(
+            children: [
+              SingleChildScrollView(
+                child: Center(
+                  child: Container(
+                    width: 700,
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text('Tốc độ'),
-                        SegmentedButton<int>(
-                          segments: const [
-                            ButtonSegment(value: 75, label: Text('75%')),
-                            ButtonSegment(value: 100, label: Text('100%')),
-                          ],
-                          selected: {_tempo},
-                          showSelectedIcon: false,
-                          onSelectionChanged: _session.busy
-                              ? null
-                              : (selection) =>
-                                    _change(() => _tempo = selection.single),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      graded
-                          ? 'Chọn nguồn thu rồi gảy một dây theo 8 nhịp để hiệu chỉnh.'
-                          : 'Cổ tranh đang hỗ trợ nghe mẫu theo cấu hình dây riêng.',
-                    ),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        TextButton.icon(
-                          onPressed: _session.busy
-                              ? null
-                              : () {
-                                  _reference = true;
-                                  _session.play([
-                                    (
-                                      start: 0,
-                                      duration: 1,
-                                      hz: _instrument
-                                          .pitches[_instrument.reference]!,
-                                    ),
-                                  ], 1);
-                                },
-                          icon: const Icon(Icons.volume_up_outlined),
-                          label: Text(
-                            'Nghe nốt ${noteNames[_instrument.reference.$1]}',
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            _song.title,
+                            style: theme.textTheme.headlineMedium,
                           ),
                         ),
-                        if (graded)
-                          TextButton.icon(
-                            key: _calibrationGuide,
-                            onPressed: _session.busy ? null : _openCalibration,
-                            icon: const Icon(Icons.tune),
-                            label: const Text('Hiệu chỉnh micro'),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Nhịp ${_song.beatsPerBar}/4  •  ${_song.bpm} BPM gốc',
+                        ),
+                        const SizedBox(height: 20),
+                        DropdownButtonFormField<Section>(
+                          key: _sectionGuide,
+                          initialValue: _section,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Đoạn tập',
+                            border: OutlineInputBorder(),
                           ),
-                      ],
-                    ),
-                    if (result != null) ...[
-                      const SizedBox(height: 12),
-                      Card(
-                        key: _resultKey,
-                        color: theme.colorScheme.primaryContainer,
-                        elevation: 0,
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Semantics(
-                                header: true,
-                                child: Text(
-                                  'Kết quả lượt tập',
-                                  style: theme.textTheme.titleLarge,
-                                ),
+                          items: [
+                            for (final section in _song.sections)
+                              DropdownMenuItem(
+                                value: section,
+                                child: Text(section.name),
                               ),
-                              const SizedBox(height: 8),
-                              Wrap(
-                                spacing: 14,
-                                runSpacing: 5,
+                          ],
+                          onChanged: _session.busy
+                              ? null
+                              : (section) {
+                                  if (section != null) {
+                                    _change(() => _section = section);
+                                  }
+                                },
+                        ),
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<Instrument>(
+                          initialValue: _instrument,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Nhạc cụ',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: [
+                            for (final instrument in widget.instruments)
+                              DropdownMenuItem(
+                                value: instrument,
+                                child: Text(instrument.name),
+                              ),
+                          ],
+                          onChanged: _session.busy
+                              ? null
+                              : (instrument) {
+                                  if (instrument != null) {
+                                    _change(() => _instrument = instrument);
+                                  }
+                                },
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 14,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            const Text('Tốc độ'),
+                            SegmentedButton<int>(
+                              segments: const [
+                                ButtonSegment(value: 75, label: Text('75%')),
+                                ButtonSegment(value: 100, label: Text('100%')),
+                              ],
+                              selected: {_tempo},
+                              showSelectedIcon: false,
+                              onSelectionChanged: _session.busy
+                                  ? null
+                                  : (selection) => _change(
+                                      () => _tempo = selection.single,
+                                    ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          graded
+                              ? 'Chọn nguồn thu rồi gảy một dây theo 8 nhịp để hiệu chỉnh.'
+                              : 'Cổ tranh đang hỗ trợ nghe mẫu theo cấu hình dây riêng.',
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            TextButton.icon(
+                              onPressed: _session.busy
+                                  ? null
+                                  : () {
+                                      _reference = true;
+                                      _session.play([
+                                        (
+                                          start: 0,
+                                          duration: 1,
+                                          hz: _instrument
+                                              .pitches[_instrument.reference]!,
+                                        ),
+                                      ], 1);
+                                    },
+                              icon: const Icon(Icons.volume_up_outlined),
+                              label: Text(
+                                'Nghe nốt ${solfege(_instrument.pitches[_instrument.reference]!)}',
+                              ),
+                            ),
+                            if (graded)
+                              TextButton.icon(
+                                key: _calibrationGuide,
+                                onPressed: _session.busy
+                                    ? null
+                                    : _openCalibration,
+                                icon: const Icon(Icons.tune),
+                                label: const Text('Hiệu chỉnh micro'),
+                              ),
+                          ],
+                        ),
+                        if (result != null) ...[
+                          const SizedBox(height: 12),
+                          Card(
+                            key: _resultKey,
+                            color: theme.colorScheme.primaryContainer,
+                            elevation: 0,
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    'Đúng nhịp ${percent(result.rhythmCorrect, result.total)}%',
+                                  Semantics(
+                                    header: true,
+                                    child: Text(
+                                      'Kết quả lượt tập',
+                                      style: theme.textTheme.titleLarge,
+                                    ),
                                   ),
-                                  Text(
-                                    'Đúng cao độ ${percent(result.pitchCorrect, result.total)}%',
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 14,
+                                    runSpacing: 5,
+                                    children: [
+                                      Text(
+                                        'Đúng nhịp ${percent(result.rhythmCorrect, result.total)}%',
+                                      ),
+                                      Text(
+                                        'Đúng cao độ ${percent(result.pitchCorrect, result.total)}%',
+                                      ),
+                                      Text('Bỏ lỡ ${result.missed}'),
+                                      Text('Nốt thừa ${result.extras}'),
+                                      Text('Chưa rõ cao độ ${result.unclear}'),
+                                    ],
                                   ),
-                                  Text('Bỏ lỡ ${result.missed}'),
-                                  Text('Nốt thừa ${result.extras}'),
-                                  Text('Chưa rõ cao độ ${result.unclear}'),
                                 ],
                               ),
-                            ],
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            'Bản tập',
+                            style: theme.textTheme.headlineSmall,
                           ),
                         ),
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        'Bản tập',
-                        style: theme.textTheme.headlineSmall,
-                      ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Số to là dây cần gảy (1 là dây trầm nhất). Vạch dài là số phách.',
+                        ),
+                        const SizedBox(height: 10),
+                        SegmentedButton<bool>(
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(
+                              value: true,
+                              label: Text('Khuông nhạc'),
+                            ),
+                            ButtonSegment(value: false, label: Text('Ô nốt')),
+                          ],
+                          selected: {_staff},
+                          onSelectionChanged: (value) =>
+                              setState(() => _staff = value.first),
+                        ),
+                        const SizedBox(height: 10),
+                        LayoutBuilder(
+                          builder: (context, space) => _staff
+                              ? _staffSheet(space.maxWidth, active?.id)
+                              // Ô nốt: 2/4 hai ô một hàng.
+                              : Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    for (
+                                      var bar = _exercise.firstBar;
+                                      bar <= _exercise.lastBar;
+                                      bar++
+                                    )
+                                      SizedBox(
+                                        width: _song.beatsPerBar > 2
+                                            ? space.maxWidth
+                                            : (space.maxWidth - 8) / 2,
+                                        child: _bar(bar, active?.id),
+                                      ),
+                                  ],
+                                ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 10),
-                    for (
-                      var bar = _exercise.firstBar;
-                      bar <= _exercise.lastBar;
-                      bar++
-                    )
-                      _bar(bar, active?.id),
-                  ],
+                  ),
                 ),
               ),
-            ),
+              // Nghe mẫu chạy trên bản tập; mặt đàn dùng khi tập với micro.
+              if (mode == PracticeMode.grading && elapsed != null)
+                Positioned.fill(
+                  child: StringBoard(
+                    exercise: _exercise,
+                    instrument: _instrument,
+                    elapsed: elapsed,
+                    title: _song.title,
+                    score: _session.score,
+                  ),
+                ),
+            ],
           ),
         ),
       );
@@ -532,9 +589,7 @@ class _PracticePageState extends State<PracticePage>
                         onPressed: () {
                           _reference = false;
                           _session.play(
-                            _exercise.events
-                                .map((event) => event.tone)
-                                .toList(),
+                            sampleTones(_exercise, _instrument),
                             _exercise.duration,
                           );
                         },
@@ -601,34 +656,92 @@ class _PracticePageState extends State<PracticePage>
     );
   }
 
+  Widget _staffSheet(double width, String? active) {
+    const lead = clefWidth + timeWidth;
+    final perLine = ((width - lead) / (_song.beatsPerBar * 38)).floor().clamp(
+      1,
+      6,
+    );
+    final barWidth = (width - lead) / perLine;
+    return Column(
+      children: [
+        for (
+          var start = _exercise.firstBar;
+          start <= _exercise.lastBar;
+          start += perLine
+        )
+          Row(
+            children: [
+              for (
+                var bar = start;
+                bar < start + perLine && bar <= _exercise.lastBar;
+                bar++
+              )
+                // Ô đầu dòng rộng thêm phần khóa nhạc.
+                SizedBox(
+                  width:
+                      barWidth +
+                      (bar == start ? clefWidth : 0) +
+                      (bar == _exercise.firstBar ? timeWidth : 0),
+                  child: StaffBar(
+                    key: _barKeys[bar],
+                    number: bar,
+                    song: _song,
+                    exercise: _exercise,
+                    instrument: _instrument,
+                    active: active,
+                    score: _session.score,
+                    clef: bar == start,
+                  ),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
   Widget _bar(int bar, String? active) {
     final colors = Theme.of(context).colorScheme;
-    return Padding(
+    final events = _exercise.events.where((event) => event.note.bar == bar);
+    final current = events.any((event) => event.note.id == active);
+    return AnimatedContainer(
       key: _barKeys[bar],
-      padding: const EdgeInsets.only(bottom: 12),
+      duration: const Duration(milliseconds: 180),
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 10),
+      decoration: BoxDecoration(
+        color: current ? colors.primaryContainer : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: current ? colors.primary : colors.outlineVariant,
+          width: 1.5,
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(bottom: 5),
+            padding: const EdgeInsets.only(bottom: 6),
             child: Text(
               'Ô nhịp $bar',
-              style: TextStyle(color: colors.onSurfaceVariant),
+              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
             ),
           ),
           Wrap(
             spacing: 6,
             runSpacing: 6,
             children: [
-              for (final event in _exercise.events.where(
-                (event) => event.note.bar == bar,
-              ))
+              for (final event in events)
                 _note(event.note, event.note.id == active),
             ],
           ),
         ],
       ),
     );
+  }
+
+  String _noteName(Note note) {
+    final hz = _instrument.pitches[(note.symbol, note.octave)];
+    return hz == null ? '' : solfege(hz);
   }
 
   Widget _note(Note note, bool active) {
@@ -642,60 +755,102 @@ class _PracticePageState extends State<PracticePage>
         ? colors.primaryContainer
         : feedback != null
         ? colors.errorContainer
-        : colors.surface;
+        : noteColor(_noteName(note));
     final ink = active
         ? colors.onPrimary
         : feedback != null && !correct
         ? colors.onErrorContainer
         : colors.onSurface;
-    final octave = switch (note.octave) {
-      < 0 => ' quãng thấp',
-      > 0 => ' quãng cao',
-      _ => '',
-    };
     final duration = note.length == note.length.toInt()
         ? '${note.length.toInt()}'
         : '${note.length}'.replaceAll('.', ',');
-    final noteLabel = noteNames[note.symbol] ?? 'Nghỉ';
+    final hz = _instrument.pitches[(note.symbol, note.octave)];
+    final mark = bookMarks[note.id];
+    final name = hz == null ? 'Nghỉ' : solfege(hz);
+    final number = hz == null ? '–' : '${stringNumber(_instrument, hz)}';
+    final (big, noteLabel) = switch (mark?.technique) {
+      Technique.hold => ('~', 'Ngân'),
+      Technique.sweep => ('↓', 'Vuốt á'),
+      Technique.double => (
+        '$number+${stringNumber(_instrument, hz! / 2)}',
+        name,
+      ),
+      Technique.press => (number, '$name (nhấn)'),
+      null => (number, name),
+    };
     final rhythm = feedback?.rhythm;
     final pitch = feedback?.pitch;
+    final motion = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
     return Semantics(
       selected: active,
-      child: Container(
-        constraints: const BoxConstraints(minWidth: 62),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: active ? color : colors.outlineVariant),
-        ),
-        child: DefaultTextStyle.merge(
-          style: TextStyle(color: ink),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '$noteLabel${octave.isEmpty
-                    ? ''
-                    : note.octave < 0
-                    ? ' ↓'
-                    : ' ↑'}',
-                semanticsLabel: '$noteLabel$octave',
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              Text(switch (rhythm) {
-                Rhythm.early || Rhythm.late =>
-                  '${rhythm!.label} ${feedback!.timingMs!.abs().round()} ms',
-                null => '$duration phách',
-                _ => rhythm.label,
-              }),
-              if (pitch != null)
-                Text(switch (pitch) {
-                  Pitch.sharp || Pitch.flat =>
-                    '${pitch.label} ${feedback!.cents!.abs().round()} cent',
-                  _ => pitch.label,
-                }),
+      child: AnimatedScale(
+        scale: active ? 1.14 : 1,
+        duration: motion,
+        curve: Curves.easeOutBack,
+        child: AnimatedContainer(
+          duration: motion,
+          constraints: const BoxConstraints(minWidth: 62),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: active ? color : colors.outlineVariant),
+            boxShadow: [
+              if (active)
+                const BoxShadow(
+                  color: Color(0xcca8c9a0),
+                  blurRadius: 14,
+                  spreadRadius: 2,
+                ),
             ],
+          ),
+          child: DefaultTextStyle.merge(
+            style: TextStyle(color: ink),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  big,
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  noteLabel,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                if (mark?.finger != null) Text('Ngón ${mark!.finger}'),
+                if (rhythm == null)
+                  // Vạch dài theo số phách.
+                  Semantics(
+                    label: '$duration phách',
+                    child: Container(
+                      margin: const EdgeInsets.only(top: 4),
+                      width: 18.0 * note.length,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: ink,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                  )
+                else
+                  Text(switch (rhythm) {
+                    Rhythm.early || Rhythm.late =>
+                      '${rhythm.label} ${feedback!.timingMs!.abs().round()} ms',
+                    _ => rhythm.label,
+                  }),
+                if (pitch != null)
+                  Text(switch (pitch) {
+                    Pitch.sharp || Pitch.flat =>
+                      '${pitch.label} ${feedback!.cents!.abs().round()} cent',
+                    _ => pitch.label,
+                  }),
+              ],
+            ),
           ),
         ),
       ),

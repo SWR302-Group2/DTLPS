@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'account_fixture.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -15,7 +17,7 @@ void main() {
     'Danh mục thật dùng chung phiên bản, đoạn và cao độ của từng cấu hình đàn',
     () async {
       final catalog = await Catalog.load();
-      expect(catalog.songs, hasLength(5));
+      expect(catalog.songs, hasLength(6));
       final [tranh, coTranh] = catalog.instruments;
       final song = catalog.songs.first;
       final firstPhrase = song.sections.singleWhere(
@@ -25,7 +27,7 @@ void main() {
       final slow = Exercise(song, firstPhrase, tranh, 75);
       expect(fullSpeed.events.length, 8);
       expect(fullSpeed.targets.length, 7);
-      expect(slow.targets.first.tone.hz, 261.626);
+      expect(slow.targets.first.tone.hz, 391.995);
       expect(slow.duration, greaterThan(fullSpeed.duration));
       expect(
         Exercise(song, firstPhrase, coTranh, 75).targets.first.tone.hz,
@@ -106,8 +108,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    final account = await testAccount(signedIn: true);
     await tester.runAsync(() async {
-      await tester.pumpWidget(const DtlpsApp());
+      await tester.pumpWidget(DtlpsApp(account: account));
       await Catalog.load();
     });
     await tester.pumpAndSettle();
@@ -139,39 +142,132 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nghe mẫu'), findsOneWidget);
     expect(find.text('Tập với micro'), findsNothing);
+    await account.signOut();
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Đăng nhập'), findsOneWidget);
+    expect(find.text('Thư viện'), findsNothing);
+    expect(find.text('Nghe mẫu'), findsNothing);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('Màn tài khoản kiểm tra email và đổi giữa đăng nhập, đăng ký', (
+  testWidgets('Xác nhận đăng ký, đặt lại và đăng nhập bằng mật khẩu', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 700);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    SharedPreferences.setMockInitialValues({'dtlps.guide.library.v1': true});
-    await tester.runAsync(() async {
-      await tester.pumpWidget(const DtlpsApp());
-      await Catalog.load();
+    SharedPreferences.setMockInitialValues({
+      'dtlps.guide.library.v1': true,
+      'dtlps.guide.practice.v1': true,
     });
+    final account = await testAccount(signedIn: false);
+    await tester.pumpWidget(DtlpsApp(account: account));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Đăng nhập'));
-    await tester.pumpAndSettle();
-    final email = find.byType(TextFormField);
+    final library = find.text('Thư viện');
+    final signIn = find.widgetWithText(FilledButton, 'Đăng nhập');
+    expect(signIn, findsOneWidget);
+    expect(library, findsNothing);
+    expect(find.text('Tập với micro'), findsNothing);
+    final email = find.widgetWithText(TextFormField, 'Email');
+    final password = find.widgetWithText(TextFormField, 'Mật khẩu DTLPS');
     await tester.enterText(email, 'email-sai');
-    await tester.tap(find.text('Gửi liên kết đăng nhập'));
+    await tester.tap(signIn);
     await tester.pumpAndSettle();
     expect(find.text('Nhập email hợp lệ.'), findsOneWidget);
     await tester.tap(find.text('Đăng ký'));
     await tester.pumpAndSettle();
-    expect(find.text('Gửi liên kết đăng ký'), findsOneWidget);
+    expect(find.text('Đăng ký'), findsOneWidget);
+    expect(find.text('Gửi mã xác nhận'), findsOneWidget);
     expect(find.text('email-sai'), findsNothing);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Tên người dùng'),
+      'Bạn tập đàn',
+    );
     await tester.enterText(email, 'ban@example.com');
-    await tester.tap(find.text('Gửi liên kết đăng ký'));
+    await tester.enterText(password, 'DTLPS-test-original');
+    await tester.ensureVisible(find.byTooltip('Hiện mật khẩu'));
+    await tester.tap(find.byTooltip('Hiện mật khẩu'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Email hợp lệ. Bản xem trước chưa gửi liên kết.'),
+      tester
+          .widget<EditableText>(
+            find.descendant(of: password, matching: find.byType(EditableText)),
+          )
+          .obscureText,
+      isFalse,
+    );
+    final confirmation = find.widgetWithText(
+      TextFormField,
+      'Nhập lại mật khẩu',
+    );
+    await tester.enterText(confirmation, 'wrong password');
+    final submitRegistration = find.text('Gửi mã xác nhận');
+    await tester.ensureVisible(submitRegistration);
+    await tester.tap(submitRegistration);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Mật khẩu nhập lại chưa khớp'), findsOneWidget);
+    await tester.enterText(confirmation, 'DTLPS-test-original');
+    await tester.ensureVisible(submitRegistration);
+    await tester.tap(submitRegistration);
+    await tester.pumpAndSettle();
+    expect(find.text('Nhập mã'), findsOneWidget);
+    expect(
+      find.text('Nhập mã 6 chữ số gửi đến ban@example.com.'),
       findsOneWidget,
     );
+    final code = find.byType(TextFormField);
+    expect(code, findsOneWidget);
+    await tester.enterText(code, '654321');
+    await tester.ensureVisible(find.text('Xác nhận mã'));
+    await tester.tap(find.text('Xác nhận mã'));
+    await tester.pumpAndSettle();
+    expect(library, findsNothing);
+    expect(find.textContaining('Không xác nhận được mã'), findsOneWidget);
+    expect(find.text('Tập với micro'), findsNothing);
+    await tester.enterText(code, '123456');
+    await tester.ensureVisible(find.text('Xác nhận mã'));
+    await tester.tap(find.text('Xác nhận mã'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(library, findsOneWidget);
+    expect(signIn, findsNothing);
+    expect(account.user?.userMetadata?['display_name'], 'Bạn tập đàn');
+    await tester.tap(find.text('Đăng xuất'));
+    await tester.pumpAndSettle();
+    expect(signIn, findsOneWidget);
+    expect(library, findsNothing);
+    await tester.enterText(email, 'ban@example.com');
+    await tester.enterText(password, 'wrong password');
+    await tester.tap(signIn);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Chưa đăng nhập được'), findsOneWidget);
+    expect(find.text('Tập với micro'), findsNothing);
+
+    await tester.ensureVisible(find.text('Đặt lại mật khẩu'));
+    await tester.tap(find.text('Đặt lại mật khẩu'));
+    await tester.pumpAndSettle();
+    await tester.enterText(email, 'ban@example.com');
+    await tester.tap(find.text('Gửi mã xác nhận'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Mã xác nhận'),
+      '123456',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Mật khẩu mới'),
+      'DTLPS-test-updated',
+    );
+    await tester.tap(find.text('Lưu mật khẩu'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Đã đặt mật khẩu'), findsOneWidget);
+    expect(library, findsNothing);
+    await tester.enterText(password, 'DTLPS-test-updated');
+    await tester.ensureVisible(signIn);
+    await tester.tap(signIn);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(library, findsOneWidget);
+    expect(signIn, findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -183,8 +279,9 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     SharedPreferences.setMockInitialValues({});
+    final account = await testAccount(signedIn: true);
     await tester.runAsync(() async {
-      await tester.pumpWidget(const DtlpsApp());
+      await tester.pumpWidget(DtlpsApp(account: account));
       await Catalog.load();
     });
     await tester.pumpAndSettle();

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, AudioLines, ChevronDown } from "lucide-react";
 import { songs } from "@/features/songs/catalog";
+import { AccountLink } from "@/features/auth/AccountLink";
 import { noteNames } from "@/features/songs/notation";
 import heroVisual from "../assets/3d/instrument-hero.webp";
 import rhythmVisual from "../assets/3d/lesson-rhythm.webp";
@@ -108,7 +109,7 @@ export function LandingPage() {
             {sections.map(({ id, label }) => <a href={`#${id}`} key={id} aria-current={activeSection === id ? "location" : undefined}>{label}</a>)}
           </nav>
           <div className="landing-header-actions">
-            <Link className="landing-login" to="/dang-nhap">Đăng nhập</Link>
+            <AccountLink className="landing-login" />
             <Link className="button primary landing-header-action" to="/thu-vien">Vào luyện <ArrowUpRight size={16} /></Link>
           </div>
         </div>

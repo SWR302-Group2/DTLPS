@@ -29,6 +29,7 @@ export default defineConfig({
   },
   webServer: {
     command: `pnpm build --outDir ${dist} && pnpm preview --host 127.0.0.1 --port ${port} --strictPort --outDir ${dist}`,
+    env: { VITE_AUTH_URL: `${baseURL}/__test-auth` },
     url: baseURL,
     reuseExistingServer: false,
     timeout: 120_000,

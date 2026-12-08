@@ -38,19 +38,19 @@ Người mới có đàn thật có thể mở web trên điện thoại hoặc 
 
 | Mã | Chức năng | Điều kiện nghiệm thu |
 | --- | --- | --- |
-| F01 | Thư viện bài dân ca | Có ít nhất 5 bài đã duyệt, mỗi bài hiện tên, ô nhịp, tempo gốc và đoạn có thể tập. Mở bài và nghe mẫu được trước khi đăng nhập. |
+| F01 | Thư viện bài dân ca | Có ít nhất 5 bài đã duyệt, mỗi bài hiện tên, ô nhịp, tempo gốc và đoạn có thể tập. Đăng nhập để vào thư viện, mở bài và nghe mẫu. |
 | F02 | Bản ký hiệu và nghe mẫu | Hiện Hò, Xự, Xang, Xê, Cống, quãng và phách nghỉ. Nốt sáng theo tiếng mẫu. Tốc độ 75% giữ nguyên cao độ. Mẫu phát đúng cấu hình đàn đang chọn. |
 | F03 | Chuẩn bị đàn và mic | Có hướng dẫn lên dây theo cấu hình, nghe nốt mốc và kiểm tra tín hiệu gảy. Trình duyệt xin quyền mic khi người học chủ động bắt đầu kiểm tra. App hướng dẫn bật lại quyền hoặc chỉnh khoảng cách nếu tín hiệu quá yếu, quá nhiễu hoặc bị vỡ. |
 | F04 | Hiệu chỉnh độ trễ | Người học gảy theo nhịp nhìn trên màn hình. App lưu độ lệch, báo khi mẫu thiếu ổn định và cho làm lại. Mỗi thiết bị có hiệu chỉnh riêng. |
 | F05 | Luyện có chấm | Chọn tốc độ, cả bài hoặc đoạn đã soạn. App đếm vào một ô nhịp, chạy con trỏ phách và trả phản hồi nhịp lẫn cao độ theo từng nốt. Có thể dừng và tập lại đoạn. |
 | F06 | Kết quả lượt tập | Hiện tỉ lệ đúng nhịp, tỉ lệ đúng cao độ, nốt bỏ lỡ, nốt thừa và nốt chưa rõ cao độ. Tô vị trí lỗi kèm nhãn chữ để người học biết chỗ cần tập lại. |
-| F07 | Tài khoản và tiến độ | Đăng nhập qua liên kết email. Lịch sử hiển thị bài, đoạn, nhạc cụ, tốc độ, thời điểm và hai tỉ lệ. Mở lại trên thiết bị khác thấy kết quả đã đồng bộ. |
+| F07 | Tài khoản và tiến độ | Đăng nhập bằng email và mật khẩu DTLPS. Tên người dùng được lưu khi đăng ký. Mã email xác nhận tài khoản mới hoặc cho phép đặt lại mật khẩu. Lịch sử hiển thị bài, đoạn, nhạc cụ, tốc độ, thời điểm và hai tỉ lệ. Mở lại trên thiết bị khác thấy kết quả đã đồng bộ. |
 | F08 | Dùng thử và đăng ký | Áp dụng khi phát hành thu phí. Người học thấy thời gian dùng thử còn lại, có thể đăng ký một gói tháng và xem trạng thái gia hạn hoặc hủy. |
 
 ## 4. Luồng người học
 
-1. Mở bài, chọn cấu hình đàn, xem cách đọc ký hiệu và nghe mẫu. Khi nghe, app làm sáng nốt đang phát.
-2. Chọn **Luyện có chấm**, đăng nhập qua email và chọn đoạn cùng tốc độ. Kiểm mic và hiệu chỉnh ở lần đầu, khi thiết bị thay đổi hoặc khi người học bấm hiệu chỉnh lại. Cần mạng để máy chủ cấp mã lượt khi bắt đầu.
+1. Đăng nhập bằng email và mật khẩu rồi chọn bài trong thư viện. Chọn cấu hình đàn, xem cách đọc ký hiệu và nghe mẫu. Khi nghe, app làm sáng nốt đang phát.
+2. Chọn đoạn và tốc độ. Kiểm mic và hiệu chỉnh ở lần đầu, khi thiết bị thay đổi hoặc khi người học bấm hiệu chỉnh lại. Cần mạng để máy chủ cấp mã lượt khi bắt đầu.
 3. App dừng mọi âm mẫu trước khi chấm. Người học theo nhịp đếm trực quan, sau đó gảy theo con trỏ trên bản ký hiệu. Phản hồi ngắn hiện ngay trên nốt.
 4. App kết thúc sau khi hết đoạn và đã xử lý nốt cuối. Màn hình kết quả chỉ rõ ô nhịp bị sai và có nút tập lại cùng đoạn, cùng tốc độ. Lượt hoàn thành được lưu.
 5. Nếu mic bị ngắt, tab ẩn hoặc màn hình khóa, app dừng lượt chấm, giải phóng mic và báo lý do. Người học bắt đầu lại đoạn với nhịp đếm mới. Lượt dở dang có thể xem kết quả tạm trên màn hình. Client đánh dấu bỏ dở khi kết nối được, lượt này nằm ngoài lịch sử điểm.
@@ -151,7 +151,7 @@ frontend/
 - **Trình duyệt** lấy mic qua `getUserMedia` trên HTTPS và xử lý mẫu âm thanh bằng Web Audio với `AudioWorklet`. Lấy mốc cú gảy theo vị trí mẫu âm thanh và quy đổi đồng hồ audio sang thời gian hiển thị. Thử tắt lọc tiếng ồn, triệt vọng và tự tăng âm khi trình duyệt hỗ trợ, rồi kiểm tra cấu hình thực tế của track. Phản hồi nhịp và cao độ tính tại thiết bị. [MDN getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) · [MDN AudioWorklet](https://developer.mozilla.org/en-US/docs/Web/API/AudioWorklet) · [W3C Web Audio](https://www.w3.org/TR/webaudio/)
 - **Bộ chấm ban đầu** dò thời điểm gảy từ mức tín hiệu và biến thiên phổ. Ước lượng tần số cơ bản bằng YIN, sau đó áp dụng quy tắc ghép và ngưỡng theo cấu hình đàn. Thử với hai đoạn ngắn và mic thật để phát hiện lỗi nhầm quãng, dư âm và trễ phản hồi trước khi soạn đủ thư viện.
 - **Thư viện** nạp dữ liệu phiên bản bài và cấu hình đàn từ JSON trong repo vào PostgreSQL. Backend dùng mã bài và đoạn ở API, UUID ở khóa ngoại. Khóa nội dung phiên bản và nốt, đoạn, ánh xạ dây sau khi hết nháp. `song_version_configs` có trạng thái duyệt riêng để thêm cấu hình trên bài đã phát hành.
-- **Xác thực** dùng đăng nhập liên kết email của dịch vụ OIDC. API xác minh JWT và dùng `sub` là UUID tài khoản. PostgreSQL lưu tài khoản nội bộ và vai trò.
+- **Xác thực** dùng email và mật khẩu. Mã email dùng khi xác nhận đăng ký và đặt lại mật khẩu. GoTrue quản lý tài khoản, mật khẩu và phiên trong schema `auth` của PostgreSQL. API xác minh JWT và dùng `sub` là UUID tài khoản. Bảng `public.users` lưu vai trò nội bộ.
 - **Khi mất mạng**, client lưu kết quả từng ô nhịp theo tài khoản và mã lượt đã cấp. Máy chủ kiểm chủ sở hữu, số nốt theo catalog và độ đầy đủ của các ô, tính tổng rồi ghi lượt cùng chi tiết trong một giao dịch. Gửi lại cùng kết quả trả bản đã lưu. Kết quả khác cho cùng mã trả HTTP 409. Lượt `expired` vẫn nhận kết quả đến muộn, lượt `abandoned` trả HTTP 409.
 - **Mic** chỉ bật lúc kiểm tra, hiệu chỉnh hoặc luyện. Dừng track khi rời các chế độ này. Âm thanh của lượt tập được xử lý trong bộ nhớ thiết bị. Máy chủ nhận số đếm theo ô nhịp. Bản thu nghiên cứu dùng quy trình xin đồng ý riêng.
 - **Giao diện** ưu tiên điện thoại dọc. Nút nghe, luyện, dừng và tập lại dễ bấm. Phản hồi có chữ và màu, đọc được khi âm thanh tắt. Nếu trình duyệt thiếu quyền hoặc API, cung cấp hướng dẫn và giữ chế độ nghe mẫu.
