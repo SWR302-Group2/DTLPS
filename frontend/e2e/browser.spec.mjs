@@ -615,9 +615,10 @@ test("desktop catalog, accent-insensitive search, tempo, sample and instrument p
   assert.deepEqual(errors, []);
 });
 
-test("practice requires verified email and returns to the requested lesson", async ({ newContext }) => {
+test("verified accounts can open the library and the requested lesson", async ({ newContext }) => {
   const context = await newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" }, false, false);
   const lesson = "/luyen/goi-day-ho?doan=cau-1&tocdo=75";
+  const library = "/thu-vien?nguon=link";
   const { page, errors } = await newPage(context, lesson);
   await expect(page).toHaveURL(/\/dang-nhap\?/);
   await expect(page.getByRole("heading", { name: "Đăng nhập" })).toBeVisible();
@@ -666,6 +667,10 @@ test("practice requires verified email and returns to the requested lesson", asy
   await expect(page.getByRole("button", { name: "Nghe mẫu" })).toBeVisible();
   await page.getByRole("button", { name: "Đăng xuất", exact: true }).click();
   await expect(page).toHaveURL(/\/dang-nhap\?/);
+  await page.goto(library);
+  await expect(page).toHaveURL(/\/dang-nhap\?/);
+  assert.equal(new URL(page.url()).searchParams.get("ve"), library);
+  await expect(page.getByRole("heading", { name: "Bài tập đàn tranh" })).toHaveCount(0);
   await email.fill("ban@example.com");
   await password.fill("wrong password");
   await signIn.click();
@@ -680,8 +685,8 @@ test("practice requires verified email and returns to the requested lesson", asy
   await email.fill("ban@example.com");
   await password.fill("DTLPS-test-updated");
   await signIn.click();
-  await expect(page).toHaveURL(`${new URL(page.url()).origin}${lesson}`);
-  await expect(page.getByRole("button", { name: "Nghe mẫu" })).toBeVisible();
+  await expect(page).toHaveURL(`${new URL(page.url()).origin}${library}`);
+  await expect(page.getByRole("heading", { name: "Bài tập đàn tranh" })).toBeVisible();
   assert.deepEqual(errors.filter((error) => !/40[03] \((Forbidden|Bad Request)\)/.test(error)), []);
 });
 

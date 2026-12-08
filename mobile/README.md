@@ -12,7 +12,7 @@ Cần Flutter 3.50.2 trở lên, Android SDK 36 và JDK 17 trở lên cho Androi
 
 Thêm thư mục `flutter/bin` vào `PATH`. Nếu Android SDK nằm ngoài vị trí mặc định, đặt `ANDROID_HOME` trỏ đến thư mục SDK.
 
-Khởi động [dịch vụ xác thực cục bộ](../README.md#đăng-nhập-trước-khi-luyện) để đăng nhập trước khi mở bài. Chạy `adb reverse tcp:9999 tcp:9999` trên thiết bị Android đã kết nối.
+Khởi động [dịch vụ xác thực cục bộ](../README.md#đăng-nhập-trước-khi-luyện) để đăng nhập khi mở app. Sau khi đăng nhập, app mở thư viện bài tập. Chạy `adb reverse tcp:9999 tcp:9999` trên thiết bị Android đã kết nối.
 
 ```powershell
 cd mobile

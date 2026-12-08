@@ -68,7 +68,7 @@ pnpm build
 
 ### Đăng nhập trước khi luyện
 
-Có thể xem thư viện trước khi đăng nhập. Để mở bài tập trên web hoặc Android, đăng nhập bằng địa chỉ email và mật khẩu DTLPS. Đăng ký cần tên người dùng, nhập lại mật khẩu và xác nhận email bằng mã 6 chữ số. Tài khoản từng dùng mã email có thể tạo mật khẩu qua **Đặt lại mật khẩu**. GoTrue quản lý tài khoản và phiên trong schema `auth` của PostgreSQL.
+Đăng nhập bằng địa chỉ email và mật khẩu DTLPS trước khi mở thư viện hoặc bài tập trên web và Android. Đăng ký cần tên người dùng, nhập lại mật khẩu và xác nhận email bằng mã 6 chữ số. Tài khoản từng dùng mã email có thể tạo mật khẩu qua **Đặt lại mật khẩu**. GoTrue quản lý tài khoản và phiên trong schema `auth` của PostgreSQL.
 
 Chạy bản cục bộ bằng Docker. Hộp thư Mailpit giữ email thử trên máy.
 

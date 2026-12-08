@@ -58,7 +58,6 @@ class _AuthPageState extends State<AuthPage> {
           return;
         }
         await widget.account.verifyCode(email, _code.text);
-        if (mounted) Navigator.pop(context);
         return;
       }
       if (_recovering) {
@@ -69,12 +68,10 @@ class _AuthPageState extends State<AuthPage> {
           _password.text,
           _name.text.trim(),
         )) {
-          if (mounted) Navigator.pop(context);
           return;
         }
       } else {
         await widget.account.signIn(email, _password.text);
-        if (mounted) Navigator.pop(context);
         return;
       }
       if (mounted) _showCode();
@@ -310,7 +307,7 @@ class _AuthPageState extends State<AuthPage> {
                           _sent
                               ? 'Nhập mã 6 chữ số gửi đến ${_email.text.trim()}.'
                               : switch (_mode) {
-                                  _AuthMode.signIn => 'Dùng email và mật khẩu DTLPS để vào luyện.',
+                                  _AuthMode.signIn => 'Dùng email và mật khẩu DTLPS để mở thư viện.',
                                   _AuthMode.register =>
                                     'Tạo tài khoản, sau đó xác nhận email.',
                                   _AuthMode.recover =>

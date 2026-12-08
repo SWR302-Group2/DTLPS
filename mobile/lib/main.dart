@@ -41,25 +41,34 @@ class DtlpsApp extends StatelessWidget {
       scaffoldBackgroundColor: const Color(0xfff7f6f0),
     );
     const display = 'Playfair Display';
-    return MaterialApp(
-      title: 'DTLPS',
-      debugShowCheckedModeBanner: false,
-      locale: const Locale('vi'),
-      supportedLocales: const [Locale('vi')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: theme.copyWith(
-        textTheme: theme.textTheme.copyWith(
-          headlineMedium: theme.textTheme.headlineMedium!.copyWith(
-            fontFamily: display,
-            fontWeight: FontWeight.w600,
-          ),
-          headlineSmall: theme.textTheme.headlineSmall!.copyWith(
-            fontFamily: display,
-            fontWeight: FontWeight.w600,
-          ),
+    final appTheme = theme.copyWith(
+      textTheme: theme.textTheme.copyWith(
+        headlineMedium: theme.textTheme.headlineMedium!.copyWith(
+          fontFamily: display,
+          fontWeight: FontWeight.w600,
+        ),
+        headlineSmall: theme.textTheme.headlineSmall!.copyWith(
+          fontFamily: display,
+          fontWeight: FontWeight.w600,
         ),
       ),
-      home: _Home(account: account),
+    );
+    return ListenableBuilder(
+      listenable: account,
+      builder: (context, _) {
+        final signedIn = account.user != null;
+        return MaterialApp(
+          // Reset the navigator when the session ends so old lessons close too.
+          key: ValueKey(signedIn),
+          title: 'DTLPS',
+          debugShowCheckedModeBanner: false,
+          locale: const Locale('vi'),
+          supportedLocales: const [Locale('vi')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          theme: appTheme,
+          home: signedIn ? _Home(account: account) : AuthPage(account: account),
+        );
+      },
     );
   }
 }
@@ -102,15 +111,7 @@ class _HomeState extends State<_Home> {
         ],
       ),
       actions: [
-        ListenableBuilder(
-          listenable: widget.account,
-          builder: (context, _) => TextButton(
-            onPressed: widget.account.user == null ? _signIn : _signOut,
-            child: Text(
-              widget.account.user == null ? 'Đăng nhập' : 'Đăng xuất',
-            ),
-          ),
-        ),
+        TextButton(onPressed: _signOut, child: const Text('Đăng xuất')),
       ],
     ),
     bottomNavigationBar: NavigationBar(
@@ -183,10 +184,6 @@ class _HomeState extends State<_Home> {
 
   void _showLibrary() => setState(() => _tab = 0);
 
-  Future<void> _signIn() => Navigator.of(context).push<void>(
-    MaterialPageRoute<void>(builder: (_) => AuthPage(account: widget.account)),
-  );
-
   Future<void> _signOut() async {
     try {
       await widget.account.signOut();
@@ -199,11 +196,10 @@ class _HomeState extends State<_Home> {
     }
   }
 
-  Future<void> _openLesson(Catalog catalog, Song song) async {
-    FocusScope.of(context).unfocus();
-    if (widget.account.user == null) await _signIn();
+  void _openLesson(Catalog catalog, Song song) {
     if (!mounted || widget.account.user == null) return;
-    await Navigator.of(context).push(
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PracticePage(
           song: song,

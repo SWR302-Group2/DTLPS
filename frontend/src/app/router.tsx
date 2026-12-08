@@ -17,8 +17,13 @@ export const router = createBrowserRouter([
   {
     Component: AppLayout,
     children: [
-      { path: "thu-vien", Component: SongsPage },
-      { Component: RequireAccount, children: [{ path: "luyen/:songId", Component: PracticePage }] },
+      {
+        Component: RequireAccount,
+        children: [
+          { path: "thu-vien", Component: SongsPage },
+          { path: "luyen/:songId", Component: PracticePage },
+        ],
+      },
       { path: "hieu-chinh", Component: CalibrationPage },
       { path: "tien-do", Component: ProgressPage },
       { path: "quan-tri", Component: AdminPage },

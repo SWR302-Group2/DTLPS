@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, AudioLines, ChevronDown } from "lucide-react";
 import { songs } from "@/features/songs/catalog";
 import { AccountLink } from "@/features/auth/AccountLink";
-import { useAccount } from "@/features/auth/account";
 import { noteNames } from "@/features/songs/notation";
 import heroVisual from "../assets/3d/instrument-hero.webp";
 import rhythmVisual from "../assets/3d/lesson-rhythm.webp";
@@ -37,7 +36,6 @@ const questions = [
 ];
 
 export function LandingPage() {
-  const { user } = useAccount();
   const root = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLElement>(null);
   const [activeSection, setActiveSection] = useState("");
@@ -112,7 +110,7 @@ export function LandingPage() {
           </nav>
           <div className="landing-header-actions">
             <AccountLink className="landing-login" />
-            <Link className="button primary landing-header-action" to={user ? "/thu-vien" : "/dang-nhap"}>Vào luyện <ArrowUpRight size={16} /></Link>
+            <Link className="button primary landing-header-action" to="/thu-vien">Vào luyện <ArrowUpRight size={16} /></Link>
           </div>
         </div>
       </header>

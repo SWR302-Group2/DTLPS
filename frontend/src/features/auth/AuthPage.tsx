@@ -35,7 +35,7 @@ export function AuthPage({ register = false }: { register?: boolean }) {
   const showPassword = recovering ? Boolean(sentTo) : !sentTo;
   const newPassword = register || recovering;
   const destination = params.get("ve") ?? "";
-  const back = /^\/luyen\/[a-z0-9-]+(?:[?#]|$)/.test(destination) ? destination : "/thu-vien";
+  const back = /^\/(?:thu-vien|luyen\/[a-z0-9-]+)(?:[?#]|$)/.test(destination) ? destination : "/thu-vien";
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -129,11 +129,11 @@ export function AuthPage({ register = false }: { register?: boolean }) {
       </div>
       <main className="auth-main">
         <div className="auth-content">
-          <Link to="/thu-vien" className="back-link"><ArrowLeft size={16} aria-hidden="true" /> Về thư viện</Link>
+          <Link to="/" className="back-link"><ArrowLeft size={16} aria-hidden="true" /> Về trang chủ</Link>
           <h1>{title}</h1>
           <p>{sentTo ? `Nhập mã 6 chữ số gửi đến ${sentTo}.`
             : recovering ? "Nhập email để nhận mã đặt lại mật khẩu."
-              : register ? "Tạo tài khoản, sau đó xác nhận email." : "Dùng email và mật khẩu DTLPS để vào luyện."}</p>
+              : register ? "Tạo tài khoản, sau đó xác nhận email." : "Dùng email và mật khẩu DTLPS để mở thư viện."}</p>
           {(!auth || notice || issue) && <p className="auth-preview" role={issue ? "alert" : "status"}>
             {issue || notice || "Dịch vụ đăng nhập chưa được cấu hình."}
           </p>}

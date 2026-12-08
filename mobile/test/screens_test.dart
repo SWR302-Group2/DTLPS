@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:dtlps_mobile/account_session.dart';
 import 'package:dtlps_mobile/admin_page.dart';
+import 'package:dtlps_mobile/catalog.dart';
 import 'package:dtlps_mobile/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -11,6 +11,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
+import 'account_fixture.dart';
+
 void main() {
   testWidgets('Bốn tab mở được trên màn 320px', (tester) async {
     SharedPreferences.setMockInitialValues({});
@@ -19,9 +21,11 @@ void main() {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      DtlpsApp(account: AccountSession.fromEnvironment()),
-    );
+    final account = await testAccount(signedIn: true);
+    await tester.runAsync(() async {
+      await tester.pumpWidget(DtlpsApp(account: account));
+      await Catalog.load();
+    });
     await tester.pumpAndSettle();
     if (find.text('Bỏ qua').evaluate().isNotEmpty) {
       await tester.tap(find.text('Bỏ qua'));

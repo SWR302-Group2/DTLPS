@@ -38,7 +38,7 @@ Người mới có đàn thật có thể mở web trên điện thoại hoặc 
 
 | Mã | Chức năng | Điều kiện nghiệm thu |
 | --- | --- | --- |
-| F01 | Thư viện bài dân ca | Có ít nhất 5 bài đã duyệt, mỗi bài hiện tên, ô nhịp, tempo gốc và đoạn có thể tập. Xem thư viện trước khi đăng nhập. Đăng nhập để mở bài và nghe mẫu. |
+| F01 | Thư viện bài dân ca | Có ít nhất 5 bài đã duyệt, mỗi bài hiện tên, ô nhịp, tempo gốc và đoạn có thể tập. Đăng nhập để vào thư viện, mở bài và nghe mẫu. |
 | F02 | Bản ký hiệu và nghe mẫu | Hiện Hò, Xự, Xang, Xê, Cống, quãng và phách nghỉ. Nốt sáng theo tiếng mẫu. Tốc độ 75% giữ nguyên cao độ. Mẫu phát đúng cấu hình đàn đang chọn. |
 | F03 | Chuẩn bị đàn và mic | Có hướng dẫn lên dây theo cấu hình, nghe nốt mốc và kiểm tra tín hiệu gảy. Trình duyệt xin quyền mic khi người học chủ động bắt đầu kiểm tra. App hướng dẫn bật lại quyền hoặc chỉnh khoảng cách nếu tín hiệu quá yếu, quá nhiễu hoặc bị vỡ. |
 | F04 | Hiệu chỉnh độ trễ | Người học gảy theo nhịp nhìn trên màn hình. App lưu độ lệch, báo khi mẫu thiếu ổn định và cho làm lại. Mỗi thiết bị có hiệu chỉnh riêng. |
@@ -49,7 +49,7 @@ Người mới có đàn thật có thể mở web trên điện thoại hoặc 
 
 ## 4. Luồng người học
 
-1. Chọn bài trong thư viện, đăng nhập bằng email và mật khẩu rồi chọn cấu hình đàn, xem cách đọc ký hiệu và nghe mẫu. Khi nghe, app làm sáng nốt đang phát.
+1. Đăng nhập bằng email và mật khẩu rồi chọn bài trong thư viện. Chọn cấu hình đàn, xem cách đọc ký hiệu và nghe mẫu. Khi nghe, app làm sáng nốt đang phát.
 2. Chọn đoạn và tốc độ. Kiểm mic và hiệu chỉnh ở lần đầu, khi thiết bị thay đổi hoặc khi người học bấm hiệu chỉnh lại. Cần mạng để máy chủ cấp mã lượt khi bắt đầu.
 3. App dừng mọi âm mẫu trước khi chấm. Người học theo nhịp đếm trực quan, sau đó gảy theo con trỏ trên bản ký hiệu. Phản hồi ngắn hiện ngay trên nốt.
 4. App kết thúc sau khi hết đoạn và đã xử lý nốt cuối. Màn hình kết quả chỉ rõ ô nhịp bị sai và có nút tập lại cùng đoạn, cùng tốc độ. Lượt hoàn thành được lưu.
