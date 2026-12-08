@@ -151,10 +151,11 @@ class PracticeSession extends ChangeNotifier {
       if (!_current(run)) return;
       final inputs = await recorder.listInputDevices();
       if (!_current(run)) return;
+      // Trình duyệt không cho biết loại micro: lấy micro mặc định (đứng đầu).
       final input = inputs
           .where(
             (device) => selected.isEmpty
-                ? device.type == InputDeviceType.builtIn
+                ? kIsWeb || device.type == InputDeviceType.builtIn
                 : device.type == InputDeviceType.usb &&
                       _usbKey(device) == selected,
           )
@@ -179,15 +180,11 @@ class PracticeSession extends ChangeNotifier {
       }
       inputLabel = selected.isEmpty ? 'Micro tích hợp' : _usbLabel(input);
       final calibrationKey = selected.isEmpty ? input.id : selected;
+      // Chưa hiệu chỉnh vẫn tập được, coi độ trễ bằng 0.
       final offset = exercise == null
           ? null
-          : await _store.offsetFor(calibrationKey);
+          : await _store.offsetFor(calibrationKey) ?? 0;
       if (!_current(run)) return;
-      if (exercise != null && offset == null) {
-        needsCalibration = true;
-        await stop('Hiệu chỉnh nguồn thu đang dùng rồi bấm Tập với micro.');
-        return;
-      }
       await recorder.setOnConfigChanged((config) {
         if (!_current(run)) return;
         if (config.device?.id != input.id) {
