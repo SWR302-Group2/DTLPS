@@ -25,7 +25,9 @@ class Panel extends StatelessWidget {
   final double padding;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => FadeIn(child: _box());
+
+  Widget _box() => Container(
     width: double.infinity,
     margin: const EdgeInsets.only(bottom: 12),
     padding: EdgeInsets.all(padding),
@@ -33,10 +35,35 @@ class Panel extends StatelessWidget {
     decoration: BoxDecoration(
       color: surface,
       border: Border.all(color: line),
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(12),
     ),
     // Material trong suốt để ListTile, ExpansionTile vẽ hiệu ứng chạm lên khung.
     child: Material(type: MaterialType.transparency, child: child),
+  );
+}
+
+/// Hiện dần và trượt nhẹ lên, như Fade Content của React Bits.
+class FadeIn extends StatelessWidget {
+  const FadeIn({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 320),
+    curve: Curves.easeOutCubic,
+    child: child,
+    builder: (context, value, child) => Opacity(
+      opacity: value,
+      alwaysIncludeSemantics: true,
+      child: Transform.translate(
+        offset: Offset(0, 10 * (1 - value)),
+        child: child,
+      ),
+    ),
   );
 }
 

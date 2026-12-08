@@ -79,7 +79,8 @@ class ProgressStore {
         }) {
           final at = DateTime.tryParse(timestamp)?.toLocal();
           if (at == null ||
-              (tempo != 75 && tempo != 100) ||
+              tempo < minTempo ||
+              tempo > maxTempo ||
               rhythm < 0 ||
               rhythm > 100 ||
               pitch < 0 ||

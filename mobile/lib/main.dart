@@ -11,6 +11,7 @@ import 'practice/progress.dart';
 import 'progress_page.dart';
 import 'tuner/tuner_page.dart';
 import 'widgets.dart';
+import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,7 +42,8 @@ class DtlpsApp extends StatelessWidget {
       scaffoldBackgroundColor: const Color(0xfff7f6f0),
     );
     const display = 'Playfair Display';
-    final appTheme = theme.copyWith(
+    // Theme thành phần, thêm phông tiêu đề.
+    final themed = appTheme(theme).copyWith(
       textTheme: theme.textTheme.copyWith(
         headlineMedium: theme.textTheme.headlineMedium!.copyWith(
           fontFamily: display,
@@ -65,7 +67,7 @@ class DtlpsApp extends StatelessWidget {
           locale: const Locale('vi'),
           supportedLocales: const [Locale('vi')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          theme: appTheme,
+          theme: themed,
           home: signedIn ? _Home(account: account) : AuthPage(account: account),
         );
       },
@@ -227,7 +229,7 @@ class _HomeState extends State<_Home> {
         DecoratedBox(
           decoration: BoxDecoration(
             color: const Color(0xff17392c),
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
@@ -354,7 +356,7 @@ class _HomeState extends State<_Home> {
               ),
               title: Text(song.title, style: serif(17)),
               subtitle: Text(
-                '${song.bpm} BPM  •  Nhịp ${song.beatsPerBar}/4  •  ${song.bars} ô',
+                '${song.bpm} BPM · ${song.beatsPerBar}/4 · ${song.bars} ô',
               ),
               trailing: const Icon(Icons.chevron_right),
             ),

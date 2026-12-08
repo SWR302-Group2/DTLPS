@@ -239,6 +239,7 @@ class _AuthPageState extends State<AuthPage> {
     return Scaffold(
       backgroundColor: colors.surface,
       appBar: AppBar(
+        shape: const Border(),
         backgroundColor: colors.onPrimaryContainer,
         foregroundColor: colors.onPrimary,
         scrolledUnderElevation: 0,
