@@ -7,7 +7,7 @@ const headers = publishableKey ? { apikey: publishableKey } : undefined;
 export const auth = authUrl ? new AuthClient({
   url: authUrl,
   headers,
-  storageKey: "dtlps.auth.session",
+  storageKey: "luyen-tranh.auth.session",
   detectSessionInUrl: false,
 }) : null;
 
@@ -17,7 +17,7 @@ export async function resetPassword(email: string, token: string, password: stri
   const recovery = new AuthClient({
     url: authUrl,
     headers,
-    storageKey: "dtlps.auth.recovery",
+    storageKey: "luyen-tranh.auth.recovery",
     persistSession: false,
     autoRefreshToken: false,
     detectSessionInUrl: false,

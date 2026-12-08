@@ -1,6 +1,6 @@
-import 'package:dtlps_mobile/catalog.dart';
-import 'package:dtlps_mobile/ly_cay_da.dart';
-import 'package:dtlps_mobile/practice/scoring.dart';
+import 'package:luyen_tranh_mobile/catalog.dart';
+import 'package:luyen_tranh_mobile/ly_cay_da.dart';
+import 'package:luyen_tranh_mobile/practice/scoring.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -34,6 +34,6 @@ void main() {
     );
     score.add(sweep.tone.start + 0.3, 500);
     expect(score.extras, 0);
-    expect(sampleTones(exercise, tranh).length, exercise.events.length + 4 + 8);
+    expect(sampleTones(exercise, tranh).length, exercise.events.length + 4 + 9);
   });
 }

@@ -12,7 +12,7 @@ const test = baseTest.extend({
         const context = await browser.newContext({ baseURL, ...options });
         await stubAuth(context, signedIn);
         if (!guide) await context.addInitScript(() => {
-          for (const name of ["library", "practice", "microphone"]) localStorage.setItem(`dtlps.guide.${name}.v1`, "done");
+          for (const name of ["library", "practice", "microphone"]) localStorage.setItem(`luyen-tranh.guide.${name}.v1`, "done");
         });
         contexts.push(context);
         return context;
@@ -23,12 +23,12 @@ const test = baseTest.extend({
   },
 });
 
-async function stubAuth(context, signedIn) {
+async function stubAuth(context, signedIn, storageKey = "luyen-tranh.auth.session") {
   const user = { id: "be16220a-21c1-4ca6-b7a9-c6e70e9e47d7", aud: "authenticated", email: "ban@example.com",
     app_metadata: {}, user_metadata: {}, created_at: "2026-12-08T00:00:00.000Z" };
   const session = { access_token: "verified-test-token", refresh_token: "test-refresh-token", token_type: "bearer",
     expires_at: Math.floor(Date.now() / 1000) + 3600, expires_in: 3600, user };
-  let password;
+  let password = "LuyenTranh-test-original";
   await context.route("**/__test-auth/**", async (route) => {
     const request = route.request();
     const endpoint = new URL(request.url()).pathname.split("/").at(-1);
@@ -45,14 +45,25 @@ async function stubAuth(context, signedIn) {
       ? route.fulfill({ json: session }) : route.fulfill({ status: 403, json: { msg: "Invalid code" } });
     if (endpoint === "logout") return route.fulfill({ status: 204 });
     if (endpoint === "user" && request.headers().authorization === `Bearer ${session.access_token}`) {
-      if (request.method() === "PUT") password = request.postDataJSON().password;
+      if (request.method() === "PUT") {
+        const data = request.postDataJSON();
+        if (data.current_password !== undefined && data.current_password !== password) {
+          return route.fulfill({
+            status: 400,
+            headers: { "x-supabase-api-version": "2024-01-01" },
+            json: { code: "current_password_invalid" },
+          });
+        }
+        if (data.password !== undefined) password = data.password;
+        if (data.data) Object.assign(user.user_metadata, data.data);
+      }
       return route.fulfill({ json: user });
     }
     return route.fulfill({ status: 401, json: { msg: "Sign in first" } });
   });
-  if (signedIn) await context.addInitScript((session) => {
-    localStorage.setItem("dtlps.auth.session", JSON.stringify(session));
-  }, session);
+  if (signedIn) await context.addInitScript(({ storageKey, session }) => {
+    localStorage.setItem(storageKey, JSON.stringify(session));
+  }, { storageKey, session });
 }
 
 async function newPage(context, path = "/") {
@@ -85,8 +96,8 @@ const pinnedRange = (stage) => stage.evaluate((element) => {
 
 function installSyntheticMic(initialUsb = false) {
   const tracks = [];
-  const builtIn = "synthetic-dtlps-test-mic";
-  const usb = "synthetic-dtlps-test-usb";
+  const builtIn = "synthetic-luyen-tranh-test-mic";
+  const usb = "synthetic-luyen-tranh-test-usb";
   let usbConnected = initialUsb;
   let permitted = false;
   let context;
@@ -615,6 +626,36 @@ test("desktop catalog, accent-insensitive search, tempo, sample and instrument p
   assert.deepEqual(errors, []);
 });
 
+test("renamed storage preserves sessions and practice preferences", async ({ context }) => {
+  await stubAuth(context, true, "dtlps.auth.session");
+  await context.addInitScript(() => {
+    localStorage.setItem("dtlps.attempt.v1.saved", "{}");
+    localStorage.setItem("dtlps.guide.library.v1", "done");
+    localStorage.setItem("dtlps.calibration.v1.saved", '{"offset":45}');
+    localStorage.setItem("dtlps.audio-input.v1", '"old-mic"');
+    localStorage.setItem("luyen-tranh.audio-input.v1", '"current-mic"');
+  });
+
+  const { page } = await newPage(context, "/thu-vien");
+  await expect(page.getByRole("heading", { name: "Bài tập đàn tranh", exact: true })).toBeVisible();
+  const stored = await page.evaluate(() => ({
+    session: JSON.parse(localStorage.getItem("luyen-tranh.auth.session"))?.user.email,
+    progress: localStorage.getItem("luyen-tranh.attempt.v1.saved"),
+    guide: localStorage.getItem("luyen-tranh.guide.library.v1"),
+    calibration: localStorage.getItem("luyen-tranh.calibration.v1.saved"),
+    mic: localStorage.getItem("luyen-tranh.audio-input.v1"),
+    legacy: Object.keys(localStorage).filter((key) => key.startsWith("dtlps.")),
+  }));
+  assert.deepEqual(stored, {
+    session: "ban@example.com",
+    progress: "{}",
+    guide: "done",
+    calibration: '{"offset":45}',
+    mic: '"current-mic"',
+    legacy: [],
+  });
+});
+
 test("verified accounts can open the library and the requested lesson", async ({ newContext }) => {
   const context = await newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" }, false, false);
   const lesson = "/luyen/goi-day-ho?doan=cau-1&tocdo=75";
@@ -638,13 +679,13 @@ test("verified accounts can open the library and the requested lesson", async ({
   await checkWidth(page);
   await email.fill("ban@example.com");
   await page.getByRole("textbox", { name: "Tên người dùng" }).fill("Bạn tập đàn");
-  const password = page.getByLabel("Mật khẩu DTLPS", { exact: true });
+  const password = page.getByLabel("Mật khẩu", { exact: true });
   const confirm = page.getByLabel("Nhập lại mật khẩu", { exact: true });
-  await password.fill("DTLPS-test-original");
-  await page.getByRole("button", { name: "Hiện mật khẩu dtlps" }).click();
+  await password.fill("LuyenTranh-test-original");
+  await page.getByRole("button", { name: "Hiện mật khẩu", exact: true }).click();
   await expect(password).toHaveAttribute("type", "text");
   await expect(confirm).toHaveAttribute("type", "password");
-  await page.getByRole("button", { name: "Ẩn mật khẩu dtlps" }).click();
+  await page.getByRole("button", { name: "Ẩn mật khẩu", exact: true }).click();
   await page.getByRole("button", { name: "Hiện mật khẩu nhập lại" }).click();
   await expect(confirm).toHaveAttribute("type", "text");
   await expect(password).toHaveAttribute("type", "password");
@@ -652,7 +693,7 @@ test("verified accounts can open the library and the requested lesson", async ({
   await confirm.fill("wrong password");
   await confirm.press("Enter");
   await expect(page.getByRole("alert")).toHaveText("Mật khẩu nhập lại chưa khớp.");
-  await confirm.fill("DTLPS-test-original");
+  await confirm.fill("LuyenTranh-test-original");
   await confirm.press("Enter");
   const code = page.getByRole("textbox", { name: "Mã xác nhận" });
   await code.fill("000000");
@@ -665,6 +706,7 @@ test("verified accounts can open the library and the requested lesson", async ({
   await expect(page.getByRole("button", { name: "Nghe mẫu" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: "Nghe mẫu" })).toBeVisible();
+  await page.getByRole("link", { name: "Tài khoản", exact: true }).click();
   await page.getByRole("button", { name: "Đăng xuất", exact: true }).click();
   await expect(page).toHaveURL(/\/dang-nhap\?/);
   await page.goto(library);
@@ -679,15 +721,67 @@ test("verified accounts can open the library and the requested lesson", async ({
   await email.fill("ban@example.com");
   await page.getByRole("button", { name: "Gửi mã xác nhận" }).click();
   await code.fill("123456");
-  await page.getByLabel("Mật khẩu mới", { exact: true }).fill("DTLPS-test-updated");
+  await page.getByLabel("Mật khẩu mới", { exact: true }).fill("LuyenTranh-test-updated");
   await page.getByRole("button", { name: "Lưu mật khẩu" }).click();
   await expect(page.getByRole("status")).toHaveText(/Đã đặt mật khẩu/);
   await email.fill("ban@example.com");
-  await password.fill("DTLPS-test-updated");
+  await password.fill("LuyenTranh-test-updated");
   await signIn.click();
   await expect(page).toHaveURL(`${new URL(page.url()).origin}${library}`);
   await expect(page.getByRole("heading", { name: "Bài tập đàn tranh" })).toBeVisible();
   assert.deepEqual(errors.filter((error) => !/40[03] \((Forbidden|Bad Request)\)/.test(error)), []);
+});
+
+test("account settings need login and let users edit their profile and password", async ({ newContext }) => {
+  const context = await newContext({ viewport: { width: 320, height: 720 } }, false, false);
+  const { page, errors } = await newPage(context, "/tai-khoan");
+  await expect(page).toHaveURL(/\/dang-nhap\?/);
+  assert.equal(new URL(page.url()).searchParams.get("ve"), "/tai-khoan");
+  const email = page.getByLabel("Email", { exact: true });
+  const loginPassword = page.getByLabel("Mật khẩu", { exact: true });
+  const signIn = page.getByRole("button", { name: "Đăng nhập", exact: true });
+  await email.fill("ban@example.com");
+  await loginPassword.fill("LuyenTranh-test-original");
+  await signIn.click();
+  await expect(page).toHaveURL(/\/tai-khoan$/);
+  await checkWidth(page);
+  await expect(page.getByLabel("Email đăng nhập")).toHaveValue("ban@example.com");
+  const name = page.getByLabel("Tên người dùng");
+  const bio = page.getByLabel("Giới thiệu bản thân");
+  await name.fill("Người tập đàn");
+  await bio.fill("Đang tập dây Hò");
+  await page.getByRole("button", { name: "Lưu trang cá nhân" }).click();
+  await expect(page.getByRole("status")).toHaveText("Đã lưu trang cá nhân.");
+  await page.reload();
+  await expect(name).toHaveValue("Người tập đàn");
+  await expect(bio).toHaveValue("Đang tập dây Hò");
+
+  const currentPassword = page.getByLabel("Mật khẩu hiện tại", { exact: true });
+  const newPassword = page.getByLabel("Mật khẩu mới", { exact: true });
+  const confirmation = page.getByLabel("Nhập lại mật khẩu mới", { exact: true });
+  const savePassword = page.getByRole("button", { name: "Lưu mật khẩu" });
+  await currentPassword.fill("wrong password");
+  await newPassword.fill("LuyenTranh-test-new");
+  await confirmation.fill("another password");
+  await savePassword.click();
+  await expect(page.getByRole("alert")).toHaveText("Mật khẩu nhập lại chưa khớp.");
+  await confirmation.fill("LuyenTranh-test-new");
+  await savePassword.click();
+  await expect(page.getByRole("alert")).toHaveText("Mật khẩu hiện tại chưa đúng.");
+  await currentPassword.fill("LuyenTranh-test-original");
+  await savePassword.click();
+  await expect(page.getByRole("status")).toHaveText("Đã đổi mật khẩu.");
+  await expect(newPassword).toHaveValue("");
+  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  await expect(page).toHaveURL(/\/dang-nhap\?/);
+  await email.fill("ban@example.com");
+  await loginPassword.fill("LuyenTranh-test-original");
+  await signIn.click();
+  await expect(page.getByRole("alert")).toHaveText(/Chưa đăng nhập được/);
+  await loginPassword.fill("LuyenTranh-test-new");
+  await signIn.click();
+  await expect(page).toHaveURL(/\/tai-khoan$/);
+  assert.deepEqual(errors.filter((error) => !error.includes("400 (Bad Request)")), []);
 });
 
 test("first visit spotlights the next control, traps focus and can be replayed", async ({ newContext }, testInfo) => {
@@ -762,7 +856,7 @@ test("mobile practice keeps the chosen USB input through calibration and scoring
   await calibrate.click();
   await page.getByText(/Đã hiệu chỉnh ·/).waitFor({ timeout: 14000 });
   assert.deepEqual(await page.evaluate(() => window.testMic.states()), ["ended", "ended"]);
-  assert.deepEqual(await page.evaluate(() => window.testMic.inputs()), ["synthetic-dtlps-test-mic", "synthetic-dtlps-test-usb"]);
+  assert.deepEqual(await page.evaluate(() => window.testMic.inputs()), ["synthetic-luyen-tranh-test-mic", "synthetic-luyen-tranh-test-usb"]);
   await page.getByRole("link", { name: "Quay lại bài tập" }).click();
   assert.equal(await page.getByLabel("Đoạn tập").inputValue(), "cau-1");
   assert.equal(await page.getByLabel("Tốc độ").inputValue(), "75");
@@ -788,9 +882,9 @@ test("mobile practice keeps the chosen USB input through calibration and scoring
   await page.locator(".mistakes summary").click();
   assert.ok(await page.locator(".mistakes li").count() >= 2);
   assert.deepEqual(await page.evaluate(() => window.testMic.states()), ["ended", "ended", "ended"]);
-  assert.equal(await page.evaluate(() => window.testMic.inputs().at(-1)), "synthetic-dtlps-test-usb");
+  assert.equal(await page.evaluate(() => window.testMic.inputs().at(-1)), "synthetic-luyen-tranh-test-usb");
 
-  const history = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("dtlps.attempt.v1.")).map((key) => JSON.parse(localStorage.getItem(key))));
+  const history = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("luyen-tranh.attempt.v1.")).map((key) => JSON.parse(localStorage.getItem(key))));
   assert.equal(history.length, 1);
   assert.equal(history[0].total, exercise.targets.length);
   assert.equal(history[0].missed, 1);

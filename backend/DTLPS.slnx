@@ -1,6 +1,0 @@
-<Solution>
-  <Project Path="DTLPS.API/DTLPS.API.csproj" />
-  <Project Path="DTLPS.Service/DTLPS.Service.csproj" />
-  <Project Path="DTLPS.Repository/DTLPS.Repository.csproj" />
-  <Project Path="DTLPS.Test/DTLPS.Test.csproj" />
-</Solution>

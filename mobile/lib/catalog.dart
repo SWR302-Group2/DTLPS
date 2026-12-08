@@ -130,7 +130,7 @@ class Catalog {
 
   static Future<Catalog> load() async {
     final raw = await rootBundle.loadString(
-      'packages/dtlps_catalog/PrototypeV1.json',
+      'packages/luyen_tranh_catalog/PrototypeV1.json',
     );
     final data = jsonDecode(raw) as _Row;
     List<_Row> rows(String name) => (data[name] as List).cast<_Row>();
@@ -227,13 +227,13 @@ class Catalog {
     }
     songs.add(lyCayDa(instruments.first.id));
     final available = {for (final song in songs) song.code: song};
-    const snapshot = String.fromEnvironment('DTLPS_CATALOG_JSON');
+    const snapshot = String.fromEnvironment('LUYEN_TRANH_CATALOG_JSON');
     if (snapshot.isNotEmpty) {
       for (final song in _published(snapshot, instruments.first.id)) {
         available[song.code] = song;
       }
     }
-    const endpoint = String.fromEnvironment('DTLPS_API_URL');
+    const endpoint = String.fromEnvironment('LUYEN_TRANH_API_URL');
     if (endpoint.isNotEmpty) {
       try {
         final url = Uri.parse(

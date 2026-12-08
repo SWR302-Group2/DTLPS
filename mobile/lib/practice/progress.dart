@@ -18,9 +18,9 @@ typedef Attempt = ({
 
 class ProgressStore {
   late final _prefs = SharedPreferencesAsync();
-  static const _attempt = 'dtlps.attempt.v1.';
-  static const _calibration = 'dtlps.calibration.v1.';
-  static const _audioInput = 'dtlps.audio-input.v1';
+  static const _attempt = 'luyen-tranh.attempt.v1.';
+  static const _calibration = 'luyen-tranh.calibration.v1.';
+  static const _audioInput = 'luyen-tranh.audio-input.v1';
 
   Future<String> audioInput() async =>
       await _prefs.getString(_audioInput) ?? '';
@@ -79,7 +79,8 @@ class ProgressStore {
         }) {
           final at = DateTime.tryParse(timestamp)?.toLocal();
           if (at == null ||
-              (tempo != 75 && tempo != 100) ||
+              tempo < minTempo ||
+              tempo > maxTempo ||
               rhythm < 0 ||
               rhythm > 100 ||
               pitch < 0 ||

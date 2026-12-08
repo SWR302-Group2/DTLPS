@@ -14,7 +14,7 @@ function seen(key: string) {
 export function Guide({ name, steps, finishLabel = "Hoàn tất", onFinish }: {
   name: string; steps: readonly GuideStep[]; finishLabel?: string; onFinish?: () => void;
 }) {
-  const key = `dtlps.guide.${name}.v1`;
+  const key = `luyen-tranh.guide.${name}.v1`;
   const [index, setIndex] = useState(() => seen(key) ? -1 : 0);
   const step = steps[index];
 

@@ -2,6 +2,7 @@ import 'package:gotrue/gotrue.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'account_session.dart';
+import 'widgets.dart';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key, required this.account});
@@ -180,7 +181,7 @@ class _AuthPageState extends State<AuthPage> {
       decoration: InputDecoration(
         labelText: confirm
             ? 'Nhập lại mật khẩu'
-            : (_recovering ? 'Mật khẩu mới' : 'Mật khẩu DTLPS'),
+            : (_recovering ? 'Mật khẩu mới' : 'Mật khẩu'),
         hintText: newPassword && !confirm ? 'Ít nhất 8 ký tự' : null,
         prefixIcon: const Icon(Icons.lock_outline),
         suffixIcon: IconButton(
@@ -239,10 +240,11 @@ class _AuthPageState extends State<AuthPage> {
     return Scaffold(
       backgroundColor: colors.surface,
       appBar: AppBar(
+        shape: const Border(),
         backgroundColor: colors.onPrimaryContainer,
         foregroundColor: colors.onPrimary,
         scrolledUnderElevation: 0,
-        title: const Text('DTLPS'),
+        title: Text('Tiếng Tranh', style: serif(22, color: colors.onPrimary)),
       ),
       body: SafeArea(
         top: false,
@@ -307,7 +309,8 @@ class _AuthPageState extends State<AuthPage> {
                           _sent
                               ? 'Nhập mã 6 chữ số gửi đến ${_email.text.trim()}.'
                               : switch (_mode) {
-                                  _AuthMode.signIn => 'Dùng email và mật khẩu DTLPS để mở thư viện.',
+                                  _AuthMode.signIn =>
+                                    'Dùng email và mật khẩu để mở thư viện.',
                                   _AuthMode.register =>
                                     'Tạo tài khoản, sau đó xác nhận email.',
                                   _AuthMode.recover =>

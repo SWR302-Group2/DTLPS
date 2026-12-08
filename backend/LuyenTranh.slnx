@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="LuyenTranh.API/LuyenTranh.API.csproj" />
+  <Project Path="LuyenTranh.Service/LuyenTranh.Service.csproj" />
+  <Project Path="LuyenTranh.Repository/LuyenTranh.Repository.csproj" />
+  <Project Path="LuyenTranh.Test/LuyenTranh.Test.csproj" />
+</Solution>

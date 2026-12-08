@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:dtlps_mobile/admin_page.dart';
-import 'package:dtlps_mobile/catalog.dart';
-import 'package:dtlps_mobile/main.dart';
+import 'package:luyen_tranh_mobile/admin_page.dart';
+import 'package:luyen_tranh_mobile/catalog.dart';
+import 'package:luyen_tranh_mobile/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -23,7 +23,7 @@ void main() {
     addTearDown(tester.view.reset);
     final account = await testAccount(signedIn: true);
     await tester.runAsync(() async {
-      await tester.pumpWidget(DtlpsApp(account: account));
+      await tester.pumpWidget(LuyenTranhApp(account: account));
       await Catalog.load();
     });
     await tester.pumpAndSettle();
@@ -41,6 +41,63 @@ void main() {
       expect(find.text(text, skipOffstage: false), findsOneWidget, reason: tab);
       expect(tester.takeException(), isNull, reason: tab);
     }
+  });
+
+  testWidgets('Tài khoản lưu hồ sơ và kiểm tra mật khẩu hiện tại ở 320px', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'luyen-tranh.guide.library.v1': true});
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final account = await testAccount(signedIn: true);
+    await tester.runAsync(() async {
+      await tester.pumpWidget(LuyenTranhApp(account: account));
+      await Catalog.load();
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Tiếng Tranh'), findsOneWidget);
+    await tester.tap(find.byTooltip('Cài đặt tài khoản'));
+    await tester.pumpAndSettle();
+    expect(find.text('ban@example.com'), findsOneWidget);
+
+    Finder field(String label) => find.widgetWithText(TextFormField, label);
+    Future<void> tap(String label) async {
+      final target = find.text(label);
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.enterText(field('Tên người dùng'), 'Người tập đàn');
+    await tester.enterText(field('Giới thiệu bản thân'), 'Đang tập dây Hò');
+    await tap('Lưu trang cá nhân');
+    expect(account.user?.userMetadata?['display_name'], 'Người tập đàn');
+    expect(account.user?.userMetadata?['bio'], 'Đang tập dây Hò');
+    expect(find.text('Đã lưu trang cá nhân.'), findsOneWidget);
+
+    await tester.ensureVisible(field('Mật khẩu hiện tại'));
+    await tester.enterText(field('Mật khẩu hiện tại'), 'wrong password');
+    await tester.enterText(field('Mật khẩu mới'), 'LuyenTranh-test-updated');
+    await tester.enterText(
+      field('Nhập lại mật khẩu mới'),
+      'different password',
+    );
+    await tap('Lưu mật khẩu');
+    expect(find.text('Mật khẩu nhập lại chưa khớp.'), findsOneWidget);
+    await tester.enterText(
+      field('Nhập lại mật khẩu mới'),
+      'LuyenTranh-test-updated',
+    );
+    await tap('Lưu mật khẩu');
+    expect(find.text('Mật khẩu hiện tại chưa đúng.'), findsOneWidget);
+    await tester.ensureVisible(field('Mật khẩu hiện tại'));
+    await tester.enterText(field('Mật khẩu hiện tại'), 'LuyenTranh-test-original');
+    await tap('Lưu mật khẩu');
+    expect(find.text('Đã đổi mật khẩu.'), findsOneWidget);
+    await tap('Đăng xuất');
+    expect(find.widgetWithText(FilledButton, 'Đăng nhập'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Quản trị mở bằng token rồi xuất bản bài', (tester) async {

@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application
-        android:label="DTLPS"
+        android:label="Tiếng Tranh"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

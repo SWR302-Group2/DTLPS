@@ -1,6 +1,6 @@
-# DTLPS Mobile
+# luyen-tranh Mobile
 
-App Flutter cho Android và iOS. Danh mục 5 bài tập, các đoạn và tần số dây lấy từ `backend/DTLPS.Repository/Catalog/PrototypeV1.json`.
+App Flutter cho Android và iOS. Danh mục 5 bài tập, các đoạn và tần số dây lấy từ `backend/LuyenTranh.Repository/Catalog/PrototypeV1.json`.
 
 Lần đầu mở thư viện và bài tập, app làm nổi các nút cần dùng. Bấm **Hướng dẫn** để xem lại. App phát âm mẫu ở tốc độ 75% hoặc 100%.
 
@@ -19,13 +19,15 @@ cd mobile
 rtk proxy flutter pub get
 rtk proxy flutter analyze
 rtk proxy flutter test
-rtk proxy flutter run --dart-define=DTLPS_AUTH_URL=http://127.0.0.1:9999
+rtk proxy flutter run --dart-define=LUYEN_TRANH_AUTH_URL=http://127.0.0.1:9999
 ```
 
-`rtk proxy flutter build apk --debug --dart-define=DTLPS_AUTH_URL=http://127.0.0.1:9999` tạo `build/app/outputs/flutter-apk/app-debug.apk`. Trên macOS, dùng `rtk proxy flutter build ios --no-codesign` để kiểm tra bản build iOS. Chọn thiết bị bằng `flutter devices` và `flutter run -d <device>` nếu có nhiều thiết bị.
+`rtk proxy flutter build apk --debug --dart-define=LUYEN_TRANH_AUTH_URL=http://127.0.0.1:9999` tạo `build/app/outputs/flutter-apk/app-debug.apk`. Trên macOS, dùng `rtk proxy flutter build ios --no-codesign` để kiểm tra bản build iOS. Chọn thiết bị bằng `flutter devices` và `flutter run -d <device>` nếu có nhiều thiết bị.
 
-App đọc bài mới đã xuất bản khi có `--dart-define=DTLPS_API_URL=<địa-chỉ-API>`. Máy ảo Android dùng `http://10.0.2.2:5180` để gọi API trên máy tính. Khi cần đóng gói bài mới để học ngoại tuyến, truyền mảng JSON từ `GET /api/catalog/songs` qua tùy chọn `DTLPS_CATALOG_JSON` trong file dùng với `--dart-define-from-file`.
+Android cài `vn.luyentranh.mobile` song song với bản cũ. Đăng nhập bằng tài khoản hiện có. Lịch sử luyện và hiệu chỉnh lưu trên thiết bị vẫn xem được trong bản cũ.
 
-Ngưỡng chấm lấy từ bản thử nghiệm DTLPS. Kiểm tra trên đàn, micro và điện thoại thật trước khi công bố độ chính xác. Lịch sử của bản này lưu theo thiết bị.
+App đọc bài mới đã xuất bản khi có `--dart-define=LUYEN_TRANH_API_URL=<địa-chỉ-API>`. Máy ảo Android dùng `http://10.0.2.2:5180` để gọi API trên máy tính. Khi cần đóng gói bài mới để học ngoại tuyến, truyền mảng JSON từ `GET /api/catalog/songs` qua tùy chọn `LUYEN_TRANH_CATALOG_JSON` trong file dùng với `--dart-define-from-file`.
 
-Ảnh đàn và biểu tượng dây đàn lấy từ frontend DTLPS. Playfair Display dùng SIL Open Font License, kèm `assets/Playfair-OFL.txt`. [Nguồn phông chữ](https://github.com/google/fonts/tree/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/playfairdisplay)
+Ngưỡng chấm lấy từ bản thử nghiệm luyen-tranh. Kiểm tra trên đàn, micro và điện thoại thật trước khi công bố độ chính xác. Lịch sử của bản này lưu theo thiết bị.
+
+Ảnh đàn và biểu tượng dây đàn lấy từ frontend luyen-tranh. Playfair Display dùng SIL Open Font License, kèm `assets/Playfair-OFL.txt`. [Nguồn phông chữ](https://github.com/google/fonts/tree/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/playfairdisplay)

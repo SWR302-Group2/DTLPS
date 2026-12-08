@@ -36,8 +36,12 @@ svg { flex-shrink: 0; vertical-align: middle; }
   display: flex; flex-direction: column; position: sticky; top: 0; height: 100dvh;
   padding: 29px 19px 22px; background: var(--surface); border-right: 1px solid var(--line);
 }
-.wordmark { align-self: flex-start; padding: 0 4px; }
+.wordmark {
+  display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; padding: 0 4px;
+  color: var(--jade-deep); font: 600 1.25rem/1.2 var(--serif); white-space: nowrap;
+}
 .brand-icon { display: block; width: 64px; height: auto; }
+.wordmark .brand-icon { width: 52px; flex: none; }
 .main-nav { display: grid; gap: 7px; margin-top: 49px; }
 .nav-link {
   display: flex; align-items: center; gap: 12px; padding: 13px 12px; min-height: 46px;

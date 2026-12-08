@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'widgets.dart';
 
-const _api = String.fromEnvironment('DTLPS_API_URL');
+const _api = String.fromEnvironment('LUYEN_TRANH_API_URL');
 
 class AdminPage extends StatefulWidget {
   const AdminPage({super.key, this.api = _api, this.client});

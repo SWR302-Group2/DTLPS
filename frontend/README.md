@@ -1,4 +1,4 @@
-# DTLPS Frontend
+# luyen-tranh Frontend
 
 Chạy từ thư mục repo với Node.js 22.13 trở lên và pnpm.
 
@@ -44,7 +44,7 @@ Hai ảnh tư liệu đờn ca tài tử thuộc phạm vi công cộng, chuyể
 
 Ảnh mặt đàn của Gregory M. Genovese thuộc phạm vi công cộng, cắt khung và chuyển sang WebP. [Ảnh gốc](https://commons.wikimedia.org/wiki/File:Dantranh_top02.jpg)
 
-Ảnh giao diện trong kho tư liệu chụp từ DTLPS khi nghe mẫu, hiệu chỉnh và chấm với tín hiệu gảy mô phỏng.
+Ảnh giao diện trong kho tư liệu chụp từ luyen-tranh khi nghe mẫu, hiệu chỉnh và chấm với tín hiệu gảy mô phỏng.
 
 Phông Inter và Playfair Display dùng SIL Open Font License, kèm giấy phép trong `public/licenses/`.
 

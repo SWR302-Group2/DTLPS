@@ -5,12 +5,12 @@ services:
     depends_on:
       - db
     environment:
-      PGPASSWORD: dtlps_dev
+      PGPASSWORD: luyen_tranh_dev
     entrypoint: ["sh", "-ec"]
     command:
       - |
-        until pg_isready -h db -U dtlps -d dtlps; do sleep 1; done
-        psql -h db -U dtlps -d dtlps -v ON_ERROR_STOP=1 -f /auth-init.sql
+        until pg_isready -h db -U luyen_tranh -d luyen_tranh; do sleep 1; done
+        psql -h db -U luyen_tranh -d luyen_tranh -v ON_ERROR_STOP=1 -f /auth-init.sql
     volumes:
       - ./auth-init.sql:/auth-init.sql:ro
 
@@ -43,22 +43,23 @@ services:
       GOTRUE_SITE_URL: http://127.0.0.1:4192
       GOTRUE_DB_DRIVER: postgres
       GOTRUE_DB_NAMESPACE: auth
-      GOTRUE_DB_DATABASE_URL: postgres://dtlps:dtlps_dev@db:5432/dtlps?sslmode=disable&search_path=auth
-      GOTRUE_JWT_SECRET: ${DTLPS_AUTH_JWT_SECRET:?Set the local JWT signing secret}
+      GOTRUE_DB_DATABASE_URL: postgres://luyen_tranh:luyen_tranh_dev@db:5432/luyen_tranh?sslmode=disable&search_path=auth
+      GOTRUE_JWT_SECRET: ${LUYEN_TRANH_AUTH_JWT_SECRET:?Set the local JWT signing secret}
       GOTRUE_JWT_ISSUER: http://127.0.0.1:9999
       GOTRUE_JWT_AUD: authenticated
       GOTRUE_JWT_EXP: 3600
       GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
       GOTRUE_PASSWORD_MIN_LENGTH: 8
+      GOTRUE_SECURITY_UPDATE_PASSWORD_REQUIRE_CURRENT_PASSWORD: "true"
       GOTRUE_MAILER_AUTOCONFIRM: "false"
       GOTRUE_MAILER_OTP_LENGTH: 6
       GOTRUE_SMTP_HOST: mail
       GOTRUE_SMTP_PORT: 1025
-      GOTRUE_SMTP_ADMIN_EMAIL: no-reply@dtlps.test
-      GOTRUE_SMTP_SENDER_NAME: DTLPS
+      GOTRUE_SMTP_ADMIN_EMAIL: no-reply@luyen-tranh.test
+      GOTRUE_SMTP_SENDER_NAME: Tiếng Tranh
       GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://auth-template:8080/code.html
       GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://auth-template:8080/code.html
       GOTRUE_MAILER_TEMPLATES_RECOVERY: http://auth-template:8080/code.html
-      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: Mã đăng ký DTLPS
-      GOTRUE_MAILER_SUBJECTS_MAGIC_LINK: Mã đăng nhập DTLPS
-      GOTRUE_MAILER_SUBJECTS_RECOVERY: Mã đặt lại mật khẩu DTLPS
+      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: Mã đăng ký Tiếng Tranh
+      GOTRUE_MAILER_SUBJECTS_MAGIC_LINK: Mã đăng nhập Tiếng Tranh
+      GOTRUE_MAILER_SUBJECTS_RECOVERY: Mã đặt lại mật khẩu Tiếng Tranh

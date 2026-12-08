@@ -3,13 +3,13 @@ services:
   db:
     image: postgres:17
     environment:
-      POSTGRES_DB: dtlps
-      POSTGRES_USER: dtlps
-      POSTGRES_PASSWORD: dtlps_dev
+      POSTGRES_DB: luyen_tranh
+      POSTGRES_USER: luyen_tranh
+      POSTGRES_PASSWORD: luyen_tranh_dev
     ports:
       - "5433:5432"
     volumes:
-      - dtlps-pgdata:/var/lib/postgresql/data
+      - luyen-tranh-pgdata:/var/lib/postgresql/data
 
 volumes:
-  dtlps-pgdata:
+  luyen-tranh-pgdata:

@@ -1,5 +1,5 @@
-name: dtlps_mobile
-description: App luyện đàn tranh DTLPS cho Android và iOS.
+name: luyen_tranh_mobile
+description: App luyện đàn tranh luyen-tranh cho Android và iOS.
 publish_to: none
 version: 0.1.0+1
 
@@ -10,8 +10,8 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
-  dtlps_catalog:
-    path: ../backend/DTLPS.Repository/Catalog
+  luyen_tranh_catalog:
+    path: ../backend/LuyenTranh.Repository/Catalog
   audioplayers: ^6.8.1
   record: ^7.2.0
   shared_preferences: ^2.5.6

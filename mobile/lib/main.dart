@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'account_page.dart';
 import 'account_session.dart';
 import 'admin_page.dart';
 import 'auth_page.dart';
@@ -11,16 +12,17 @@ import 'practice/progress.dart';
 import 'progress_page.dart';
 import 'tuner/tuner_page.dart';
 import 'widgets.dart';
+import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final account = AccountSession.fromEnvironment();
   await account.restore();
-  runApp(DtlpsApp(account: account));
+  runApp(LuyenTranhApp(account: account));
 }
 
-class DtlpsApp extends StatelessWidget {
-  const DtlpsApp({super.key, required this.account});
+class LuyenTranhApp extends StatelessWidget {
+  const LuyenTranhApp({super.key, required this.account});
 
   final AccountSession account;
 
@@ -41,7 +43,8 @@ class DtlpsApp extends StatelessWidget {
       scaffoldBackgroundColor: const Color(0xfff7f6f0),
     );
     const display = 'Playfair Display';
-    final appTheme = theme.copyWith(
+    // Theme thành phần, thêm phông tiêu đề.
+    final themed = appTheme(theme).copyWith(
       textTheme: theme.textTheme.copyWith(
         headlineMedium: theme.textTheme.headlineMedium!.copyWith(
           fontFamily: display,
@@ -60,12 +63,12 @@ class DtlpsApp extends StatelessWidget {
         return MaterialApp(
           // Reset the navigator when the session ends so old lessons close too.
           key: ValueKey(signedIn),
-          title: 'DTLPS',
+          title: 'Tiếng Tranh',
           debugShowCheckedModeBanner: false,
           locale: const Locale('vi'),
           supportedLocales: const [Locale('vi')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          theme: appTheme,
+          theme: themed,
           home: signedIn ? _Home(account: account) : AuthPage(account: account),
         );
       },
@@ -107,11 +110,26 @@ class _HomeState extends State<_Home> {
             excludeFromSemantics: true,
           ),
           const SizedBox(width: 10),
-          const Flexible(child: Text('DTLPS', overflow: TextOverflow.ellipsis)),
+          Flexible(
+            child: Text(
+              'Tiếng Tranh',
+              style: serif(22),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
       actions: [
-        TextButton(onPressed: _signOut, child: const Text('Đăng xuất')),
+        IconButton(
+          tooltip: 'Cài đặt tài khoản',
+          icon: const Icon(Icons.settings_outlined),
+          onPressed: () => Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => AccountPage(account: widget.account),
+            ),
+          ),
+        ),
       ],
     ),
     bottomNavigationBar: NavigationBar(
@@ -184,18 +202,6 @@ class _HomeState extends State<_Home> {
 
   void _showLibrary() => setState(() => _tab = 0);
 
-  Future<void> _signOut() async {
-    try {
-      await widget.account.signOut();
-    } catch (_) {
-      if (mounted && widget.account.user != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Chưa đăng xuất được. Hãy thử lại.')),
-        );
-      }
-    }
-  }
-
   void _openLesson(Catalog catalog, Song song) {
     if (!mounted || widget.account.user == null) return;
     FocusScope.of(context).unfocus();
@@ -227,7 +233,7 @@ class _HomeState extends State<_Home> {
         DecoratedBox(
           decoration: BoxDecoration(
             color: const Color(0xff17392c),
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
@@ -354,7 +360,7 @@ class _HomeState extends State<_Home> {
               ),
               title: Text(song.title, style: serif(17)),
               subtitle: Text(
-                '${song.bpm} BPM  •  Nhịp ${song.beatsPerBar}/4  •  ${song.bars} ô',
+                '${song.bpm} BPM · ${song.beatsPerBar}/4 · ${song.bars} ô',
               ),
               trailing: const Icon(Icons.chevron_right),
             ),

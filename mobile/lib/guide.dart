@@ -27,7 +27,7 @@ class GuideLauncher extends StatefulWidget {
 class _GuideLauncherState extends State<GuideLauncher> {
   static final _shown = <String>{};
   bool _visible = false;
-  String get _key => 'dtlps.guide.${widget.name}.v1';
+  String get _key => 'luyen-tranh.guide.${widget.name}.v1';
 
   @override
   void initState() {

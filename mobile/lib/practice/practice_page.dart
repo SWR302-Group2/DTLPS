@@ -43,6 +43,7 @@ class _PracticePageState extends State<PracticePage>
   final _calibrationGuide = GlobalKey();
   final _gradeGuide = GlobalKey();
   int _tempo = 100;
+  int? _dragTempo; // Giá trị đang kéo, áp dụng khi thả tay.
   bool _reference = false;
   int? _visibleBar;
   PracticeSummary? _visibleResult;
@@ -314,20 +315,25 @@ class _PracticePageState extends State<PracticePage>
                                 ButtonSegment(value: 75, label: Text('75%')),
                                 ButtonSegment(value: 100, label: Text('100%')),
                               ],
-                              selected: {_tempo},
+                              selected: {
+                                if (_tempo == 75 || _tempo == 100) _tempo,
+                              },
+                              emptySelectionAllowed: true,
                               showSelectedIcon: false,
                               onSelectionChanged: _session.busy
                                   ? null
-                                  : (selection) => _change(
-                                      () => _tempo = selection.single,
-                                    ),
+                                  : (selection) {
+                                      if (selection.isEmpty) return;
+                                      _change(() => _tempo = selection.single);
+                                    },
                             ),
                           ],
                         ),
+                        _tempoSlider(),
                         const SizedBox(height: 12),
                         Text(
                           graded
-                              ? 'Chọn nguồn thu rồi gảy một dây theo 8 nhịp để hiệu chỉnh.'
+                              ? 'Bấm Tập với micro để tập ngay. Nếu app báo sớm hoặc trễ nhịp, hãy Hiệu chỉnh micro.'
                               : 'Cổ tranh đang hỗ trợ nghe mẫu theo cấu hình dây riêng.',
                         ),
                         Wrap(
@@ -653,6 +659,55 @@ class _PracticePageState extends State<PracticePage>
           ),
         ),
       ),
+    );
+  }
+
+  Widget _tempoSlider() {
+    final tempo = _dragTempo ?? _tempo;
+    final bpm = (_song.bpm * tempo / 100).round();
+    void set(int value) => _change(() {
+      _tempo = value.clamp(minTempo, maxTempo);
+      _dragTempo = null;
+    });
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            IconButton(
+              onPressed: _session.busy || tempo <= minTempo
+                  ? null
+                  : () => set(tempo - 5),
+              icon: const Icon(Icons.remove, semanticLabel: 'Chậm hơn'),
+            ),
+            Expanded(
+              // Node riêng: thiếu thì Flutter lỗi semantics khi mở hộp thoại.
+              child: Semantics(
+                container: true,
+                child: Slider(
+                  value: tempo.toDouble(),
+                  min: minTempo.toDouble(),
+                  max: maxTempo.toDouble(),
+                  divisions: (maxTempo - minTempo) ~/ 5,
+                  semanticFormatterCallback: (value) =>
+                      '${(_song.bpm * value / 100).round()} BPM',
+                  onChanged: _session.busy
+                      ? null
+                      : (value) => setState(() => _dragTempo = value.round()),
+                  onChangeEnd: (value) => set(value.round()),
+                ),
+              ),
+            ),
+            IconButton(
+              onPressed: _session.busy || tempo >= maxTempo
+                  ? null
+                  : () => set(tempo + 5),
+              icon: const Icon(Icons.add, semanticLabel: 'Nhanh hơn'),
+            ),
+          ],
+        ),
+        Center(child: Text('$bpm BPM ($tempo%)')),
+      ],
     );
   }
 

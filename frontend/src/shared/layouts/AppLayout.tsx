@@ -13,7 +13,9 @@ const navigation = [
 export function AppLayout() {
   const { pathname } = useLocation();
   const library = pathname === "/thu-vien" || pathname.startsWith("/luyen/");
-  const current = library ? "Thư viện bài tập" : navigation.find(({ to }) => to === pathname)?.label ?? "Phòng luyện";
+  const current = library ? "Thư viện bài tập"
+    : pathname === "/tai-khoan" ? "Tài khoản"
+      : navigation.find(({ to }) => to === pathname)?.label ?? "Phòng luyện";
   useEffect(() => {
     if (!document.querySelector("dialog.guide-layer[open]")) window.scrollTo(0, 0);
   }, [pathname]);
@@ -22,8 +24,9 @@ export function AppLayout() {
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Đến nội dung</a>
       <aside className="sidebar">
-        <Link to="/" className="wordmark" aria-label="Về trang giới thiệu">
+        <Link to="/" className="wordmark" aria-label="Tiếng Tranh, về trang giới thiệu">
           <img className="brand-icon" src={logoUrl} alt="" width={192} height={140} />
+          <span>Tiếng Tranh</span>
         </Link>
         <nav className="main-nav" aria-label="Điều hướng chính">
           {navigation.map(({ to, label, icon: Icon }) => (

@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:dtlps_mobile/tuner/dsp.dart';
-import 'package:dtlps_mobile/tuner/tuner_page.dart';
-import 'package:dtlps_mobile/tuner/mic.dart';
-import 'package:dtlps_mobile/tuner/tuning.dart';
+import 'package:luyen_tranh_mobile/tuner/dsp.dart';
+import 'package:luyen_tranh_mobile/tuner/tuner_page.dart';
+import 'package:luyen_tranh_mobile/tuner/mic.dart';
+import 'package:luyen_tranh_mobile/tuner/tuning.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -125,7 +125,7 @@ void main() {
   testWidgets('screen starts idle and shows the note card text', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({'dtlps.root': 392.0});
+    SharedPreferences.setMockInitialValues({'luyen-tranh.root': 392.0});
     tester.view.physicalSize = const Size(400, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

@@ -1,4 +1,4 @@
-# Quy ước phát triển DTLPS
+# Quy ước phát triển luyen-tranh
 
 ## 1. Nhánh
 
@@ -78,10 +78,10 @@ Mẫu nội dung PR
 
 ### Backend ASP.NET Core
 
-- Giữ luồng phụ thuộc `DTLPS.API → DTLPS.Service → DTLPS.Repository`. API nhận request, xác thực dữ liệu đầu vào và trả HTTP response. Service xử lý nghiệp vụ. Repository quản lý truy cập dữ liệu, cấu hình EF Core và migration.
+- Giữ luồng phụ thuộc `LuyenTranh.API → LuyenTranh.Service → LuyenTranh.Repository`. API nhận request, xác thực dữ liệu đầu vào và trả HTTP response. Service xử lý nghiệp vụ. Repository quản lý truy cập dữ liệu, cấu hình EF Core và migration.
 - Dùng `PascalCase` cho kiểu, thành viên công khai và phương thức. Dùng `camelCase` cho biến cục bộ, tham số và `I` làm tiền tố tên interface. Đặt hậu tố `Async` cho phương thức bất đồng bộ.
 - Khi thêm hoặc đổi hành vi API, dùng DTO rõ ràng, giữ hợp đồng phù hợp với FE và ghi trong PR nếu cần cập nhật đồng thời.
-- Đặt test xUnit trong `backend/DTLPS.Test`. Đặt tên theo hành vi và kết quả mong đợi, ví dụ `GetHealth_WhenAvailable_ReturnsOk`.
+- Đặt test xUnit trong `backend/LuyenTranh.Test`. Đặt tên theo hành vi và kết quả mong đợi, ví dụ `GetHealth_WhenAvailable_ReturnsOk`.
 
 ### Frontend React và TypeScript
 
@@ -98,7 +98,7 @@ Chạy kiểm tra tương ứng với phần đã sửa từ thư mục gốc.
 
 | Phạm vi | Lệnh |
 | --- | --- |
-| Backend | `dotnet test backend/DTLPS.slnx` |
+| Backend | `dotnet test backend/LuyenTranh.slnx` |
 | Frontend | `pnpm --dir frontend test` |
 | Luồng hoặc giao diện trên trình duyệt | `pnpm --dir frontend test:e2e` |
 | Kiểm tra diff | `git diff --check` và `git diff --cached --check` nếu đã stage |

@@ -6,7 +6,7 @@ import 'scoring.dart';
 const micSampleRate = 48000;
 const analysisDelay = 0.105;
 
-// Các cửa sổ và ngưỡng theo bộ phát hiện Web Audio của DTLPS.
+// Các cửa sổ và ngưỡng theo bộ phát hiện Web Audio của luyen-tranh.
 class PluckDetector {
   static const _window = 384;
   static const _stride = 4;
