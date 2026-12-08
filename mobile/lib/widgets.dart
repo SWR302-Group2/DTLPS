@@ -108,6 +108,16 @@ class PageIntro extends StatelessWidget {
 }
 
 // Mặt đàn dùng cùng xanh ngọc với khối đầu trang.
+/// Mỗi tên nốt một màu nhạt, chữ đậm đặt trên vẫn đọc rõ.
+Color noteColor(String name) => switch (name) {
+  'Sol' => const Color(0xfff6c2b8),
+  'La' => const Color(0xfff9d99a),
+  'Đô' => const Color(0xffbfe3b4),
+  'Rê' => const Color(0xffb6ddf0),
+  'Mi' => const Color(0xffdccbf0),
+  _ => const Color(0xffe4e4dc),
+};
+
 const board = BoxDecoration(
   gradient: LinearGradient(colors: [jadeDeep, jade, jadeDeep]),
   borderRadius: BorderRadius.all(Radius.circular(14)),

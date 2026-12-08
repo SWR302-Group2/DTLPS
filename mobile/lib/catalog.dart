@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
+import 'ly_cay_da.dart';
+
 typedef _Row = Map<String, Object?>;
 
 const _solfege = [
@@ -36,6 +38,15 @@ const _letters = [
 ];
 
 int _midi(double hz) => (69 + 12 * math.log(hz / 440) / math.ln2).round();
+
+/// Số thứ tự dây, 1 là dây trầm nhất. Nốt Fa nhấn trên dây Mi trầm.
+int stringNumber(Instrument instrument, double hz) {
+  final strings = [
+    for (final entry in instrument.pitches.entries)
+      if (entry.key.$1 != 'fa') entry.value,
+  ];
+  return strings.where((string) => string <= hz + 0.5).length;
+}
 
 /// Tên nốt Đô Rê Mi theo cao độ thật của dây.
 String solfege(double hz) => _solfege[_midi(hz) % 12];
@@ -201,8 +212,9 @@ class Catalog {
         id,
         name,
         name == 'Đàn tranh'
-            ? danTranh17
+            ? {...danTranh17, ('fa', -1): 349.228}
             : {
+                ('fa', -1): 349.228,
                 for (final entry in strings)
                   (entry['symbol'] as String, entry['octave'] as int):
                       (entry['target_hz'] as num).toDouble(),
@@ -213,6 +225,7 @@ class Catalog {
     if (songs.isEmpty || instruments.isEmpty) {
       throw const FormatException('Danh mục bài tập trống');
     }
+    songs.add(lyCayDa(instruments.first.id));
     final available = {for (final song in songs) song.code: song};
     const snapshot = String.fromEnvironment('DTLPS_CATALOG_JSON');
     if (snapshot.isNotEmpty) {

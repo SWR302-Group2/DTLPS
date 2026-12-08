@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../catalog.dart';
+import '../ly_cay_da.dart';
 
 typedef Tone = ({double start, double duration, double? hz});
 
@@ -114,9 +115,15 @@ class Score {
       if (delta.abs() > target.window) continue;
       if (feedback.containsKey(target.note.id)) break;
       final ms = delta * 1000;
-      final cents = hz != null && hz > 0 && hz.isFinite
+      var cents = hz != null && hz > 0 && hz.isFinite
           ? 1200 * math.log(hz / target.tone.hz!) / math.ln2
           : null;
+      // Song thanh: bộ dò có thể nghe ra nốt thấp hơn một quãng tám.
+      if (bookMarks[target.note.id]?.technique == Technique.double &&
+          cents != null &&
+          (cents + 1200).abs() <= 45) {
+        cents += 1200;
+      }
       final rhythm = ms.abs() <= 100.000001
           ? Rhythm.on
           : (ms < 0 ? Rhythm.early : Rhythm.late);
@@ -133,7 +140,14 @@ class Score {
       );
       return;
     }
-    if (seconds >= 0 && seconds < exercise.duration) extras++;
+    // Vuốt á lướt nhiều dây, không tính là gảy thừa.
+    final sweeping = exercise.events.any(
+      (event) =>
+          bookMarks[event.note.id]?.technique == Technique.sweep &&
+          seconds >= event.tone.start - 0.1 &&
+          seconds < event.tone.start + event.tone.duration,
+    );
+    if (!sweeping && seconds >= 0 && seconds < exercise.duration) extras++;
   }
 
   void advance(double through) {

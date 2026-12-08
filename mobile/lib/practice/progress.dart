@@ -44,7 +44,7 @@ class ProgressStore {
   ) {
     final at = DateTime.now();
     final id =
-        '${at.microsecondsSinceEpoch}.${Random.secure().nextInt(1 << 32)}';
+        '${at.microsecondsSinceEpoch}.${Random.secure().nextInt(0x7fffffff)}';
     return (summary) => _prefs.setString(
       '$_attempt$id',
       jsonEncode({

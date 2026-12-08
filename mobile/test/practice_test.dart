@@ -21,7 +21,7 @@ void main() {
     'Danh mục thật dùng chung phiên bản, đoạn và cao độ của từng cấu hình đàn',
     () async {
       final catalog = await Catalog.load();
-      expect(catalog.songs, hasLength(5));
+      expect(catalog.songs, hasLength(6));
       final [tranh, coTranh] = catalog.instruments;
       final song = catalog.songs.first;
       final firstPhrase = song.sections.singleWhere(
