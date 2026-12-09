@@ -81,6 +81,16 @@ test("rhythm and pitch are graded independently, with duplicate and missed notes
     total: exercise.targets.length, rhythmCorrect: 1, pitchCorrect: 1,
     missed: exercise.targets.length - 3, unclear: 1, extras: 1,
   });
+  const measures = score.measureScores();
+  assert.equal(measures[0].measure, first.note.bar);
+  assert.equal(measures[0].extraNoteCount, 1);
+  assert.equal(measures.reduce((total, measure) => total + measure.targetNoteCount, 0), exercise.targets.length);
+  for (const measure of measures) {
+    assert.equal(measure.onTimeNoteCount + measure.earlyNoteCount + measure.lateNoteCount + measure.missedNoteCount,
+      measure.targetNoteCount);
+    assert.equal(measure.inPitchNoteCount + measure.highNoteCount + measure.lowNoteCount
+      + measure.unclearPitchNoteCount + measure.missedNoteCount, measure.targetNoteCount);
+  }
 });
 
 test("calibration drops count-in samples and rejects sparse, drifting or very late plucks", () => {

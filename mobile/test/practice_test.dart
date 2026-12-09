@@ -57,6 +57,13 @@ void main() {
       expect(score.feedback[second.note.id]?.pitch, Pitch.sharp);
       expect(score.summarize().extras, 1);
       expect(score.summarize().missed, 5);
+      final measures = score.measureScores();
+      expect(measures.first['measure'], first.note.bar);
+      expect(
+        measures.fold<int>(0, (sum, row) => sum + row['targetNoteCount']!),
+        fullSpeed.targets.length,
+      );
+      expect(measures.fold<int>(0, (sum, row) => sum + row['extraNoteCount']!), 1);
       expect(
         calculateOffset([for (var i = 0; i < 8; i++) 1 + i + 0.06], 1),
         60,

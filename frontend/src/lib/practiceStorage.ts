@@ -1,5 +1,5 @@
 import type { InstrumentId, Speed } from "@/features/songs/notation";
-import type { Summary } from "@/features/practice/scoring";
+import type { Score, Summary } from "@/features/practice/scoring";
 
 const attemptPrefix = "luyen-tranh.attempt.v1.";
 const calibrationPrefix = "luyen-tranh.calibration.v1.";
@@ -16,6 +16,9 @@ export type Attempt = Summary & {
   instrument: InstrumentId;
   speed: Speed;
   finishedAt: number;
+  ownerId?: string;
+  remoteId?: string;
+  pendingMeasures?: ReturnType<Score["measureScores"]>;
 };
 
 function read(key: string): unknown {
@@ -94,7 +97,9 @@ export function attempts() {
 }
 
 export function saveAttempt(attempt: Attempt) {
-  return write(attemptPrefix + attempt.id, attempt);
+  const saved = write(attemptPrefix + attempt.id, attempt);
+  if (saved) window.dispatchEvent(new Event("practice-history-change"));
+  return saved;
 }
 
 export function percent(correct: number, total: number) {

@@ -1,13 +1,23 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
+import 'account_session.dart';
 import 'practice/progress.dart';
 import 'widgets.dart';
 
 class ProgressPage extends StatefulWidget {
-  const ProgressPage({super.key, required this.store, required this.onChoose});
+  const ProgressPage({
+    super.key,
+    required this.store,
+    required this.onChoose,
+    required this.account,
+  });
 
   final ProgressStore store;
   final VoidCallback onChoose;
+  final AccountSession account;
 
   @override
   State<ProgressPage> createState() => _ProgressPageState();
@@ -15,6 +25,50 @@ class ProgressPage extends StatefulWidget {
 
 class _ProgressPageState extends State<ProgressPage> {
   late Future<List<Attempt>> _attempts = widget.store.history();
+  static const _api = String.fromEnvironment('LUYEN_TRANH_API_URL');
+  bool _coaching = false;
+  String? _advice;
+  String? _coachingError;
+
+  Future<void> _requestCoaching(Map<String, int> result) async {
+    final token = widget.account.accessToken;
+    if (token == null) return;
+    setState(() {
+      _coaching = true;
+      _advice = null;
+      _coachingError = null;
+    });
+    try {
+      final response = await http
+          .post(
+            Uri.parse('${_api.replaceFirst(RegExp(r'/+$'), '')}/api/coaching'),
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(result),
+          )
+          .timeout(const Duration(seconds: 25));
+      final body = jsonDecode(utf8.decode(response.bodyBytes));
+      if (!mounted) return;
+      setState(() {
+        if (body case {'advice': String advice}
+            when response.statusCode == 200) {
+          _advice = advice;
+        } else {
+          _coachingError = body is Map && body['detail'] is String
+              ? body['detail'] as String
+              : 'Chưa nhận được lời khuyên. Hãy thử lại.';
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _coachingError = 'Chưa kết nối được trợ giảng.');
+      }
+    } finally {
+      if (mounted) setState(() => _coaching = false);
+    }
+  }
 
   String _when(BuildContext context, DateTime at) {
     final format = MaterialLocalizations.of(context);
@@ -26,6 +80,7 @@ class _ProgressPageState extends State<ProgressPage> {
     future: _attempts,
     builder: (context, snapshot) {
       final history = snapshot.data;
+      final latest = history?.firstOrNull;
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
         children: [
@@ -60,6 +115,46 @@ class _ProgressPageState extends State<ProgressPage> {
               'Lần luyện gần nhất',
               history.isEmpty ? '—' : _when(context, history.first.at),
             ),
+            if (latest != null)
+              Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const PanelHeading(
+                      icon: Icons.route_outlined,
+                      title: 'Lộ trình luyện tập',
+                    ),
+                    Text(
+                      latest.rhythm == 100 && latest.pitch == 100
+                          ? 'Đã đúng nhịp và cao độ ở ${latest.title}. Thử tập cả bài ở tốc độ gốc.'
+                          : 'Tập lại ${latest.section} của ${latest.title} ở 75% tốc độ. ${latest.rhythm <= latest.pitch ? 'Ưu tiên gảy đúng phách.' : 'Kiểm tra dây và ưu tiên đúng cao độ.'}',
+                    ),
+                    TextButton(
+                      onPressed: widget.onChoose,
+                      child: const Text('Mở thư viện'),
+                    ),
+                    if (_api.isNotEmpty && latest.coaching != null) ...[
+                      const Text(
+                        'Gửi số liệu lượt gần nhất để nhận lời khuyên AI.',
+                      ),
+                      OutlinedButton(
+                        onPressed:
+                            _coaching || widget.account.accessToken == null
+                            ? null
+                            : () => _requestCoaching(latest.coaching!),
+                        child: Text(
+                          _coaching ? 'Đang phân tích…' : 'Xin lời khuyên AI',
+                        ),
+                      ),
+                      if (_advice != null || _coachingError != null)
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(_advice ?? _coachingError!),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
             Panel(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

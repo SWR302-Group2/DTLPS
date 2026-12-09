@@ -324,6 +324,36 @@ public sealed class PracticeSessionEndpointTests
             using var practice = await learner.PostAsJsonAsync(Collection, ValidStart with { SongVersion = "nhip-moi:1", Segment = "ca-bai" });
             Assert.Equal(HttpStatusCode.Created, practice.StatusCode);
             Assert.Equal(4, (await practice.Content.ReadFromJsonAsync<PracticeSessionStarted>())!.TargetNoteCount);
+
+            using var deniedStatistics = await learner.GetAsync("/api/catalog/admin/statistics");
+            Assert.Equal(HttpStatusCode.Forbidden, deniedStatistics.StatusCode);
+            var statistics = await admin.GetFromJsonAsync<CatalogStatistics>("/api/catalog/admin/statistics");
+            Assert.Equal(2, statistics!.PracticeAccounts);
+            var accounts = await admin.GetFromJsonAsync<CatalogAccount[]>("/api/catalog/admin/accounts");
+            var learnerAccount = Assert.Single(accounts!, account => account.Role == "learner");
+            using var roleChange = await admin.PutAsync($"/api/catalog/admin/accounts/{learnerAccount.Id}/reviewer", null);
+            Assert.Equal(HttpStatusCode.NoContent, roleChange.StatusCode);
+            using var adminRoleChange = await admin.PutAsync($"/api/catalog/admin/accounts/{adminId}/learner", null);
+            Assert.Equal(HttpStatusCode.NotFound, adminRoleChange.StatusCode);
+
+            var revision = request with { CurrentVersion = 1, Sections = "mo-dau|Mở đầu|1|1" };
+            using var revised = await admin.PostAsJsonAsync(url, revision);
+            Assert.Equal(HttpStatusCode.Created, revised.StatusCode);
+            var published = await revised.Content.ReadFromJsonAsync<CatalogLesson>();
+            Assert.Equal(2, published!.Version);
+            Assert.Contains(published.Sections, section => section.Id == "mo-dau");
+            using var stale = await admin.PostAsJsonAsync(url, revision);
+            Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+
+            using var retired = await admin.PostAsync(url + "/nhip-moi/retire", null);
+            Assert.Equal(HttpStatusCode.NoContent, retired.StatusCode);
+            catalog = await guest.GetFromJsonAsync<CatalogLesson[]>(url);
+            Assert.DoesNotContain(catalog!, item => item.Id == "nhip-moi");
+            var adminCatalog = await admin.GetFromJsonAsync<CatalogLesson[]>("/api/catalog/admin/songs");
+            Assert.Equal("retired", Assert.Single(adminCatalog!, item => item.Id == "nhip-moi").Status);
+            using var restored = await admin.PostAsJsonAsync(url, revision with { CurrentVersion = 2, Restore = true });
+            Assert.Equal(HttpStatusCode.Created, restored.StatusCode);
+            Assert.Equal(3, (await restored.Content.ReadFromJsonAsync<CatalogLesson>())!.Version);
         });
 
     private static async Task InTestSchemaAsync(Func<string, Task> test)

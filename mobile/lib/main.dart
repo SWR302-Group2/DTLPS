@@ -87,7 +87,7 @@ class _Home extends StatefulWidget {
 
 class _HomeState extends State<_Home> {
   late Future<Catalog> _catalog = Catalog.load();
-  final _store = ProgressStore();
+  late final _store = ProgressStore(widget.account);
   final _search = TextEditingController();
   final _startGuide = GlobalKey();
   int _tab = 0;
@@ -158,7 +158,11 @@ class _HomeState extends State<_Home> {
         child: SizedBox(
           width: 700,
           child: switch (_tab) {
-            1 => ProgressPage(store: _store, onChoose: _showLibrary),
+            1 => ProgressPage(
+              store: _store,
+              onChoose: _showLibrary,
+              account: widget.account,
+            ),
             2 => const DetectorPage(),
             3 => IntroPage(
               onChoose: _showLibrary,
@@ -217,6 +221,9 @@ class _HomeState extends State<_Home> {
   }
 
   Widget _library(Catalog catalog) {
+    if (catalog.songs.isEmpty) {
+      return const Center(child: Text('Thư viện chưa có bài công khai.'));
+    }
     final theme = Theme.of(context);
     final term = _searchKey(_search.text.trim());
     final songs = catalog.songs.where(

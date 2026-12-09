@@ -20,7 +20,7 @@ const initial: View = {
   phase: "idle", elapsed: 0, feedback: {}, latest: "", extras: 0, message: "", needsCalibration: false, result: null,
 };
 
-export function useGrading(exercise: Exercise, onComplete: (summary: Summary) => boolean) {
+export function useGrading(exercise: Exercise, onComplete: (score: Score) => boolean, onStart: () => void) {
   const [view, setView] = useState<View>(initial);
   const { open, stop: closeMic } = useMicrophone();
   const current = useRef<Score | null>(null);
@@ -77,7 +77,7 @@ export function useGrading(exercise: Exercise, onComplete: (summary: Summary) =>
         const changed = score.advance(processed);
         if (processed > finalDeadline) {
           const summary = score.summarize();
-          const saved = onComplete(summary);
+          const saved = onComplete(score);
           release();
           setView((value) => ({
             ...value, phase: "finished", elapsed: exercise.duration, feedback: { ...score.feedback },
@@ -100,6 +100,7 @@ export function useGrading(exercise: Exercise, onComplete: (summary: Summary) =>
         return;
       }
       offset = calibration.offset;
+      onStart();
       const firstNote = mic.context.currentTime + exercise.countIn + 0.12;
       startAt = firstNote;
       setView({ ...initial, phase: "active", elapsed: -exercise.countIn });

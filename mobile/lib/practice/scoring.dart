@@ -110,6 +110,7 @@ class Score {
 
   final Exercise exercise;
   final feedback = <String, NoteFeedback>{};
+  final _extrasByMeasure = <int, int>{};
   int extras = 0;
 
   void add(double seconds, double? hz) {
@@ -151,7 +152,11 @@ class Score {
           seconds >= event.tone.start - 0.1 &&
           seconds < event.tone.start + event.tone.duration,
     );
-    if (!sweeping && seconds >= 0 && seconds < exercise.duration) extras++;
+    if (!sweeping && seconds >= 0 && seconds < exercise.duration) {
+      extras++;
+      final bar = exercise.firstBar + (seconds / exercise.countIn).floor();
+      _extrasByMeasure.update(bar, (count) => count + 1, ifAbsent: () => 1);
+    }
   }
 
   void advance(double through) {
@@ -182,6 +187,37 @@ class Score {
         .length,
     extras: extras,
   );
+
+  List<Map<String, int>> measureScores() => [
+    for (var bar = exercise.firstBar; bar <= exercise.lastBar; bar++)
+      _measureScore(bar),
+  ];
+
+  Map<String, int> _measureScore(int bar) {
+    final notes = exercise.targets
+        .where((target) => target.note.bar == bar)
+        .map((target) => feedback[target.note.id])
+        .toList();
+    int rhythm(Rhythm value) =>
+        notes.where((note) => note?.rhythm == value).length;
+    int pitch(Pitch value) =>
+        notes.where((note) => note?.pitch == value).length;
+    return {
+      'measure': bar,
+      'targetNoteCount': notes.length,
+      'onTimeNoteCount': rhythm(Rhythm.on),
+      'earlyNoteCount': rhythm(Rhythm.early),
+      'lateNoteCount': rhythm(Rhythm.late),
+      'missedNoteCount': notes
+          .where((note) => note == null || note.rhythm == Rhythm.missed)
+          .length,
+      'inPitchNoteCount': pitch(Pitch.right),
+      'highNoteCount': pitch(Pitch.sharp),
+      'lowNoteCount': pitch(Pitch.flat),
+      'unclearPitchNoteCount': pitch(Pitch.unclear),
+      'extraNoteCount': _extrasByMeasure[bar] ?? 0,
+    };
+  }
 }
 
 int? calculateOffset(List<double> onsets, double firstBeat) {

@@ -76,6 +76,7 @@ export function centsFrom(hz: number, reference: number) {
 export class Score {
   readonly feedback: Record<string, Feedback> = {};
   extras = 0;
+  private readonly extrasByMeasure = new Map<number, number>();
   private readonly exercise: Exercise;
 
   constructor(exercise: Exercise) {
@@ -88,6 +89,10 @@ export class Score {
     if (!target || this.feedback[target.note.id]) {
       if (seconds < 0 || seconds >= this.exercise.duration) return null;
       this.extras += 1;
+      const first = this.exercise.events[0].note.bar;
+      const bars = this.exercise.events.at(-1)!.note.bar - first + 1;
+      const measure = first + Math.min(bars - 1, Math.floor(seconds * bars / this.exercise.duration));
+      this.extrasByMeasure.set(measure, (this.extrasByMeasure.get(measure) ?? 0) + 1);
       return "Nốt thừa";
     }
     const timingMs = (seconds - target.start) * 1000;
@@ -119,6 +124,25 @@ export class Score {
       unclear: results.filter(({ pitch }) => pitch === "unclear").length,
       extras: this.extras,
     };
+  }
+
+  measureScores() {
+    return [...new Set(this.exercise.events.map(({ note }) => note.bar))].map((measure) => {
+      const targets = this.exercise.targets.filter(({ note }) => note.bar === measure);
+      const results = targets.map(({ note }) => this.feedback[note.id]);
+      return {
+        measure, targetNoteCount: targets.length,
+        onTimeNoteCount: results.filter((item) => item?.rhythm === "on").length,
+        earlyNoteCount: results.filter((item) => item?.rhythm === "early").length,
+        lateNoteCount: results.filter((item) => item?.rhythm === "late").length,
+        missedNoteCount: results.filter((item) => !item || item.rhythm === "missed").length,
+        inPitchNoteCount: results.filter((item) => item?.pitch === "right").length,
+        highNoteCount: results.filter((item) => item?.pitch === "sharp").length,
+        lowNoteCount: results.filter((item) => item?.pitch === "flat").length,
+        unclearPitchNoteCount: results.filter((item) => item?.pitch === "unclear").length,
+        extraNoteCount: this.extrasByMeasure.get(measure) ?? 0,
+      };
+    });
   }
 }
 
