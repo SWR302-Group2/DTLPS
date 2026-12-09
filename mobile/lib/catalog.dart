@@ -225,7 +225,8 @@ class Catalog {
     if (songs.isEmpty || instruments.isEmpty) {
       throw const FormatException('Danh mục bài tập trống');
     }
-    songs.add(lyCayDa(instruments.first.id));
+    final localLesson = lyCayDa(instruments.first.id);
+    songs.add(localLesson);
     final available = {for (final song in songs) song.code: song};
     const snapshot = String.fromEnvironment('LUYEN_TRANH_CATALOG_JSON');
     if (snapshot.isNotEmpty) {
@@ -244,9 +245,11 @@ class Catalog {
             .timeout(const Duration(seconds: 3));
         if (response.statusCode == 200) {
           final body = utf8.decode(response.bodyBytes);
-          for (final song in _published(body, instruments.first.id)) {
-            available[song.code] = song;
+          final published = _published(body, instruments.first.id);
+          if (!published.any((song) => song.code == localLesson.code)) {
+            published.add(localLesson);
           }
+          return Catalog(published, instruments);
         }
       } catch (_) {
         // Mở thư viện đóng gói khi điện thoại mất kết nối tới API.

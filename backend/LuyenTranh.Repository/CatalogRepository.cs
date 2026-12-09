@@ -15,17 +15,49 @@ public sealed class CatalogRepository(LuyenTranhDbContext db)
     public Task<bool> IsAdminAsync(Guid userId, CancellationToken cancellationToken)
         => db.Set<User>().AnyAsync(user => user.Id == userId && user.Role == "admin", cancellationToken);
 
-    public async Task<IReadOnlyList<CatalogLesson>> ListPublishedAsync(CancellationToken cancellationToken)
+    public async Task<CatalogStatistics> StatisticsAsync(CancellationToken cancellationToken)
+        => new(await db.Set<User>().CountAsync(cancellationToken),
+            await db.Set<SongVersion>().Where(version => version.Status == "published")
+                .Select(version => version.SongId).Distinct().CountAsync(cancellationToken),
+            await db.PracticeSessions.CountAsync(session => session.Status == PracticeSessionStatus.Completed,
+                cancellationToken));
+
+    public Task<List<CatalogAccount>> ListAccountsAsync(int offset, CancellationToken cancellationToken)
+        => db.Set<User>().OrderBy(user => user.Id).Skip(offset).Take(50)
+            .Select(user => new CatalogAccount(user.Id, user.Role)).ToListAsync(cancellationToken);
+
+    public Task<int> EnsureAccountAsync(Guid id, CancellationToken token)
+        => db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO users (id) VALUES ({id}) ON CONFLICT (id) DO NOTHING", token);
+
+    public Task<int> SetAccountRoleAsync(Guid id, string role, CancellationToken cancellationToken)
+        => db.Set<User>().Where(user => user.Id == id && user.Role != "admin")
+            .ExecuteUpdateAsync(setters => setters.SetProperty(user => user.Role, role), cancellationToken);
+
+    public async Task<int> RetireAsync(string code, CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var songs = db.Set<Song>().Where(song => song.Code == code);
+        if (await songs.ExecuteUpdateAsync(update => update.SetProperty(song => song.Title, song => song.Title),
+                cancellationToken) == 0) return 0;
+        var count = await db.Set<SongVersion>().Where(version => version.Status == "published"
+            && songs.Any(song => song.Id == version.SongId))
+            .ExecuteUpdateAsync(update => update.SetProperty(version => version.Status, "retired"), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return count;
+    }
+
+    public async Task<IReadOnlyList<CatalogLesson>> ListPublishedAsync(CancellationToken cancellationToken,
+        bool includeRetired = false)
     {
         var versions = await (
             from song in db.Set<Song>()
             join version in db.Set<SongVersion>() on song.Id equals version.SongId
-            where version.Status == "published"
+            where version.Status == "published" || (includeRetired && version.Status == "retired")
             orderby song.Code, version.Version descending
             select new
             {
                 song.Code, song.Title, version.Id, version.Version, version.TempoBpm, version.BeatsPerBar,
-                version.MeasureCount,
+                version.MeasureCount, version.Source, version.Status,
                 Graded = (from pair in db.Set<SongVersionConfig>()
                           join config in PracticeConfig on pair.InstrumentConfigId equals config.Id
                           where pair.SongVersionId == version.Id && pair.Status == "published"
@@ -46,21 +78,37 @@ public sealed class CatalogRepository(LuyenTranhDbContext db)
             notesByVersion[version.Id].Select(note => new CatalogNote(note.Code, note.Measure, note.BeatStart,
                 note.DurationBeats, note.Symbol, note.Octave)).ToArray(),
             sectionsByVersion[version.Id].Select(section => new CatalogSection(section.Code, section.Label,
-                section.StartMeasure, section.EndMeasure)).ToArray())).ToArray();
+                section.StartMeasure, section.EndMeasure)).ToArray(), version.Source, version.Status)).ToArray();
     }
 
     public async Task<bool> PublishAsync(CatalogLesson lesson, string source, Guid adminId,
-        DateTimeOffset reviewedAt, CancellationToken cancellationToken)
+        DateTimeOffset reviewedAt, CancellationToken cancellationToken, bool restore = false)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var configId = await PracticeConfig.Select(config => config.Id).SingleAsync(cancellationToken);
-        var song = new Song { Id = Guid.NewGuid(), Code = lesson.Id, Title = lesson.Title };
+        Guid songId;
+        if (lesson.Version == 1)
+        {
+            songId = Guid.NewGuid();
+            db.Add(new Song { Id = songId, Code = lesson.Id, Title = lesson.Title });
+        }
+        else
+        {
+            var songs = db.Set<Song>().Where(song => song.Code == lesson.Id);
+            // Updating the row serializes concurrent changes to the same song.
+            if (await songs.ExecuteUpdateAsync(update => update.SetProperty(song => song.Title, lesson.Title),
+                    cancellationToken) == 0) return false;
+            songId = await songs.Select(song => song.Id).SingleAsync(cancellationToken);
+            var latest = await db.Set<SongVersion>().Where(version => version.SongId == songId)
+                .OrderByDescending(version => version.Version).FirstOrDefaultAsync(cancellationToken);
+            if (latest is null || latest.Version != lesson.Version - 1
+                || latest.Status != (restore ? "retired" : "published")) return false;
+        }
         var version = new SongVersion
         {
-            Id = Guid.NewGuid(), SongId = song.Id, Version = lesson.Version, Source = source,
+            Id = Guid.NewGuid(), SongId = songId, Version = lesson.Version, Source = source,
             TempoBpm = lesson.Bpm, BeatsPerBar = lesson.BeatsPerBar, MeasureCount = lesson.Bars
         };
-        db.Add(song);
         db.Add(version);
         db.Set<SongNote>().AddRange(lesson.Notes.Select(note => new SongNote
         {
@@ -131,5 +179,8 @@ public sealed class CatalogRepository(LuyenTranhDbContext db)
             .ToDictionary(measure => measure, measure => counts.GetValueOrDefault(measure));
     }
 }
+
+public sealed record CatalogStatistics(int PracticeAccounts, int PublishedSongs, int CompletedSessions);
+public sealed record CatalogAccount(Guid Id, string Role);
 
 public sealed record PracticeSelection(Guid SongVersionId, Guid InstrumentConfigId, Guid SegmentId, int TargetNoteCount);

@@ -10,7 +10,10 @@ public sealed record PublishLessonRequest(
     [Required, StringLength(200)] string Source,
     [Range(40, 180)] int Bpm,
     int BeatsPerBar,
-    [Required, StringLength(3000)] string Chart);
+    [Required, StringLength(3000)] string Chart,
+    [Range(1, int.MaxValue - 1)] int? CurrentVersion = null,
+    [StringLength(2000)] string? Sections = null,
+    bool Restore = false);
 
 public sealed class CatalogValidationException(string message) : Exception(message);
 
@@ -27,8 +30,25 @@ public sealed class CatalogService(CatalogRepository repository, TimeProvider cl
     public Task<IReadOnlyList<CatalogLesson>> ListAsync(CancellationToken cancellationToken)
         => repository.ListPublishedAsync(cancellationToken);
 
+    public Task<IReadOnlyList<CatalogLesson>> ListForAdminAsync(CancellationToken token)
+        => repository.ListPublishedAsync(token, includeRetired: true);
+
+    public Task<CatalogStatistics> StatisticsAsync(CancellationToken token) => repository.StatisticsAsync(token);
+
+    public Task<List<CatalogAccount>> ListAccountsAsync(int offset, CancellationToken token)
+        => repository.ListAccountsAsync(offset, token);
+
+    public Task<int> EnsureAccountAsync(Guid id, CancellationToken token) => repository.EnsureAccountAsync(id, token);
+
+    public Task<int> SetAccountRoleAsync(Guid id, string role, CancellationToken token)
+        => repository.SetAccountRoleAsync(id, role, token);
+
+    public Task<int> RetireAsync(string code, CancellationToken token) => repository.RetireAsync(code, token);
+
     public async Task<CatalogLesson?> PublishAsync(Guid adminId, PublishLessonRequest request, CancellationToken cancellationToken)
     {
+        if (request.Restore && request.CurrentVersion is null)
+            throw new CatalogValidationException("Chọn phiên bản đã ẩn để xuất bản lại.");
         if (request.BeatsPerBar is not (2 or 4)) throw new CatalogValidationException("Chọn nhịp 2/4 hoặc 4/4.");
         var bars = request.Chart.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         if (bars.Length is < 1 or > 16) throw new CatalogValidationException("Nhập từ 1 đến 16 ô nhịp, mỗi ô một dòng.");
@@ -67,9 +87,26 @@ public sealed class CatalogService(CatalogRepository repository, TimeProvider cl
             sections.Add(new("cau-1", "Câu 1", 1, middle));
             sections.Add(new("cau-2", "Câu 2", middle + 1, bars.Length));
         }
-        var lesson = new CatalogLesson(request.Code, 1, request.Title.Trim(), request.Bpm, request.BeatsPerBar,
-            bars.Length, true, notes, sections);
-        return await repository.PublishAsync(lesson, request.Source.Trim(), adminId, clock.GetUtcNow(), cancellationToken)
+        if (request.Sections is not null)
+        {
+            sections.RemoveRange(1, sections.Count - 1);
+            var codes = new HashSet<string>(StringComparer.Ordinal) { "ca-bai" };
+            foreach (var row in request.Sections.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+            {
+                var fields = row.Split('|', StringSplitOptions.TrimEntries);
+                if (fields.Length != 4 || fields[0].Length is < 1 or > 80
+                    || !System.Text.RegularExpressions.Regex.IsMatch(fields[0], @"\A[a-z0-9]+(-[a-z0-9]+)*\z")
+                    || !codes.Add(fields[0]) || fields[1].Length is < 1 or > 120
+                    || !int.TryParse(fields[2], out var first) || !int.TryParse(fields[3], out var last)
+                    || first < 1 || last < first || last > bars.Length
+                    || !notes.Any(note => note.Bar >= first && note.Bar <= last && note.Symbol is not null))
+                    throw new CatalogValidationException("Đoạn tập cần đúng định dạng mã|tên|ô đầu|ô cuối, mã riêng và phạm vi hợp lệ.");
+                sections.Add(new(fields[0], fields[1], first, last));
+            }
+        }
+        var lesson = new CatalogLesson(request.Code, (request.CurrentVersion ?? 0) + 1, request.Title.Trim(), request.Bpm, request.BeatsPerBar,
+            bars.Length, true, notes, sections, request.Source.Trim());
+        return await repository.PublishAsync(lesson, request.Source.Trim(), adminId, clock.GetUtcNow(), cancellationToken, request.Restore)
             ? lesson : null;
     }
 }

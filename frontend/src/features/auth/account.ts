@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 
 const authUrl = import.meta.env.VITE_AUTH_URL?.trim().replace(/\/+$/, "");
 const publishableKey = import.meta.env.VITE_AUTH_PUBLIC_KEY?.trim();
+const appApi = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, "");
 const headers = publishableKey ? { apikey: publishableKey } : undefined;
 export const auth = authUrl ? new AuthClient({
   url: authUrl,
@@ -50,7 +51,13 @@ if (auth) {
     setTimeout(async () => {
       try {
         const { data, error } = await client.getUser(session.access_token);
-        if (current === revision) publish(error ? null : data.user);
+        if (current === revision) {
+          publish(error ? null : data.user);
+          if (!error && data.user && appApi) void fetch(`${appApi}/api/catalog/account`, {
+            method: "PUT", headers: { Authorization: `Bearer ${session.access_token}` },
+            signal: AbortSignal.timeout(5000),
+          }).catch(() => {});
+        }
       } catch {
         if (current === revision) publish(null);
       }

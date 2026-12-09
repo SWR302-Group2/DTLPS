@@ -4,9 +4,13 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:gotrue/gotrue.dart';
+import 'package:http/http.dart' as http;
 
 class AccountSession extends ChangeNotifier {
-  AccountSession(this._client, {this._storageKey = 'luyen-tranh.auth.session'}) {
+  AccountSession(
+    this._client, {
+    this._storageKey = 'luyen-tranh.auth.session',
+  }) {
     _changes = _client?.onAuthStateChange.listen((state) {
       if (state.event == AuthChangeEvent.signedOut) {
         _verified = null;
@@ -45,6 +49,8 @@ class AccountSession extends ChangeNotifier {
   bool get available => _client != null;
   User? get user =>
       _client?.currentSession?.isExpired == false ? _verified : null;
+  String? get accessToken =>
+      user == null ? null : _client?.currentSession?.accessToken;
 
   Future<void> restore() async {
     final client = _client;
@@ -57,7 +63,10 @@ class AccountSession extends ChangeNotifier {
         const Duration(seconds: 6),
       );
       _verified = response.user;
-      if (_verified != null) _remember(client.currentSession);
+      if (_verified != null) {
+        _remember(client.currentSession);
+        unawaited(_enroll());
+      }
     } catch (_) {
       _verified = null;
     }
@@ -144,7 +153,26 @@ class AccountSession extends ChangeNotifier {
     if (session == null) throw const AuthException('Missing session');
     _verified = session.user;
     _remember(session);
+    unawaited(_enroll());
     notifyListeners();
+  }
+
+  Future<void> _enroll() async {
+    const api = String.fromEnvironment('LUYEN_TRANH_API_URL');
+    final token = accessToken;
+    if (api.isEmpty || token == null) return;
+    try {
+      await http
+          .put(
+            Uri.parse(
+              '${api.replaceFirst(RegExp(r'/+$'), '')}/api/catalog/account',
+            ),
+            headers: {'Authorization': 'Bearer $token'},
+          )
+          .timeout(const Duration(seconds: 5));
+    } catch (_) {
+      // Login still works while the application API is offline.
+    }
   }
 
   Future<void> signOut() async {

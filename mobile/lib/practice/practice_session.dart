@@ -118,7 +118,12 @@ class PracticeSession extends ChangeNotifier {
   }
 
   Future<void> record({
-    ({Exercise exercise, Future<void> Function(PracticeSummary) save})? attempt,
+    ({
+      Exercise exercise,
+      VoidCallback start,
+      Future<void> Function(Score) save,
+    })?
+    attempt,
     String? audioInput,
   }) async {
     if (busy) return;
@@ -262,6 +267,7 @@ class PracticeSession extends ChangeNotifier {
                   ? PracticeMode.checking
                   : PracticeMode.grading;
               if (exercise != null) {
+                attempt?.start();
                 startAt = lastChunk + exercise.countIn + 0.12;
               }
             }
@@ -302,11 +308,11 @@ class PracticeSession extends ChangeNotifier {
                     final processed = through - first - offset! / 1000;
                     grading.advance(processed);
                     if (processed <= exercise!.end) return;
-                    final summary = result = grading.summarize();
+                    result = grading.summarize();
                     unawaited(
                       _end(
                         persist: () async {
-                          await attempt!.save(summary);
+                          await attempt!.save(grading);
                           return 'Đã lưu lượt tập trên điện thoại.';
                         },
                       ),

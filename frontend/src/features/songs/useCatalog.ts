@@ -13,10 +13,10 @@ type PublishedSong = {
 const degree = new Map<string, Degree>([["ho", 1], ["xu", 2], ["xang", 3], ["xe", 4], ["cong", 5]]);
 
 function merge(published: PublishedSong[]): Song[] {
-  const songs = new Map(bundled.map((song) => [song.id, song]));
+  const songs = new Map<string, Song>();
   for (const song of published) {
     if (song.bars < 1 || song.bars > 16 || !song.sections.length) continue;
-    const preset = songs.get(song.id);
+    const preset = bundled.find((item) => item.id === song.id);
     const measures = Array.from({ length: song.bars }, () => [] as Note[]);
     for (const note of song.notes) {
       const value = note.symbol === null ? 0 : degree.get(note.symbol);

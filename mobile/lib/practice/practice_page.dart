@@ -606,14 +606,12 @@ class _PracticePageState extends State<PracticePage>
                         FilledButton.icon(
                           key: _gradeGuide,
                           onPressed: () => _session.record(
-                            attempt: (
-                              exercise: _exercise,
-                              save: widget.store.newAttempt(
-                                _song,
-                                _section,
-                                _instrument,
-                                _tempo,
-                              ),
+                            attempt: widget.store.newAttempt(
+                              _song,
+                              _section,
+                              _instrument,
+                              _tempo,
+                              _exercise,
                             ),
                           ),
                           icon: const Icon(Icons.mic_none),

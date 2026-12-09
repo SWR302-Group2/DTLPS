@@ -22,7 +22,6 @@ Người mới có đàn thật có thể mở web trên điện thoại hoặc 
 | Cách tập | Nghe mẫu theo ký hiệu, luyện cả bài hoặc một đoạn soạn sẵn, chọn tốc độ 75% hoặc 100%, xem phản hồi từng nốt và tập lại. |
 | Thiết bị | Web tiếng Việt, giao diện điện thoại và laptop. Chấm bằng mic tích hợp trên các trình duyệt đã nghiệm thu. |
 | Tiến độ | Tài khoản email để xem lịch sử tập trên các thiết bị. Lưu hiệu chỉnh mic tại từng trình duyệt. |
-| Thương mại | Bản thử nghiệm nhóm tập trung nghiệm thu luồng học. Bản phát hành thu phí bổ sung 7 ngày dùng thử và một gói tháng. |
 | Nghiên cứu | So sánh xử lý tín hiệu với mô hình học từ cổ tranh rồi tinh chỉnh bằng bản thu đàn tranh. Kết quả nghiên cứu có mốc đánh giá riêng. |
 
 ### Ngoài phạm vi MVP
@@ -45,7 +44,6 @@ Người mới có đàn thật có thể mở web trên điện thoại hoặc 
 | F05 | Luyện có chấm | Chọn tốc độ, cả bài hoặc đoạn đã soạn. App đếm vào một ô nhịp, chạy con trỏ phách và trả phản hồi nhịp lẫn cao độ theo từng nốt. Có thể dừng và tập lại đoạn. |
 | F06 | Kết quả lượt tập | Hiện tỉ lệ đúng nhịp, tỉ lệ đúng cao độ, nốt bỏ lỡ, nốt thừa và nốt chưa rõ cao độ. Tô vị trí lỗi kèm nhãn chữ để người học biết chỗ cần tập lại. |
 | F07 | Tài khoản và tiến độ | Đăng nhập bằng email và mật khẩu. Tên người dùng được lưu khi đăng ký. Mã email xác nhận tài khoản mới hoặc cho phép đặt lại mật khẩu. Lịch sử hiển thị bài, đoạn, nhạc cụ, tốc độ, thời điểm và hai tỉ lệ. Mở lại trên thiết bị khác thấy kết quả đã đồng bộ. |
-| F08 | Dùng thử và đăng ký | Áp dụng khi phát hành thu phí. Người học thấy thời gian dùng thử còn lại, có thể đăng ký một gói tháng và xem trạng thái gia hạn hoặc hủy. |
 
 ## 4. Luồng người học
 
@@ -112,8 +110,8 @@ backend/
 
 | Project | Trách nhiệm |
 | --- | --- |
-| `LuyenTranh.API` | Controller, xác thực HTTP, DTO request/response và đăng ký dependency. Gọi Service để mở lượt tập, lưu kết quả và xem tiến độ. Bản thu phí thêm endpoint đăng ký và webhook. |
-| `LuyenTranh.Service` | Quy tắc nghiệp vụ về quyền tập, kiểm kết quả theo phiên bản bài, đoạn và tempo, lưu theo mã lượt và tính tiến độ. Bản thu phí thêm quy tắc dùng thử, hết hạn và cập nhật quyền. |
+| `LuyenTranh.API` | Controller, xác thực HTTP, DTO request/response và đăng ký dependency. Gọi Service để mở lượt tập, lưu kết quả và xem tiến độ. |
+| `LuyenTranh.Service` | Quy tắc nghiệp vụ về quyền tập, kiểm kết quả theo phiên bản bài, đoạn và tempo, lưu theo mã lượt và tính tiến độ. |
 | `LuyenTranh.Repository` | Đọc và ghi dữ liệu, truy vấn lịch sử theo tài khoản, thực thi giao dịch và ràng buộc mã lượt duy nhất. Hệ quản trị cơ sở dữ liệu là PostgreSQL. |
 | `LuyenTranh.Test` | Project xUnit riêng trong solution. Kiểm thử quy tắc Service và tích hợp API, Repository cho các luồng cần kiểm tra quyền hoặc tính toàn vẹn dữ liệu. |
 
@@ -136,14 +134,13 @@ frontend/
     │   ├── songs/
     │   ├── practice/
     │   │   └── audio/
-    │   ├── progress/
-    │   └── billing/
+    │   └── progress/
     ├── shared/
     └── lib/
 ```
 
 - `app/` lắp router và provider dùng chung. Mỗi feature đặt trang, component, hook, kiểu dữ liệu và lời gọi API của mình trong `pages/`, `components/`, `hooks/`, `types.ts` và `services.ts` theo nhu cầu. Route của feature có thể khai báo trong `routes.tsx`.
-- `songs/` quản lý thư viện, ký hiệu và nghe mẫu. `practice/audio/` xử lý mic, hiệu chỉnh, phát hiện cú gảy và cao độ. `progress/` hiển thị lịch sử. `billing/` triển khai ở bản thu phí.
+- `songs/` quản lý thư viện, ký hiệu và nghe mẫu. `practice/audio/` xử lý mic, hiệu chỉnh, phát hiện cú gảy và cao độ. `progress/` hiển thị lịch sử.
 - `shared/` chứa layout, UI và hook dùng lại giữa các feature. `lib/` chứa HTTP client và cấu hình, với `VITE_API_URL` trỏ đến ASP.NET Core API.
 
 ### 7.3. Luồng chấm và đồng bộ
@@ -166,7 +163,6 @@ frontend/
 | Hiệu chỉnh | Độ lệch có dấu, thời điểm đo và mic nếu nhận diện được | Trình duyệt |
 | Tài khoản | UUID `sub` và vai trò trong app. Email và phiên đăng nhập do OIDC quản lý. | PostgreSQL (`users`) và dịch vụ OIDC |
 | Lượt tập | Mã lượt, tài khoản, phiên bản bài và cấu hình đàn, đoạn, tốc độ, phiên bản bộ chấm, trạng thái, giờ bắt đầu, giờ nhận và các số đếm | PostgreSQL (`practice_sessions`, `practice_measure_results`). Hàng đợi gửi ở trình duyệt khi cần. |
-| Quyền truy cập | Thời điểm bắt đầu và hết hạn dùng thử, thời điểm hết hạn trả phí, mã đăng ký và trạng thái từ cổng thanh toán | Máy chủ khi phát hành thu phí |
 
 ### 7.5. Quan hệ PostgreSQL
 
@@ -188,12 +184,28 @@ erDiagram
 - Lượt mới bắt buộc có hai khóa ngoại ghép `(segment_id, song_version_id)` và `(song_version_id, instrument_config_id)`. Lượt đã có được điền khóa khi đối chiếu được mã cũ. Giữ tổng kết và mã gốc của những lượt chưa đối chiếu được.
 - Giữ hai migration đã tích hợp. `VersionPracticeCatalog` nối tiếp và nạp snapshot 5 bài để chạy thử. Bản phối và cấu hình đàn dùng để phát hành cần được nhóm duyệt trên đàn thật.
 
-## 8. Dùng thử và thu phí
+## 8. Đặc tả use case
 
-- Bản thương mại mở 7 × 24 giờ thử miễn phí từ lúc bắt đầu lượt chấm đầu tiên đủ điều kiện. App báo trước khi kích hoạt. Nghe mẫu, tạo tài khoản và chuẩn bị mic chưa kích hoạt thử. Đồng hồ máy chủ và tài khoản quyết định hạn dùng thử.
-- Trong thời gian thử, người dùng có đủ tính năng luyện. Hết hạn, người dùng vẫn nghe mẫu và xem lịch sử. Bắt đầu lượt chấm mới yêu cầu gói đang có hiệu lực. Lượt đã được cấp quyền bắt đầu có thể hoàn thành và lưu.
-- Đề xuất một gói tháng bằng VND, giá để nhóm chốt. Dùng trang thanh toán của một cổng hỗ trợ gói định kỳ và hủy gia hạn. Người dùng chủ động đăng ký, không cần nhập thẻ để bắt đầu dùng thử.
-- Máy chủ cập nhật quyền theo webhook đã xác thực hoặc trạng thái xác nhận từ cổng. Sự kiện gửi lại xử lý một lần. Sau khi hủy, giữ quyền tới hết kỳ đã trả. Hết kỳ và chưa gia hạn thì quay về quyền nghe mẫu và xem tiến độ.
+| Mã | Use case | Tác nhân | Luồng chính và kết quả |
+| --- | --- | --- | --- |
+| UC01 | Register Account | Khách | Nhập tên, email, mật khẩu và xác nhận mã email để tạo tài khoản. |
+| UC02 | Login / Logout | Khách, người học, quản trị viên | Đăng nhập bằng email và mật khẩu. Khi đăng xuất, phiên hiện tại kết thúc. |
+| UC03 | Edit Profile | Người học | Sửa tên hoặc giới thiệu bản thân rồi lưu. Đổi mật khẩu khi đã đăng nhập yêu cầu mật khẩu hiện tại. |
+| UC04 | Browse Lessons | Người học | Mở thư viện, xem bài và chọn đoạn có thể tập. Có thể mở UC08 từ bài. |
+| UC07 | Practice Dan Tranh | Người học | Bao gồm Select Exercise và Evaluate Pitch and Rhythm. Chọn bài hoặc đoạn, tốc độ và bắt đầu lượt tập bằng mic. Hệ thống phản hồi theo từng nốt. |
+| UC08 | Listen to Reference Recording | Người học | Mở bài hoặc chọn nghe mẫu trong UC07. Hệ thống phát âm mẫu và làm sáng nốt tương ứng. |
+| UC09 | Calibrate Microphone Latency | Người học | Mở hiệu chỉnh riêng hoặc thực hiện khi chuẩn bị cho UC07. Gảy theo nhịp để đo và lưu độ lệch trên thiết bị. Mẫu thiếu ổn định thì thực hiện lại. |
+| UC10 | View Practice Results | Người học | Kết thúc lượt tập để xem điểm nhịp, điểm cao độ và vị trí sai. |
+| UC11 | Request AI Coaching | Người học | Gửi số liệu lượt gần nhất để nhận lời khuyên luyện tập. Bao gồm Analyze Performance Data và Generate AI Advice. Cần cấu hình nhà cung cấp AI trên API. |
+| UC12 | View Personalized Learning Path | Người học | Mở Tiến độ để nhận gợi ý luyện nhịp hoặc cao độ dựa trên kết quả gần nhất. |
+| UC13 | View System Statistics | Quản trị viên | Mở Quản trị trên web để xem số tài khoản ứng dụng, bài công khai và lượt tập đã lưu trên máy chủ. |
+| UC14 | Manage Users | Quản trị viên | Xem danh sách tài khoản đã ghi nhận trong ứng dụng. Đổi vai trò giữa người học và người duyệt. |
+| UC15 | Manage Lessons, Songs and Exercises | Quản trị viên | Tạo bài và đoạn luyện, sửa bằng phiên bản mới, ẩn bài hoặc xuất bản lại. Kết quả cũ giữ liên kết với phiên bản đã tập. |
+| UC17 | Reset Password | Khách | Từ màn hình đăng nhập, yêu cầu mã qua email rồi nhập mã và mật khẩu mới. Có thể gửi lại mã hoặc thử lại khi xác nhận thất bại. |
+| UC18 | View Practice History / Progress | Người học | Đăng nhập, mở Tiến độ để xem các lượt đã lưu theo bài, đoạn, tốc độ, thời gian và điểm. Khi chưa có lượt tập, màn hình hiển thị trạng thái rỗng. |
+| UC19 | Tune Dan Tranh / Check Microphone | Người học | Mở Lên dây trên mobile hoặc Thiết lập micro trên web, cấp quyền mic và gảy dây để xem cao độ so với nốt mục tiêu. Nếu tín hiệu chưa đủ rõ, điều chỉnh rồi thử lại. |
+
+Trong sơ đồ use case, UC08 và UC09 mở rộng UC07 bằng quan hệ `«extend»`. UC07 và UC11 dùng `«include»` cho các bước bắt buộc nêu trong bảng.
 
 ## 9. Nhánh nghiên cứu
 
@@ -220,12 +232,11 @@ Ma trận đề xuất gồm **Android Chrome**, **iPhone Safari** và **laptop 
 
 ### Luồng người dùng và phát hành
 
-- Chạy xUnit bằng `dotnet test backend/LuyenTranh.slnx` với PostgreSQL thật. Kiểm tra nâng schema có dữ liệu, quyền theo tài khoản, số nốt từng ô, gửi đồng thời cùng lượt, HTTP 409 khi đổi điểm và lịch sử theo giờ bắt đầu. Bản thu phí thêm ca kích hoạt thử qua hai thiết bị, hết hạn và webhook trùng.
+- Chạy xUnit bằng `dotnet test backend/LuyenTranh.slnx` với PostgreSQL thật. Kiểm tra nâng schema có dữ liệu, quyền theo tài khoản, số nốt từng ô, gửi đồng thời cùng lượt, HTTP 409 khi đổi điểm và lịch sử theo giờ bắt đầu.
 - Kiểm trường hợp đúng/sớm/trễ, cao/thấp, sai quãng, bỏ một nốt rồi bắt đúng nốt sau, gảy thừa, hai nốt giống nhau liền nhau, đổi tempo và chơi theo từng đoạn.
 - Kiểm từ chối mic, hiệu chỉnh không đủ mẫu, đổi thiết bị, ẩn tab, mất mạng khi kết thúc, đồng bộ lại và xem kết quả ở máy thứ hai. Mỗi lượt hoàn thành có đúng một bản ghi.
 - Thử với tối thiểu 5 người mới. Đề xuất ít nhất 4 người tự mở bài, hoàn thành đoạn đầu và giải thích được một lỗi nhịp hoặc cao độ mà không cần người hướng dẫn.
-- Trước khi thu phí, kiểm một tài khoản dùng thử qua hai thiết bị, gửi lại yêu cầu bắt đầu dùng thử, hết thử giữa lượt, thanh toán, webhook gửi trùng, hủy và hết kỳ.
-- Đủ 5 bài đã duyệt và các chức năng F01–F07 mới chốt bản học tập. Phát hành thu phí sau khi F08 và các ca thanh toán đạt. Chỉ công bố hỗ trợ cổ tranh sau khi cấu hình cổ tranh đạt ma trận riêng.
+- Đủ 5 bài đã duyệt và các chức năng F01–F07 mới chốt bản học tập. Chỉ công bố hỗ trợ cổ tranh sau khi cấu hình cổ tranh đạt ma trận riêng.
 
 ## 11. Thứ tự triển khai
 
@@ -234,7 +245,6 @@ Các thay đổi backend và schema đi vào `dev` qua pull request theo quy ư�
 1. **Thử lõi:** Chốt một cấu hình đàn tranh và hai đoạn ngắn. Làm nghe mẫu, thu mic, đo độ trễ, phát hiện nốt, cao độ và chấm trực tiếp trên Android, iPhone và laptop. Dùng số đo để chốt ngưỡng chấm.
 2. **Hoàn thiện bản học tập:** Mở tới 5 bài, hoàn thiện hướng dẫn và khả năng tập lại, thêm đăng nhập, lưu tiến độ và chạy thử với người mới.
 3. **Kiểm thử cổ tranh:** Lập bảng dây và tần số riêng, kiểm thử cùng bài và ngưỡng công bố. Mở tùy chọn trên web khi đạt.
-4. **Phát hành thu phí:** Tích hợp dùng thử và gói tháng, chạy các tình huống thanh toán và quyền truy cập.
 5. **Nghiên cứu song song:** Thu bộ dữ liệu đàn tranh sau khi chốt cách gán nhãn. So sánh ba phương án trên tập giữ riêng và đối chiếu với ngưỡng thiết bị.
 
 ## 12. Điểm cần nhóm chốt khi review
@@ -242,7 +252,6 @@ Các thay đổi backend và schema đi vào `dev` qua pull request theo quy ư�
 - Cấu hình lên dây, giọng, quãng, ký hiệu và người duyệt nội dung. Xác nhận đàn và thiết bị thật có thể mượn để kiểm thử, nhất là cổ tranh và iPhone.
 - Chọn 5 phiên bản bài đầu và nguồn âm mẫu. Chốt ai soạn đoạn, ai chơi đối chiếu và quyền sử dụng từng bản.
 - Chốt mốc mở cổ tranh dựa trên thiết bị và kết quả kiểm thử. Chốt ngưỡng chấm sau khi thử hai đoạn đầu với người mới.
-- Chốt giá tháng, cổng thanh toán và thời điểm chuyển từ thử nghiệm nhóm sang thu phí.
 - Chốt quyền và phương thức thu dữ liệu nghiên cứu, tập giữ riêng và cách đánh giá khi nhóm cân nhắc đưa mô hình vào web.
 
 

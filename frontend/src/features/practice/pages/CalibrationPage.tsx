@@ -3,7 +3,7 @@ import { Guide } from "@/shared/components/Guide";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, AudioLines, Check, Headphones, Mic, RotateCcw, Square, Volume2 } from "lucide-react";
 import { audioInputId, getCalibration, latestCalibration, saveAudioInput, saveCalibration } from "@/lib/practiceStorage";
-import { instruments, notePitch, type Degree, type InstrumentId } from "@/features/songs/notation";
+import { instruments, notePitch, type Degree, type InstrumentId, type Octave } from "@/features/songs/notation";
 import { analysisDelay, type Meter } from "../audio/dsp";
 import { microphoneError, type openMicrophone } from "../audio/input";
 import { useMicrophone } from "../hooks/useMicrophone";
@@ -19,6 +19,8 @@ export function CalibrationPage() {
   const requestedReturn = params.get("ve");
   const back = requestedReturn?.startsWith("/luyen/") ? requestedReturn : "/thu-vien";
   const [instrument, setInstrument] = useState<InstrumentId>("dan-tranh");
+  const [reference, setReference] = useState<Degree>(1);
+  const [octave, setOctave] = useState<Octave>(0);
   const [phase, setPhase] = useState<Phase>("idle");
   const [saved, setSaved] = useState(latestCalibration);
   const [deviceId, setDeviceId] = useState(audioInputId);
@@ -139,7 +141,7 @@ export function CalibrationPage() {
     tick();
   }
 
-  const mark = notePitch(1, 0, instrument);
+  const mark = notePitch(reference, octave, instrument);
   const difference = heard === null ? null : Math.round(centsFrom(heard, mark.hz));
   const tooLoud = (meter?.peak ?? 0) >= 0.98;
   const tooNoisy = (meter?.noise ?? 0) > 0.035;
@@ -167,13 +169,24 @@ export function CalibrationPage() {
               <option value="co-tranh">Cổ tranh · nghe mẫu</option>
             </select>
           </label>
-          <p className="muted">Chọn một nốt để nghe tiếng mẫu ở quãng giữa và so với dây tương ứng trên đàn.</p>
+          <label className="field">Quãng
+            <select value={octave} disabled={phase === "calibrating"} onChange={(event) => {
+              sample.stop();
+              setHeard(null);
+              setOctave(Number(event.target.value) as Octave);
+            }}><option value={-1}>Trầm</option><option value={0}>Giữa</option><option value={1}>Cao</option></select>
+          </label>
+          <p className="muted">Chọn dây để nghe mẫu, rồi bật micro và gảy dây đó để so cao độ.</p>
           <div className="reference-notes">
             {degrees.map((degree) => {
-              const pitch = notePitch(degree, 0, instrument);
+              const pitch = notePitch(degree, octave, instrument);
               return (
-                <button key={degree} type="button" className="reference-note" disabled={busy} aria-label={`Nghe ${pitch.name} ${pitch.pitch}`}
-                  onClick={() => void sample.play([{ hz: pitch.hz, start: 0, duration: 0.6 }], 0.78)}>
+                <button key={degree} type="button" className="reference-note" disabled={phase === "opening" || phase === "calibrating"}
+                  aria-pressed={reference === degree} aria-label={`Nghe ${pitch.name} ${pitch.pitch}`} onClick={() => {
+                    setReference(degree);
+                    setHeard(null);
+                    if (!checking) void sample.play([{ hz: pitch.hz, start: 0, duration: 0.6 }], 0.78);
+                  }}>
                   <Volume2 size={15} /><strong>{pitch.name}</strong><span>{pitch.pitch}</span>
                 </button>
               );
@@ -204,7 +217,7 @@ export function CalibrationPage() {
               <p className="muted">Cắm card thu âm USB để chọn trong danh sách. Trình duyệt có thể cần quyền micro để hiện tên thiết bị.</p>
               <ol className="mic-steps">
                 <li>Bật micro rồi chọn cho phép khi trình duyệt hỏi.</li>
-                <li>Gảy thử dây Hò. Khi app báo đã nhận nốt, bấm <strong>Hiệu chỉnh 8 nhịp</strong>.</li>
+                <li>Gảy thử dây {mark.name}. Khi app báo đã nhận nốt, có thể bấm <strong>Hiệu chỉnh 8 nhịp</strong>.</li>
                 <li>Chờ nhịp 1 rồi gảy một lần mỗi khi một chấm sáng.</li>
               </ol>
               {busy && (
@@ -214,7 +227,7 @@ export function CalibrationPage() {
                   <p className="small muted">
                     {tooLoud ? "Giảm mức thu trên card USB hoặc đưa micro xa đàn hơn." : tooNoisy ? "Giảm tiếng nền hoặc kiểm tra dây nối." :
                       difference === null ? `Gảy dây ${mark.name} (${mark.pitch}) để kiểm tra.` :
-                        Math.abs(difference) <= 45 ? `Đã nghe ${mark.name} ở ${heard?.toFixed(1)} Hz.` :
+                        Math.abs(difference) <= 5 ? `Đúng cao độ ${mark.name} · ${heard?.toFixed(1)} Hz.` :
                           `Đo được ${heard?.toFixed(1)} Hz · ${difference > 0 ? "cao" : "thấp"} hơn dây mốc ${Math.abs(difference)} cent.`}
                   </p>
                 </div>

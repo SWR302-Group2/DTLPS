@@ -43,7 +43,7 @@ Kiểm tra nhanh: `GET /health`.
 
 ### API tiến độ luyện tập
 
-Dùng access token `Authorization: Bearer <token>` của nhà cung cấp OIDC. Cấu hình `Auth__Authority` (URL HTTPS của dịch vụ), `Auth__Audience` (audience của API) và `Cors__AllowedOrigins__0` (origin FE khi triển khai). Token cần `sub` là UUID. BE tạo dòng `public.users` từ `sub` lúc cấp lượt đầu tiên.
+Dùng access token `Authorization: Bearer <token>` của nhà cung cấp OIDC. Cấu hình `Auth__Authority` (URL HTTPS của dịch vụ), `Auth__Audience` (audience của API) và `Cors__AllowedOrigins__0` (origin FE khi triển khai). Token cần `sub` là UUID. API ghi nhận `public.users` khi client đăng nhập và gọi `PUT /api/catalog/account` hoặc khi cấp lượt đầu tiên.
 
 | API | Dữ liệu |
 | --- | --- |
@@ -88,13 +88,43 @@ rtk proxy docker compose --env-file $luyenTranhAuthEnv -f docker/docker-compose.
 
 Đặt `VITE_AUTH_URL=http://127.0.0.1:9999` trong `frontend/.env.local` rồi chạy lại Vite. Dùng email thử để đăng ký và lấy mã xác nhận hoặc mã đặt lại mật khẩu tại `http://127.0.0.1:8025`.
 
+Để API cục bộ nhận cùng access token, chạy đoạn sau trong cửa sổ PowerShell dùng để khởi động API. Đặt `VITE_API_URL=http://127.0.0.1:5180` cho web hoặc `LUYEN_TRANH_API_URL` tương ứng khi build mobile.
+
+```powershell
+$authFile = Join-Path $env:LOCALAPPDATA 'luyen-tranh-auth.env'
+$authLine = Get-Content -LiteralPath $authFile | Where-Object { $_ -like 'LUYEN_TRANH_AUTH_JWT_SECRET=*' } | Select-Object -First 1
+$authSecret = ($authLine -split '=', 2)[1]
+$env:Authentication__Schemes__Bearer__ValidIssuer = 'http://127.0.0.1:9999'
+$env:Authentication__Schemes__Bearer__SigningKeys__0__Issuer = $env:Authentication__Schemes__Bearer__ValidIssuer
+$env:Authentication__Schemes__Bearer__SigningKeys__0__Value = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($authSecret))
+$env:Auth__Audience = 'authenticated'
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+$env:Cors__AllowedOrigins__0 = 'http://localhost:5173'
+rtk proxy dotnet run --project backend/LuyenTranh.API --no-launch-profile --urls http://127.0.0.1:5180
+```
+
 Mở **Tài khoản** trên web hoặc nút **Cài đặt tài khoản** trên Android để sửa tên, giới thiệu bản thân và đổi mật khẩu. GoTrue lưu hồ sơ cùng tài khoản trong PostgreSQL. Cấu hình `GOTRUE_SECURITY_UPDATE_PASSWORD_REQUIRE_CURRENT_PASSWORD=true` trên GoTrue triển khai để xác minh mật khẩu hiện tại khi đổi.
 
 Với APK debug cục bộ, build thêm `--dart-define=LUYEN_TRANH_AUTH_URL=http://127.0.0.1:9999` rồi chạy `adb reverse tcp:9999 tcp:9999` trên thiết bị kiểm thử đã kết nối. Khi dùng dịch vụ triển khai, trỏ `VITE_AUTH_URL` và `LUYEN_TRANH_AUTH_URL` tới URL Auth HTTPS. Nếu dùng Supabase có gateway, dùng đường dẫn `/auth/v1`, cấu hình `VITE_AUTH_PUBLIC_KEY` và `LUYEN_TRANH_AUTH_PUBLIC_KEY` bằng publishable key. Mẫu thư xác nhận đăng ký và khôi phục mật khẩu cần hiển thị mã `{{ .Token }}`.
 
 ## Quản trị thư viện
 
-Mở `/quan-tri` trên web và nhập access token của tài khoản có `users.role = 'admin'`. Quản trị viên nhập tên, mã, nguồn và bản tập rồi bấm **Xuất bản bài tập**. Web và app đã cấu hình địa chỉ API đọc bài đã xuất bản qua `GET /api/catalog/songs`.
+Mở `/quan-tri` trên web bằng tài khoản có `users.role = 'admin'`. Trang này hiển thị thống kê, tài khoản ứng dụng và thư viện. Quản trị viên đổi vai trò người học/người duyệt, tạo bài, sửa bằng phiên bản mới, ẩn và xuất bản lại. Lịch sử vẫn tham chiếu phiên bản đã tập. Web và app đã cấu hình địa chỉ API đọc bài đã xuất bản qua `GET /api/catalog/songs`.
+
+### Trợ giảng và tiến độ
+
+Tại **Tiến độ**, lộ trình dùng kết quả luyện gần nhất để gợi ý luyện nhịp hoặc cao độ. Trợ giảng gọi Gemini `generateContent` với số đếm nốt mục tiêu, đúng nhịp, đúng cao độ, bỏ lỡ và thừa.
+
+Để bật **Xin lời khuyên AI**, thêm mục sau vào `backend/LuyenTranh.API/appsettings.json`, điền key mới rồi khởi động lại API. Git bỏ qua file cấu hình này.
+
+```json
+"Coaching": {
+  "Model": "gemini-flash-latest",
+  "ApiKey": "<GEMINI_API_KEY_MOI>"
+}
+```
+
+Khi đã cấp được mã lượt, client lưu kết quả trước trên thiết bị và thử đồng bộ theo mã đó. Các lượt tập mobile ở tốc độ ngoài 75% và 100%, hoặc bài chỉ có trên thiết bị, lưu cục bộ. App di động đọc tối đa 100 lượt gần nhất từ máy chủ cùng các lượt cục bộ.
 
 ### Thử quản trị cục bộ
 

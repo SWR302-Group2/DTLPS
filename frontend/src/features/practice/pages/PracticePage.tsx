@@ -2,21 +2,23 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, AudioLines, Check, ChevronRight, Headphones, Mic, Music2, Play, RotateCcw, Square, Timer } from "lucide-react";
 import { NotFound } from "@/shared/components/NotFound";
-import { latestCalibration, percent, saveAttempt } from "@/lib/practiceStorage";
-import { useCatalog } from "@/features/songs/useCatalog";
+import { latestCalibration, percent, saveAttempt, type Attempt } from "@/lib/practiceStorage";
+import { catalogApi, useCatalog } from "@/features/songs/useCatalog";
+import { useAccount } from "@/features/auth/account";
+import { startSync, syncAttempt } from "@/features/progress/practiceSync";
 import { Guide } from "@/shared/components/Guide";
 import { instruments, noteNames, notePitch, type InstrumentId, type Song, type Speed } from "@/features/songs/notation";
 import { ScoreBoard } from "../components/ScoreBoard";
 import { useGrading } from "../hooks/useGrading";
 import { useSample } from "../hooks/useSample";
-import { feedbackLabels, makeExercise, type Summary } from "../scoring";
+import { feedbackLabels, makeExercise, type Score } from "../scoring";
 
 export function PracticePage() {
   const { songId } = useParams();
   const { songs, loading } = useCatalog();
   const song = songs.find((item) => item.id === songId);
-  if (!song && loading) return <p role="status">Đang mở bài tập…</p>;
-  return song ? <PracticeSong key={song.id} song={song} /> : <NotFound />;
+  if (loading) return <p role="status">Đang mở bài tập…</p>;
+  return song ? <PracticeSong key={`${song.id}:${song.version}`} song={song} /> : <NotFound />;
 }
 
 function PracticeSong({ song }: { song: Song }) {
@@ -26,22 +28,36 @@ function PracticeSong({ song }: { song: Song }) {
   const [calibration] = useState(latestCalibration);
   const transport = useRef<HTMLElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
+  const { user } = useAccount();
+  const syncing = useRef<Promise<string | null> | null>(null);
   const section = song.sections.find((item) => item.id === params.get("doan")) ?? song.sections[0];
   const speed: Speed = params.get("tocdo") === "75" ? 0.75 : 1;
   const instrument: InstrumentId = params.get("dan") === "co-tranh" ? "co-tranh" : "dan-tranh";
   const exercise = useMemo(() => makeExercise(song, section, speed, instrument), [song, section, speed, instrument]);
   const calibrationPath = `/hieu-chinh?${new URLSearchParams({ ve: pathname + search })}`;
 
-  function complete(summary: Summary) {
-    return saveAttempt({
-      ...summary, id: crypto.randomUUID(), songId: song.id, songTitle: song.title,
+  function complete(score: Score) {
+    const attempt: Attempt = {
+      ...score.summarize(), id: crypto.randomUUID(), songId: song.id, songTitle: song.title,
       version: song.version, sectionId: section.id, sectionName: section.name,
-      instrument, speed, finishedAt: Date.now(),
-    });
+      instrument, speed, finishedAt: Date.now(), ownerId: user?.id,
+    };
+    if (syncing.current) {
+      const measures = score.measureScores();
+      void syncing.current.then((remoteId) => {
+        if (!remoteId) return;
+        const pending = { ...attempt, remoteId, pendingMeasures: measures };
+        saveAttempt(pending);
+        void syncAttempt(pending);
+      });
+    }
+    return saveAttempt(attempt);
   }
 
   const sample = useSample();
-  const grading = useGrading(exercise, complete);
+  const grading = useGrading(exercise, complete, () => {
+    syncing.current = catalogApi && user ? startSync(user.id, song, section.id, speed * 100) : null;
+  });
   const { view, clear } = grading;
   const stopSample = sample.stop;
   useEffect(() => {

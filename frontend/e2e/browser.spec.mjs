@@ -850,6 +850,11 @@ test("mobile practice keeps the chosen USB input through calibration and scoring
   const calibrate = page.getByRole("button", { name: "Hiệu chỉnh 8 nhịp" });
   await calibrate.waitFor();
   await page.waitForFunction(() => window.testMic.ready());
+  await page.getByRole("button", { name: "Nghe Xự D4" }).click();
+  await expect(page.getByRole("button", { name: "Nghe Xự D4" })).toHaveAttribute("aria-pressed", "true");
+  await page.evaluate(() => window.testMic.pluck(293.664768));
+  await expect(page.getByText(/Đúng cao độ Xự/)).toBeVisible();
+  await page.getByRole("button", { name: "Nghe Hò C4" }).click();
   await page.evaluate(() => window.testMic.pluck(261.625565));
   await page.getByText("Đã nhận nốt", { exact: true }).waitFor();
   await page.evaluate(() => window.testMic.follow('.beat-dots [aria-current="step"]'));
@@ -894,6 +899,9 @@ test("mobile practice keeps the chosen USB input through calibration and scoring
   await context.setOffline(false);
   await page.getByRole("link", { name: "Xem tiến độ" }).click();
   await expect(page.locator(".history-row")).toHaveCount(1);
+  const plan = page.getByRole("region", { name: "Lộ trình luyện tập" });
+  await expect(plan.getByText(/Ưu tiên cao độ/)).toBeVisible();
+  await expect(plan.getByRole("link")).toHaveAttribute("href", /doan=cau-1.*tocdo=75/);
   await page.reload();
   await expect(page.locator(".history-row")).toHaveCount(1);
   await page.getByRole("link", { name: "Tập lại" }).click();
