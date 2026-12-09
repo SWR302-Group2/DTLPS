@@ -15,7 +15,7 @@ export default defineConfig({
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
   // The microphone and canvas tests depend on real-time browser events.
-  workers: 1,
+  workers: 5,
   timeout: 60_000,
   reporter: [
     ["list"],
