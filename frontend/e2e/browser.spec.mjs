@@ -278,7 +278,7 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   await navigation.getByRole("link", { name: "Đàn tranh", exact: true }).click();
   await page.locator('.landing-nav a[href="#dan-tranh"][aria-current="location"]').waitFor();
   await page.getByRole("heading", { name: "Đàn tranh Việt Nam" }).waitFor();
-  assert.deepEqual(await page.locator(".landing-history li strong").allTextContents(), ["Thế kỷ XIX", "Đầu thế kỷ XX", "Giữa thế kỷ XX", "2013"]);
+  assert.deepEqual(await page.locator(".landing-history ol li time").evaluateAll((dates) => dates.map((date) => date.dateTime)), ["1906", "1911", "2013"]);
   assert.equal(new URL(page.url()).hash, "#dan-tranh");
 
   await page.setViewportSize({ width: 781, height: 690 });
@@ -338,8 +338,22 @@ test("project introduction links to the historical context on a narrow screen", 
   await expect(page).toHaveURL(/\/#boi-canh-lich-su$/);
   const history = page.getByRole("region", { name: "Bối cảnh lịch sử" });
   await expect(history).toBeInViewport();
+  await expect(history.getByRole("heading", { name: "Đàn tranh trong đờn ca tài tử" })).toBeVisible();
   await expect(history.locator("img")).toHaveCount(2);
   await checkWidth(page);
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const boxes = await history.getByRole("listitem").evaluateAll((items) =>
+      items.map((item) => item.getBoundingClientRect().toJSON()));
+    assert.equal(boxes.length, 3);
+    assert.ok(boxes.every((box) => box.left >= 0 && box.right <= width));
+    for (const [index, box] of boxes.slice(1).entries()) {
+      const previous = boxes[index];
+      assert.ok(width > 780
+        ? box.top === previous.top && box.left >= previous.right
+        : box.left === previous.left && box.top >= previous.bottom);
+    }
+  }
   assert.deepEqual(errors, []);
 });
 
@@ -360,7 +374,7 @@ test("scroll moves the camera from the foot to the strings with room for the not
   await grid.getByRole("img", { name: /Mô hình 3D đàn tranh 16 dây/ }).waitFor();
   assert.equal(await grid.locator(".landing-instrument-stage").evaluate((stage) => getComputedStyle(stage).backgroundImage), "none");
   assert.deepEqual(await page.locator("#dan-tranh h2, #dan-tranh h3").allTextContents(), [
-    "Đàn tranh Việt Nam", "Bối cảnh lịch sử", "Cách chơi đàn tranh",
+    "Đàn tranh Việt Nam", "Đàn tranh trong đờn ca tài tử", "Cách chơi đàn tranh",
   ]);
   assert.equal(await grid.locator("figcaption").count(), 0);
   assert.ok(await grid.evaluate((el) => el.parentElement.offsetHeight - el.offsetHeight >= 200));
@@ -393,7 +407,9 @@ test("scroll moves the camera from the foot to the strings with room for the not
   await page.waitForFunction((frame) => document.querySelector(".landing-instrument-stage canvas").toDataURL() === frame, initial);
   const history = page.locator(".landing-history");
   await history.scrollIntoViewIfNeeded();
-  assert.deepEqual(await history.locator("figcaption strong").allTextContents(), ["1906 Marseille", "1911 Sài Gòn"]);
+  await expect(history.getByRole("heading", { level: 4 })).toHaveText(["Marseille", "Sài Gòn", "UNESCO ghi danh"]);
+  await expect(history.locator('a[href^="https://commons.wikimedia.org/wiki/File:"]')).toHaveCount(2);
+  await expect(history.locator('a[href^="https://ich.unesco.org/"][href$="-00733"]')).toHaveCount(1);
   assert.deepEqual(await history.locator("img").evaluateAll(async (images) => {
     await Promise.all(images.map((image) => image.decode()));
     return images.map((image) => image.naturalWidth);
