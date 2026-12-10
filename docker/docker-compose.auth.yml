@@ -23,7 +23,9 @@ services:
     image: busybox:1.37
     command: ["httpd", "-f", "-p", "8080", "-h", "/templates"]
     volumes:
-      - ./auth-email.html:/templates/code.html:ro
+      - ./auth-email-confirm.html:/templates/confirm.html:ro
+      - ./auth-email-login.html:/templates/login.html:ro
+      - ./auth-email-recovery.html:/templates/recovery.html:ro
 
   auth:
     image: supabase/gotrue:v2.199.0
@@ -53,13 +55,17 @@ services:
       GOTRUE_SECURITY_UPDATE_PASSWORD_REQUIRE_CURRENT_PASSWORD: "true"
       GOTRUE_MAILER_AUTOCONFIRM: "false"
       GOTRUE_MAILER_OTP_LENGTH: 6
-      GOTRUE_SMTP_HOST: mail
-      GOTRUE_SMTP_PORT: 1025
-      GOTRUE_SMTP_ADMIN_EMAIL: no-reply@luyen-tranh.test
-      GOTRUE_SMTP_SENDER_NAME: Tiếng Tranh
-      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://auth-template:8080/code.html
-      GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://auth-template:8080/code.html
-      GOTRUE_MAILER_TEMPLATES_RECOVERY: http://auth-template:8080/code.html
-      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: Mã đăng ký Tiếng Tranh
-      GOTRUE_MAILER_SUBJECTS_MAGIC_LINK: Mã đăng nhập Tiếng Tranh
-      GOTRUE_MAILER_SUBJECTS_RECOVERY: Mã đặt lại mật khẩu Tiếng Tranh
+      # Defaults deliver to the local Mailpit inbox. Set LUYEN_TRANH_SMTP_* in the
+      # env file to send real email (see README).
+      GOTRUE_SMTP_HOST: ${LUYEN_TRANH_SMTP_HOST:-mail}
+      GOTRUE_SMTP_PORT: ${LUYEN_TRANH_SMTP_PORT:-1025}
+      GOTRUE_SMTP_USER: ${LUYEN_TRANH_SMTP_USER:-}
+      GOTRUE_SMTP_PASS: ${LUYEN_TRANH_SMTP_PASS:-}
+      GOTRUE_SMTP_ADMIN_EMAIL: ${LUYEN_TRANH_SMTP_FROM:-no-reply@luyen-tranh.test}
+      GOTRUE_SMTP_SENDER_NAME: Luyện đàn tranh
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://auth-template:8080/confirm.html
+      GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://auth-template:8080/login.html
+      GOTRUE_MAILER_TEMPLATES_RECOVERY: http://auth-template:8080/recovery.html
+      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: Mã xác nhận đăng ký tài khoản
+      GOTRUE_MAILER_SUBJECTS_MAGIC_LINK: Mã đăng nhập của bạn
+      GOTRUE_MAILER_SUBJECTS_RECOVERY: Mã đặt lại mật khẩu của bạn
