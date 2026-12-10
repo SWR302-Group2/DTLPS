@@ -86,6 +86,8 @@ if (!(Test-Path -LiteralPath $luyenTranhAuthEnv)) {
 rtk proxy docker compose --env-file $luyenTranhAuthEnv -f docker/docker-compose.yml -f docker/docker-compose.auth.yml up -d auth
 ```
 
+Muốn gửi email thật thay vì Mailpit, thêm các dòng sau vào tệp `luyen-tranh-auth.env` ở trên (tệp nằm ngoài repo, không commit): `LUYEN_TRANH_SMTP_HOST`, `LUYEN_TRANH_SMTP_PORT`, `LUYEN_TRANH_SMTP_USER`, `LUYEN_TRANH_SMTP_PASS` (với Gmail dùng App Password) và `LUYEN_TRANH_SMTP_FROM`. Bỏ trống thì GoTrue gửi vào Mailpit.
+
 Đặt `VITE_AUTH_URL=http://127.0.0.1:9999` trong `frontend/.env.local` rồi chạy lại Vite. Dùng email thử để đăng ký và lấy mã xác nhận hoặc mã đặt lại mật khẩu tại `http://127.0.0.1:8025`.
 
 Để API cục bộ nhận cùng access token, chạy đoạn sau trong cửa sổ PowerShell dùng để khởi động API. Đặt `VITE_API_URL=http://127.0.0.1:5180` cho web hoặc `LUYEN_TRANH_API_URL` tương ứng khi build mobile.
