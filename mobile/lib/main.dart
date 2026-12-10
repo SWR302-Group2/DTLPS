@@ -239,8 +239,17 @@ class _HomeState extends State<_Home> {
       children: [
         DecoratedBox(
           decoration: BoxDecoration(
-            color: const Color(0xff17392c),
+            color: jadeDeep,
             borderRadius: BorderRadius.circular(12),
+            image: const DecorationImage(
+              image: AssetImage('assets/web/dien-tau-dan-tranh.webp'),
+              fit: BoxFit.cover,
+              alignment: Alignment.centerRight,
+              colorFilter: ColorFilter.mode(
+                Color(0xb817392c),
+                BlendMode.srcOver,
+              ),
+            ),
           ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
@@ -261,23 +270,30 @@ class _HomeState extends State<_Home> {
                   'Chọn bài, nghe mẫu rồi gảy theo từng đoạn. Tập với micro để biết nốt nào cần tập lại.',
                   style: TextStyle(color: Color(0xffe4ebd9)),
                 ),
-                const SizedBox(height: 8),
-                Center(
-                  child: Image.asset(
-                    'assets/instrument.webp',
-                    height: 100,
-                    excludeFromSemantics: true,
-                  ),
-                ),
-                FilledButton.icon(
-                  key: _startGuide,
-                  onPressed: () => _openLesson(catalog, catalog.songs.first),
-                  icon: const Icon(Icons.play_arrow),
-                  label: const Text('Bắt đầu luyện'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xfffff7e5),
-                    foregroundColor: theme.colorScheme.primary,
-                  ),
+                const SizedBox(height: 48),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton.icon(
+                      key: _startGuide,
+                      onPressed: () =>
+                          _openLesson(catalog, catalog.songs.first),
+                      icon: const Icon(Icons.play_arrow),
+                      label: const Text('Bắt đầu luyện'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xfffff7e5),
+                        foregroundColor: jade,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => setState(() => _tab = 3),
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xfffff7e5),
+                      ),
+                      child: const Text('Về Tiếng Tranh'),
+                    ),
+                  ],
                 ),
               ],
             ),

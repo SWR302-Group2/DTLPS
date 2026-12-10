@@ -34,19 +34,48 @@ void main() {
     for (final (tab, text) in [
       ('Tiến độ', 'Chưa có lượt luyện'),
       ('Lên dây', 'Lên dây đàn'),
-      ('Giới thiệu', 'Đàn tranh Việt Nam'),
+      ('Giới thiệu', 'Một chỗ để tự luyện đàn tranh'),
     ]) {
       await tester.tap(find.text(tab).last);
       await tester.pumpAndSettle();
       expect(find.text(text, skipOffstage: false), findsOneWidget, reason: tab);
       expect(tester.takeException(), isNull, reason: tab);
     }
+    final scrollable = find.byType(Scrollable);
+    for (final label in ['Marseille, 1906', 'Sài Gòn, 1911', '2013']) {
+      await tester.scrollUntilVisible(
+        find.text(label),
+        300,
+        scrollable: scrollable,
+      );
+      expect(find.text(label), findsOneWidget);
+    }
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Thư viện').last);
+      await tester.pump();
+      await Catalog.load();
+    });
+    await tester.pumpAndSettle();
+    final about = find.text('Về Tiếng Tranh');
+    await tester.ensureVisible(about);
+    await tester.tap(about);
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Chọn bài tập'));
+      await tester.pump();
+      await Catalog.load();
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Tự tập đàn tranh'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Tài khoản lưu hồ sơ và kiểm tra mật khẩu hiện tại ở 320px', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({'luyen-tranh.guide.library.v1': true});
+    SharedPreferences.setMockInitialValues({
+      'luyen-tranh.guide.library.v1': true,
+    });
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -92,7 +121,10 @@ void main() {
     await tap('Lưu mật khẩu');
     expect(find.text('Mật khẩu hiện tại chưa đúng.'), findsOneWidget);
     await tester.ensureVisible(field('Mật khẩu hiện tại'));
-    await tester.enterText(field('Mật khẩu hiện tại'), 'LuyenTranh-test-original');
+    await tester.enterText(
+      field('Mật khẩu hiện tại'),
+      'LuyenTranh-test-original',
+    );
     await tap('Lưu mật khẩu');
     expect(find.text('Đã đổi mật khẩu.'), findsOneWidget);
     await tap('Đăng xuất');

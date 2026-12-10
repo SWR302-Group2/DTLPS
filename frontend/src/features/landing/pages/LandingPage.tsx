@@ -106,6 +106,7 @@ export function LandingPage() {
             <img className="brand-icon" src={logoUrl} alt="" width={192} height={140} />
           </a>
           <nav className="landing-nav" aria-label="Mục trên trang giới thiệu">
+            <Link to="/gioi-thieu">Dự án</Link>
             {sections.map(({ id, label }) => <a href={`#${id}`} key={id} aria-current={activeSection === id ? "location" : undefined}>{label}</a>)}
           </nav>
           <div className="landing-header-actions">
@@ -217,6 +218,7 @@ export function LandingPage() {
             <nav className="landing-footer-links" aria-labelledby="footer-explore-title">
               <h2 id="footer-explore-title">Khám phá</h2>
               <ul role="list">
+                <li><Link to="/gioi-thieu">Giới thiệu dự án</Link></li>
                 <li><a href="#dan-tranh">Đàn tranh</a></li>
                 <li><a href="#cach-choi">Cách chơi</a></li>
                 <li><a href="#viet-nam">Việt Nam và năm châu</a></li>
