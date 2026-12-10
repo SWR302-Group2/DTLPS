@@ -167,3 +167,13 @@ Nối đầu ra pickup hoặc `LINE OUT` của đàn vào đầu vào trên card
 1. Trên web, mở **Thiết lập micro** và chọn card trong **Nguồn thu**. Nếu trình duyệt chưa hiện tên card, bấm **Bật và kiểm tra micro**, cấp quyền rồi chọn card.
 2. Trên Android, mở bài tập, bấm **Hiệu chỉnh micro**, chọn card trong **Nguồn thu** rồi bấm **Bật và kiểm tra nguồn thu**. Nguồn Android cần thu được PCM mono 48 kHz.
 3. Gảy thử một dây, chọn **Hiệu chỉnh 8 nhịp** và gảy theo màn hình. App dùng lại nguồn đã chọn khi bấm **Tập với micro**. Nếu rút card, kết nối lại hoặc chọn nguồn khác rồi thử tiếp.
+
+## Triển khai Render và Vercel
+
+Dùng nhánh `dev` sau khi merge PR cấu hình deploy. Khi cần thử trước khi merge, chọn nhánh PR ở cả hai dịch vụ.
+
+1. **Render Web Service** — chọn runtime **Docker**, Root Directory `backend`, Dockerfile Path `./Dockerfile`, Docker Build Context `.`, Health Check Path `/health`. API nghe cổng `10000`.
+2. **Render Environment** — đặt `ConnectionStrings__Default` theo định dạng Npgsql `Host=...;Port=5432;Database=...;Username=...;Password=...;SSL Mode=Require`. Với Supabase Auth dùng khóa ký bất đối xứng, đặt `Auth__Authority=https://<project-ref>.supabase.co/auth/v1` và `Auth__Audience=authenticated`.
+3. **PostgreSQL** — chạy migration từ máy có kết nối tới DB, dùng biến môi trường `ConnectionStrings__Default` trỏ đúng DB deploy. Từ thư mục `backend`, chạy `rtk proxy dotnet tool restore` rồi `rtk proxy dotnet ef database update --project LuyenTranh.Repository`.
+4. **Vercel** — import repo với Root Directory `frontend`. Đặt `VITE_API_URL` bằng URL HTTPS của Render, `VITE_AUTH_URL` bằng URL Auth và `VITE_AUTH_PUBLIC_KEY` bằng publishable key nếu dùng Supabase. Deploy lại sau khi đổi biến `VITE_*`.
+5. **CORS** — đặt `Cors__AllowedOrigins__0` trên Render bằng origin production của Vercel, dạng `https://<project>.vercel.app` không có dấu `/` cuối. Kiểm tra `/health`, tải lại một route con trên Vercel, rồi đăng nhập và lưu một lượt luyện.
