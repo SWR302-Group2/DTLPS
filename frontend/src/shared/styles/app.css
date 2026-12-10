@@ -6,6 +6,7 @@
   background: #f7f6f0;
   font-synthesis: none;
   color-scheme: light;
+  scrollbar-color: var(--jade) var(--mint);
   --canvas: #f7f6f0;
   --surface: #fffefa;
   --ink: #202c26;
@@ -23,6 +24,26 @@
 body { margin: 0; min-width: 320px; }
 a { color: inherit; text-decoration: none; }
 button, input, select { font: inherit; }
+select {
+  min-height: 44px; padding: 8px 10px; border: 1px solid #899182; border-radius: 8px;
+  background: var(--surface); color: var(--ink); -webkit-tap-highlight-color: transparent;
+}
+select:enabled { cursor: pointer; }
+select:enabled:active { background: var(--mint); }
+@supports (appearance: base-select) {
+  select, select::picker(select) { appearance: base-select; }
+  select { align-items: center; }
+  select::picker-icon { color: var(--jade); }
+  select::picker(select) {
+    margin-block: 4px; padding: 4px; border: 1px solid #899182; border-radius: 8px;
+    background: var(--surface); color: var(--ink); box-shadow: 0 6px 16px #17271b19;
+  }
+  select option { padding: 8px; border-radius: 5px; }
+  select option:checked { background: var(--mint); color: var(--jade-deep); }
+  @media (hover: hover) {
+    select option:hover { background: var(--mint); }
+  }
+}
 button { cursor: pointer; }
 button:disabled, select:disabled { cursor: not-allowed; opacity: .58; }
 img { display: block; max-width: 100%; }
@@ -164,8 +185,7 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .practice-fields { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 11px; margin-bottom: 14px; }
 .field { display: grid; min-width: 0; gap: 6px; font-size: 12px; font-weight: 720; }
 .field select {
-  min-width: 0; width: 100%; min-height: 43px; padding: 8px 8px 8px 10px; border: 1px solid #dcded3;
-  border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 560;
+  min-width: 0; width: 100%; font-size: 12px; font-weight: 560;
 }
 .transport > p, .transport .notice { margin-top: 12px; }
 .panel-heading, .result-heading { display: flex; align-items: center; gap: 10px; }
