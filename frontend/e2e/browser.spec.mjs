@@ -326,6 +326,23 @@ test("landing anchors scroll smoothly, respect reduced motion and open the libra
   assert.deepEqual([...errors, ...deepLinkErrors], []);
 });
 
+test("project introduction links to the historical context on a narrow screen", async ({ newContext }) => {
+  const context = await newContext({ viewport: { width: 320, height: 800 }, reducedMotion: "reduce" }, false, false);
+  const { page, errors } = await newPage(context);
+  await page.getByRole("link", { name: "Dự án", exact: true }).click();
+  await expect(page).toHaveURL(/\/gioi-thieu$/);
+  await expect(page.getByRole("heading", { name: "Một chỗ để tự luyện đàn tranh" })).toBeVisible();
+  await checkWidth(page);
+
+  await page.getByRole("link", { name: "Xem bối cảnh lịch sử" }).click();
+  await expect(page).toHaveURL(/\/#boi-canh-lich-su$/);
+  const history = page.getByRole("region", { name: "Bối cảnh lịch sử" });
+  await expect(history).toBeInViewport();
+  await expect(history.locator("img")).toHaveCount(2);
+  await checkWidth(page);
+  assert.deepEqual(errors, []);
+});
+
 test("scroll moves the camera from the foot to the strings with room for the notes", async ({ newContext }) => {
   function keepDrawingBuffer() {
     const getContext = HTMLCanvasElement.prototype.getContext;
@@ -376,11 +393,11 @@ test("scroll moves the camera from the foot to the strings with room for the not
   await page.waitForFunction((frame) => document.querySelector(".landing-instrument-stage canvas").toDataURL() === frame, initial);
   const history = page.locator(".landing-history");
   await history.scrollIntoViewIfNeeded();
-  assert.deepEqual(await history.locator("figcaption strong").allTextContents(), ["Sài Gòn, 1911", "Marseille, 1906"]);
+  assert.deepEqual(await history.locator("figcaption strong").allTextContents(), ["1906 Marseille", "1911 Sài Gòn"]);
   assert.deepEqual(await history.locator("img").evaluateAll(async (images) => {
     await Promise.all(images.map((image) => image.decode()));
     return images.map((image) => image.naturalWidth);
-  }), [1200, 500]);
+  }), [500, 1200]);
   const techniques = page.locator("#cach-choi");
   const right = techniques.locator(".landing-technique-stage").first();
   await right.scrollIntoViewIfNeeded();

@@ -1,5 +1,6 @@
 import { createBrowserRouter } from "react-router-dom";
 import { LandingPage } from "@/features/landing/pages/LandingPage";
+import { ProjectPage } from "@/features/landing/pages/ProjectPage";
 import { AppLayout } from "@/shared/layouts/AppLayout";
 import { NotFound } from "@/shared/components/NotFound";
 import { SongsPage } from "@/features/songs/pages/SongsPage";
@@ -13,6 +14,7 @@ import { RequireAccount } from "@/features/auth/RequireAccount";
 
 export const router = createBrowserRouter([
   { path: "/", Component: LandingPage },
+  { path: "/gioi-thieu", Component: ProjectPage },
   { path: "/dang-nhap", element: <AuthPage key="login" /> },
   { path: "/dang-ky", element: <AuthPage key="register" register /> },
   {
