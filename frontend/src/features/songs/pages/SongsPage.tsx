@@ -4,7 +4,7 @@ import { AudioLines, ChevronRight, Mic, Play, Search } from "lucide-react";
 import { Guide } from "@/shared/components/Guide";
 import { useCatalog } from "../useCatalog";
 import { noteNames } from "../notation";
-import hero from "../assets/dan-tranh.webp";
+import hero from "@/features/landing/assets/dien-tau-dan-tranh.webp";
 
 function searchable(text: string) {
   return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/đ/g, "d");
@@ -19,7 +19,7 @@ export function SongsPage() {
   return (
     <>
       <section className="hero" aria-labelledby="hero-title">
-        <img className="hero-image" src={hero} alt="" width={1000} height={667} fetchPriority="high" />
+        <img className="hero-image" src={hero} alt="" width={1024} height={646} fetchPriority="high" />
         <div className="hero-copy">
           <h1 id="hero-title">Bài tập đàn tranh</h1>
           <p>Mở một bài để chọn đoạn, chỉnh tốc độ và nghe mẫu trước khi gảy.</p>
