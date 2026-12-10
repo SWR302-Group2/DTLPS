@@ -118,6 +118,9 @@ class _PracticePageState extends State<PracticePage>
                     DropdownButtonFormField<String>(
                       initialValue: current,
                       isExpanded: true,
+                      dropdownColor: surface,
+                      borderRadius: const BorderRadius.all(Radius.circular(8)),
+                      menuMaxHeight: 320,
                       decoration: const InputDecoration(labelText: 'Nguồn thu'),
                       items: [
                         for (final item in choices.entries)
@@ -261,9 +264,13 @@ class _PracticePageState extends State<PracticePage>
                           key: _sectionGuide,
                           initialValue: _section,
                           isExpanded: true,
+                          dropdownColor: surface,
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(8),
+                          ),
+                          menuMaxHeight: 320,
                           decoration: const InputDecoration(
                             labelText: 'Đoạn tập',
-                            border: OutlineInputBorder(),
                           ),
                           items: [
                             for (final section in _song.sections)
@@ -284,9 +291,13 @@ class _PracticePageState extends State<PracticePage>
                         DropdownButtonFormField<Instrument>(
                           initialValue: _instrument,
                           isExpanded: true,
+                          dropdownColor: surface,
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(8),
+                          ),
+                          menuMaxHeight: 320,
                           decoration: const InputDecoration(
                             labelText: 'Nhạc cụ',
-                            border: OutlineInputBorder(),
                           ),
                           items: [
                             for (final instrument in widget.instruments)

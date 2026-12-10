@@ -31,3 +31,5 @@ App đọc bài mới đã xuất bản khi có `--dart-define=LUYEN_TRANH_API_U
 Ngưỡng chấm lấy từ bản thử nghiệm luyen-tranh. Kiểm tra trên đàn, micro và điện thoại thật trước khi công bố độ chính xác. Lịch sử của bản này lưu theo thiết bị.
 
 Ảnh đàn và biểu tượng dây đàn lấy từ frontend luyen-tranh. Playfair Display dùng SIL Open Font License, kèm `assets/Playfair-OFL.txt`. [Nguồn phông chữ](https://github.com/google/fonts/tree/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/playfairdisplay)
+
+Ảnh tư liệu trong tab **Giới thiệu** dùng bản WebP của frontend. [Marseille năm 1906](https://commons.wikimedia.org/wiki/File:Ban_nh%E1%BA%A1c_%C4%91%E1%BB%9Dn_ca_t%C3%A0i_t%E1%BB%AD.jpeg) · [Sài Gòn năm 1911](https://commons.wikimedia.org/wiki/File:Ban_nh%E1%BA%A1c_%C4%91%E1%BB%9Dn_ca_t%C3%A0i_t%E1%BB%AD_S%C3%A0i_G%C3%B2n_(1911).jpeg) · [Hồ sơ UNESCO về Đờn ca tài tử Nam Bộ](https://ich.unesco.org/en/RL/art-of-don-ca-tai-tu-music-and-song-in-southern-viet-nam-00733)

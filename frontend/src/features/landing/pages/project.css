@@ -1,0 +1,40 @@
+.project-page { min-height: 100dvh; }
+.project-header-inner { min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.project-back { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; font-size: .875rem; font-weight: 650; }
+.project-back:hover { color: var(--landing-accent); }
+.project-wordmark { color: var(--landing-accent); font: 700 1.25rem var(--serif); }
+.project-content { padding-block: clamp(20px, 4vw, 52px) clamp(40px, 8vw, 100px); }
+.project-hero {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr); overflow: hidden;
+  border-radius: 18px; background: var(--landing-night); color: var(--landing-ink);
+}
+.project-hero-copy { align-self: center; padding: clamp(28px, 5vw, 76px); }
+.project-label { margin-block-end: 14px; color: var(--landing-accent); font-size: .875rem; font-weight: 700; }
+.project-hero h1 { font: 650 clamp(2.25rem, 5.5vw, 5.25rem)/1.02 var(--serif); letter-spacing: -.04em; }
+.project-hero h1 + p { max-width: 42ch; margin-block: 20px 27px; color: #e5e6d8; }
+.project-hero-photo { width: 100%; height: 100%; object-fit: cover; object-position: 58% center; }
+.project-benefits { margin-block: clamp(42px, 7vw, 94px); }
+.project-benefits h2, .project-culture h2 {
+  font: 650 clamp(1.9rem, 3.7vw, 3.25rem)/1.12 var(--serif); letter-spacing: -.035em;
+}
+.project-benefits ul {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
+  margin: 24px 0 0; padding: 0; list-style: none;
+}
+.project-benefits li { padding: clamp(18px, 3vw, 30px); border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.project-benefits li svg { color: var(--jade); }
+.project-benefits h3 { margin: 12px 0 7px; font-size: 1.08rem; }
+.project-benefits li p, .project-culture p { max-width: 49ch; color: var(--muted); }
+.project-culture {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  overflow: hidden; border-radius: 14px; background: var(--mint);
+}
+.project-culture img { width: 100%; height: 100%; object-fit: cover; }
+.project-culture-copy { align-self: center; padding: clamp(22px, 4vw, 48px); }
+.project-culture p { margin-block: 14px 17px; }
+.project-culture .inline-link { min-height: 44px; }
+
+@media (max-width: 760px) {
+  .project-hero, .project-benefits ul, .project-culture { grid-template-columns: minmax(0, 1fr); }
+  .project-hero-photo, .project-culture img { height: auto; aspect-ratio: 16 / 9; }
+}

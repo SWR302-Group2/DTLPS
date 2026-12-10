@@ -1,23 +1,22 @@
-// Bản cho điện thoại của trang giới thiệu web: giữ nội dung, thay bản đồ và mô hình 3D bằng ảnh.
 import 'package:material_ui/material_ui.dart';
 
 import 'widgets.dart';
 
 const _steps = [
   (
-    Icons.headphones_outlined,
-    'Nghe mẫu',
-    'Chọn đoạn và tốc độ rồi bấm Nghe mẫu. Nốt đang phát sẽ sáng trên bản tập.',
+    Icons.repeat,
+    'Tập từng đoạn',
+    'Chọn đoạn ngắn, giảm tốc độ và nghe mẫu. Gảy theo các nốt sáng trên bản tập, rồi lặp lại đoạn đó khi cần.',
   ),
   (
     Icons.mic_none,
-    'Hiệu chỉnh micro',
-    'Bật micro và gảy thử. Khi app nhận tiếng đàn, bấm Hiệu chỉnh 8 nhịp.',
+    'Biết nốt nào cần sửa',
+    'Đặt micro gần đàn, hiệu chỉnh 8 nhịp rồi gảy theo. Cuối lượt, xem nốt nào gảy sớm, trễ hoặc lệch cao độ.',
   ),
   (
-    Icons.track_changes,
-    'Tập với micro',
-    'Gảy theo nốt sáng. Cuối lượt, xem nốt nào gảy sớm, trễ hoặc lệch cao độ.',
+    Icons.insights_outlined,
+    'Theo dõi tiến độ',
+    'Mở Tiến độ để xem các lượt đã lưu và biết bài nào cần luyện thêm.',
   ),
 ];
 
@@ -55,12 +54,20 @@ class IntroPage extends StatelessWidget {
     children: [
       const PageIntro(
         icon: Icons.auto_stories_outlined,
-        eyebrow: 'GIỚI THIỆU',
-        title: 'Đàn tranh Việt Nam',
-        text: 'Đàn tranh là nhạc cụ dây gảy có thân dài bằng gỗ. Mỗi dây đi qua một ngựa đàn nhỏ có thể dịch chuyển để chỉnh cao độ.',
+        eyebrow: 'GIỚI THIỆU DỰ ÁN',
+        title: 'Một chỗ để tự luyện đàn tranh',
+        text: 'Tiếng Tranh giúp người mới nghe mẫu, luyện từng đoạn và xem lại kết quả sau mỗi lượt tập.',
       ),
-      _heading('Cách luyện'),
-      for (final (index, (icon, title, text)) in _steps.indexed)
+      Align(
+        alignment: Alignment.centerLeft,
+        child: FilledButton.icon(
+          onPressed: onChoose,
+          icon: const Icon(Icons.arrow_forward),
+          label: const Text('Chọn bài tập'),
+        ),
+      ),
+      const SizedBox(height: 12),
+      for (final (icon, title, text) in _steps)
         Panel(
           child: ListTile(
             contentPadding: EdgeInsets.zero,
@@ -68,14 +75,19 @@ class IntroPage extends StatelessWidget {
               backgroundColor: mint,
               child: Icon(icon, color: jade, size: 20),
             ),
-            title: Text('${index + 1}. $title'),
+            title: Text(title),
             subtitle: Text(text),
           ),
         ),
-      _heading('Cách chơi đàn tranh'),
+      _heading('Đàn tranh Việt Nam'),
       Panel(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const Text(
+              'Đàn tranh là nhạc cụ dây gảy có thân dài bằng gỗ. Mỗi dây đi qua một ngựa đàn có thể dịch chuyển để chỉnh cao độ.',
+            ),
+            const Divider(height: 24),
             _technique(
               'Tay phải',
               'Gảy dây phía bên phải ngựa đàn. Mỗi lần chạm dây, một nốt bật lên.',
@@ -90,18 +102,36 @@ class IntroPage extends StatelessWidget {
           ],
         ),
       ),
-      _heading('Bối cảnh lịch sử'),
-      _figure(
-        'assets/web/tai-tu-sai-gon-1911.webp',
-        'Ban đờn ca tài tử Sài Gòn trong ảnh tư liệu',
-        'Sài Gòn, 1911',
-        'Ban đờn ca tài tử Sài Gòn. Ảnh tư liệu từ Wikimedia Commons.',
+      _heading('Đàn tranh trong Đờn ca tài tử Nam Bộ'),
+      const Padding(
+        padding: EdgeInsets.only(bottom: 12),
+        child: Text(
+          'Đàn tranh cùng các nhạc cụ khác đệm cho lời ca và hòa tấu trong sinh hoạt tài tử Nam Bộ.',
+        ),
       ),
       _figure(
         'assets/web/tai-tu-marseille-1906.webp',
         'Ban tài tử Nguyễn Tống Triều tại hội chợ Marseille',
         'Marseille, 1906',
         'Ban tài tử Nguyễn Tống Triều tại hội chợ. Ảnh tư liệu từ Wikimedia Commons.',
+      ),
+      _figure(
+        'assets/web/tai-tu-sai-gon-1911.webp',
+        'Ban đờn ca tài tử Sài Gòn trong ảnh tư liệu',
+        'Sài Gòn, 1911',
+        'Ban đờn ca tài tử Sài Gòn. Ảnh tư liệu từ Wikimedia Commons.',
+      ),
+      Panel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('2013', style: serif(24)),
+            const SizedBox(height: 4),
+            const Text(
+              'UNESCO ghi danh nghệ thuật Đờn ca tài tử Nam Bộ. Hồ sơ di sản ghi nhận đàn tranh 16 dây trong dàn nhạc tài tử.',
+            ),
+          ],
+        ),
       ),
       _heading('Trước khi luyện'),
       _figure(
@@ -124,11 +154,6 @@ class IntroPage extends StatelessWidget {
               ),
           ],
         ),
-      ),
-      FilledButton.icon(
-        onPressed: onChoose,
-        icon: const Icon(Icons.arrow_forward),
-        label: const Text('Chọn bài tập'),
       ),
       TextButton(onPressed: onAdmin, child: const Text('Quản trị thư viện')),
     ],
