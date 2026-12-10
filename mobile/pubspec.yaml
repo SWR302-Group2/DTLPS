@@ -18,6 +18,7 @@ dependencies:
   gotrue: ^2.27.3
   http: ^1.6.0
   flutter_secure_storage: ^11.2.0
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

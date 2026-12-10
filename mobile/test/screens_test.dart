@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:luyen_tranh_mobile/admin_page.dart';
 import 'package:luyen_tranh_mobile/catalog.dart';
 import 'package:luyen_tranh_mobile/main.dart';
@@ -42,14 +43,38 @@ void main() {
       expect(tester.takeException(), isNull, reason: tab);
     }
     final scrollable = find.byType(Scrollable);
-    for (final label in ['Marseille, 1906', 'Sài Gòn, 1911', '2013']) {
+    for (final label in [
+      'Đàn tranh trong đờn ca tài tử',
+      '1906',
+      'Marseille',
+      '1911',
+      'Sài Gòn',
+      '2013',
+      'HỒ SƠ UNESCO · 00733',
+      'Đọc hồ sơ di sản',
+    ]) {
       await tester.scrollUntilVisible(
-        find.text(label),
-        300,
+        find.text(label).hitTestable(),
+        200,
         scrollable: scrollable,
       );
       expect(find.text(label), findsOneWidget);
     }
+    const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    String? openedSource;
+    messenger.setMockMethodCallHandler(launcher, (call) async {
+      if (call.method != 'launch') return false;
+      openedSource = call.arguments['url'] as String;
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
+    await tester.tap(find.text('Đọc hồ sơ di sản'));
+    await tester.pumpAndSettle();
+    expect(
+      openedSource,
+      'https://ich.unesco.org/en/RL/art-of-don-ca-tai-tu-music-and-song-in-southern-viet-nam-00733',
+    );
     await tester.runAsync(() async {
       await tester.tap(find.text('Thư viện').last);
       await tester.pump();

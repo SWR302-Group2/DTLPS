@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'history_timeline.dart';
 import 'widgets.dart';
 
 const _steps = [
@@ -102,37 +103,7 @@ class IntroPage extends StatelessWidget {
           ],
         ),
       ),
-      _heading('Đàn tranh trong Đờn ca tài tử Nam Bộ'),
-      const Padding(
-        padding: EdgeInsets.only(bottom: 12),
-        child: Text(
-          'Đàn tranh cùng các nhạc cụ khác đệm cho lời ca và hòa tấu trong sinh hoạt tài tử Nam Bộ.',
-        ),
-      ),
-      _figure(
-        'assets/web/tai-tu-marseille-1906.webp',
-        'Ban tài tử Nguyễn Tống Triều tại hội chợ Marseille',
-        'Marseille, 1906',
-        'Ban tài tử Nguyễn Tống Triều tại hội chợ. Ảnh tư liệu từ Wikimedia Commons.',
-      ),
-      _figure(
-        'assets/web/tai-tu-sai-gon-1911.webp',
-        'Ban đờn ca tài tử Sài Gòn trong ảnh tư liệu',
-        'Sài Gòn, 1911',
-        'Ban đờn ca tài tử Sài Gòn. Ảnh tư liệu từ Wikimedia Commons.',
-      ),
-      Panel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('2013', style: serif(24)),
-            const SizedBox(height: 4),
-            const Text(
-              'UNESCO ghi danh nghệ thuật Đờn ca tài tử Nam Bộ. Hồ sơ di sản ghi nhận đàn tranh 16 dây trong dàn nhạc tài tử.',
-            ),
-          ],
-        ),
-      ),
+      const HistoryTimeline(),
       _heading('Trước khi luyện'),
       _figure(
         'assets/web/microphone-setup.webp',

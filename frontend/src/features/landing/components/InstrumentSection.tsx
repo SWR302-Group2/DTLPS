@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { noteNames } from "@/features/songs/notation";
 import instrumentRender from "../assets/3d/instrument-hero.webp";
-import saigonPhoto from "../assets/tai-tu-sai-gon-1911.webp";
-import marseillePhoto from "../assets/tai-tu-marseille-1906.webp";
+import { HistoryTimeline } from "./HistoryTimeline";
 import { TechniqueCard } from "./TechniqueCard";
 
 type InstrumentView = "waiting" | "ready" | "fallback";
@@ -144,62 +143,7 @@ export function InstrumentSection() {
             </figure>
           </div>
         </div>
-        <section id="boi-canh-lich-su" className="landing-history" aria-labelledby="history-title" data-reveal>
-          <header className="landing-history-intro">
-            <h3 id="history-title">Bối cảnh lịch sử</h3>
-            <p>Đàn tranh thuộc cùng họ đàn dây gảy Á Đông với cổ tranh Trung Quốc, koto Nhật Bản và gayageum Triều Tiên. Ở Việt Nam, tiếng đàn gắn bó với nghệ thuật đờn ca tài tử Nam Bộ.</p>
-          </header>
-          <div className="landing-history-layout">
-            <figure className="landing-history-visual">
-              <img src={marseillePhoto} alt="Ban tài tử Nguyễn Tống Triều tại hội chợ Marseille" width={500} height={317} loading="lazy" decoding="async" />
-              <figcaption>
-                <strong><time dateTime="1906">1906</time> Marseille</strong>
-                <p>Ban tài tử Nguyễn Tống Triều dự hội chợ ở Pháp.</p>
-                <a href="https://commons.wikimedia.org/wiki/File:Ban_nh%E1%BA%A1c_%C4%91%E1%BB%9Dn_ca_t%C3%A0i_t%E1%BB%AD.jpeg" target="_blank" rel="noreferrer" aria-label="Xem ảnh gốc ban tài tử Nguyễn Tống Triều">Xem ảnh gốc</a>
-              </figcaption>
-            </figure>
-            <figure className="landing-history-visual">
-              <img src={saigonPhoto} alt="Ban đờn ca tài tử Sài Gòn cùng các nhạc cụ trong ảnh tư liệu" width={1200} height={835} loading="lazy" decoding="async" />
-              <figcaption>
-                <strong><time dateTime="1911">1911</time> Sài Gòn</strong>
-                <p>Ban đờn ca tài tử Sài Gòn.</p>
-                <a href="https://commons.wikimedia.org/wiki/File:Ban_nh%E1%BA%A1c_%C4%91%E1%BB%9Dn_ca_t%C3%A0i_t%E1%BB%AD_S%C3%A0i_G%C3%B2n_(1911).jpeg" target="_blank" rel="noreferrer" aria-label="Xem ảnh gốc ban tài tử Sài Gòn">Xem ảnh gốc</a>
-              </figcaption>
-            </figure>
-          </div>
-          <div className="landing-history-milestones">
-            <h4>Các mốc lịch sử</h4>
-            <ol role="list">
-              <li>
-                <strong>Thế kỷ XIX</strong>
-                <div>
-                  <p>Kiểu đàn 16 dây xuất hiện và trở thành dạng phổ biến trong diễn tấu truyền thống. Số dây này cũng là nguồn gốc của tên gọi đàn thập lục.</p>
-                  <a href="https://openlibrary.org/works/OL1660867W" target="_blank" rel="noreferrer">Nghiên cứu của Lê Tuấn Hùng</a>
-                </div>
-              </li>
-              <li>
-                <strong>Đầu thế kỷ XX</strong>
-                <div>
-                  <p>Trong các ban tài tử Nam Bộ, đàn tranh hòa cùng đàn kìm, đàn cò và đàn bầu. Người đờn dựa vào lòng bản, tức giai điệu cốt lõi, để thêm nhấn, rung và biến tấu theo giọng ca.</p>
-                </div>
-              </li>
-              <li>
-                <strong>Giữa thế kỷ XX</strong>
-                <div>
-                  <p>Nghệ nhân Nguyễn Vĩnh Bảo phát triển các mẫu đàn 17, 19 và 21 dây, mở rộng âm vực và giúp chuyển hơi, điệu dễ hơn khi hòa đàn.</p>
-                  <a href="https://nld.com.vn/van-hoa-van-nghe/cuoc-doi-thang-tram-cua-nhac-su-vinh-bao-20160203220433418.htm" target="_blank" rel="noreferrer">Tư liệu về Nguyễn Vĩnh Bảo</a>
-                </div>
-              </li>
-              <li>
-                <strong><time dateTime="2013">2013</time></strong>
-                <div>
-                  <p>UNESCO ghi danh nghệ thuật Đờn ca tài tử Nam Bộ vào Danh sách Di sản văn hóa phi vật thể đại diện của nhân loại. Hồ sơ ghi nhận đàn tranh 16 dây trong dàn nhạc tài tử.</p>
-                  <a href="https://ich.unesco.org/en/RL/art-of-don-ca-tai-tu-music-and-song-in-southern-viet-nam-00733" target="_blank" rel="noreferrer">Hồ sơ UNESCO</a>
-                </div>
-              </li>
-            </ol>
-          </div>
-        </section>
+        <HistoryTimeline />
       </div>
       <section className="landing-playing" id="cach-choi" aria-labelledby="cach-choi-title">
         <div className="landing-wrap landing-section">
