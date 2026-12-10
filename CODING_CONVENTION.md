@@ -1,7 +1,7 @@
 # Quy ước phát triển luyen-tranh
 
-## 1. Nhánh
-
+## 1. Nhánh 
+tên nhánh đặt tiếng anh
 | Nhánh | Quy ước |
 | --- | --- |
 | `dev` | Nhánh tích hợp của nhóm. Mọi thay đổi, kể cả tài liệu, đi vào `dev` qua pull request. |
