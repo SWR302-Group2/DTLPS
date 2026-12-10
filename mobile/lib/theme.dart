@@ -86,6 +86,13 @@ ThemeData appTheme(ThemeData base) {
       errorBorder: field(colors.error),
       focusedErrorBorder: field(colors.error, 2),
     ),
+    scrollbarTheme: const ScrollbarThemeData(
+      thumbColor: WidgetStatePropertyAll(jade),
+      thickness: WidgetStatePropertyAll(5),
+      radius: Radius.circular(4),
+      crossAxisMargin: 2,
+      mainAxisMargin: 3,
+    ),
     navigationBarTheme: NavigationBarThemeData(
       height: 68,
       backgroundColor: surface,
